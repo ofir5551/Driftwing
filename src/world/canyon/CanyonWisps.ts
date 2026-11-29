@@ -21,7 +21,7 @@ const ARCH_THREAD = 0.42;
  * Red Canyons' wisp patterns. The canyon is the spine: low ribbons run down it between the
  * walls, swinging from side to side over the river, and line up to thread each arch they come
  * to, the Great Arch first. Glides carry on over the rims and the plateau (or dive back into a
- * canyon), and generic patterns, with their thermal spirals, run only far out in the desert.
+ * canyon), and generic patterns, with their updrafts, run only far out in the desert.
  * Every pattern is planned whole and checked clear before anything spawns, and a slowly
  * updated trend heading keeps the ribbon from doubling back (as in Jade River and the fjords).
  */
@@ -64,7 +64,7 @@ export class CanyonPlanner implements WispPlanner {
       if (this.commit(c, spawn)) return true;
     }
     const K = Config.canyon;
-    // Now and then let the generic patterns run (they bring the thermal spirals), but only far
+    // Now and then let the generic patterns run (they bring the updrafts), but only far
     // out in the desert: they know nothing of walls and would ask for a climb no bird can make.
     // Not on a journey: they know nothing of the way either.
     const generic = rand() < 0.15;

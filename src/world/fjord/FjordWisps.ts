@@ -59,7 +59,7 @@ export class FjordPlanner implements WispPlanner {
       this.fjord(c, c.heading, 14, 16, 0);
       if (this.commit(c, spawn)) return true;
     }
-    // Now and then let the generic patterns run (they bring the thermal spirals), but only out
+    // Now and then let the generic patterns run (they bring the updrafts), but only out
     // on the plateau: they know nothing of walls and would ask for a climb no bird can make.
     // Not on a journey: they know nothing of the way either.
     const generic = rand() < 0.15;

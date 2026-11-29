@@ -104,7 +104,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   plumage, tuning). `ChaseCamera.ts` polar springs. `fx/TrailStyle.ts`: wingtip trail colours.
 - `world/`: `noise` -> `Terrain` height field shared by `ChunkManager` (streaming in budgeted stages, LOD,
   generic per-chunk decor with an optional one-chunk-a-frame `prepare`, optional `GroundCover`),
-  `instances` (`commitInstances`: end every instanced refill with it, it uploads only what is used), `Trees` (instanced; near, far and optional distant shapes; sun-shadow casters and contact shadows), `Islands`, `Wisps` (+ optional level `WispPlanner`), `Thermals`. `DayCycle`
+  `instances` (`commitInstances`: end every instanced refill with it, it uploads only what is used), `Trees` (instanced; near, far and optional distant shapes; sun-shadow casters and contact shadows), `Islands`, `Wisps` (+ optional level `WispPlanner`), `Thermals` (columns that launch the bird on the way in; the surge is `FlightModel`'s). `DayCycle`
   palette drives `Sky` (incl. the city's Fuji), `Water`, `Clouds`, lights, post.
   `GroundDetail`: painted terrain detail (patches, strokes, strata, bumps) patched into toon materials.
 - `world/highlands/`: `HighlandsLayout` (pure: rotated field grid, farmed fields (decided whole,

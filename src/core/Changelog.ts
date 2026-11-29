@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.9.1',
+    date: '2026-11-29',
+    title: 'Updrafts',
+    items: [
+      'Rising air finally lifts you: fly into a column of swirling wind and it launches you high into the sky, no circling needed. The Crane rides it higher still.',
+      'Columns of rising air are rarer now, and they look like what they are, spirals of wind climbing from the ground, so you’ll never mistake one for a beacon. When the wisps lead you into one, follow them up.',
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-11-28',
     title: 'Maple Valley',

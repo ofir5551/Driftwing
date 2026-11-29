@@ -78,7 +78,7 @@ export class PeaksPlanner implements WispPlanner {
       this.glide(c, goal, 9);
       if (this.commit(c, spawn)) return true;
     }
-    // Now and then let the generic patterns run (they bring the thermal spirals), but only out
+    // Now and then let the generic patterns run (they bring the updrafts), but only out
     // over open cloud: near a spire they lift a path straight up its wall, steeper than any
     // bird can climb (as the fjords found).
     if (rand() < 0.12 && L.skyline(c.x, c.z, 260) === -Infinity) return false;

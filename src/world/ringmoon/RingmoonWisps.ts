@@ -78,7 +78,7 @@ export class RingmoonPlanner implements WispPlanner {
       this.glide(c, goal);
       if (this.commit(c, spawn)) return true;
     }
-    // Generic patterns (and their thermal spirals) only out in the open, away from the stone.
+    // Generic patterns (and their updrafts) only out in the open, away from the stone.
     if (rand() < 0.12 && L.skyline(c.x, c.z, 240) === -Infinity) return false;
     this.sinceSwing++;
     // No swings round a spire mid-journey: they would lead the bird off the way.

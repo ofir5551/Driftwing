@@ -28,6 +28,8 @@ const SPLASH = new THREE.Color('#eaf6ff');
 const DUST = new THREE.Color('#e3cfa8');
 const LEAF = new THREE.Color('#a6d17e');
 const WHITE = new THREE.Color('#ffffff');
+/** Rising air: cool and pale, never a beacon's warm light. */
+const AIR = new THREE.Color('#e6f2ff');
 /** Multiplier for cloud puffs in their own shade (a cool lilac, as the cloud sea's creases). */
 const SHADE = new THREE.Color('#dedaf0');
 const EMBER = new THREE.Color('#ff8a33');
@@ -221,8 +223,7 @@ export class Gameplay {
     const g = this.game;
     const s = g.flight;
     this.thermals.update(s.x, s.z);
-    const inside = this.thermals.insideChanged(s.x, s.y, s.z);
-    if (inside !== null) g.events.emit('thermal', { inside });
+    if (s.updrafted) this.updraft();
     // In the menu the bot keeps collecting for the backdrop, but it doesn't score.
     const scoring = g.mode === 'playing';
     this.wisps.update(dt, s.x, s.y, s.z, s.yaw, (w) => {
@@ -264,6 +265,15 @@ export class Gameplay {
     } else {
       g.autopilotTarget = this.wisps.nextTarget(s.x, s.z, s.yaw);
     }
+  }
+
+  /** A thermal caught the bird: motes sweep up round it as it is launched. */
+  private updraft(): void {
+    const g = this.game;
+    const s = g.flight;
+    this.soft.burst(26, s.x, s.y - 4, s.z, 9, 1.6, 0.7, AIR, -14, 12);
+    this.glow.burst(18, s.x, s.y, s.z, 6, 1.2, 0.45, AIR, -10, 8);
+    g.events.emit('updraft', { x: s.x, y: s.y, z: s.z });
   }
 
   /** Flew through a lit lantern: full flow, a bonus, a surge of speed and lift, and a flare. */
@@ -636,7 +646,7 @@ export class Gameplay {
     const halfH = g.renderer.domElement.height * 0.5; // gl_PointSize is in drawing-buffer pixels
     this.glow.update(dt, halfH);
     this.soft.update(dt, halfH);
-    this.thermals.render(time, halfH, this.tmp.copy(WHITE).lerp(pal.sun, 0.3));
+    this.thermals.render(time, halfH, this.tmp.copy(AIR).lerp(pal.fog, 0.25));
     this.lanterns.update(dt, time, this.lanternSpark, 14 * density);
     this.beacon.update(dt, time, g.chase.camera);
     this.roost.update(time, pal.stars);

@@ -17,7 +17,7 @@ soft min/max speed. Steering is critically damped; turns bank into the curve and
 Flap (Space / click / button): gentle lift + speed boost, short cooldown, no stamina.
 Soft altitude bounds push back gently. Water contact skims with a splash and a small slowdown.
 Land never bumps the bird (see "Ground floor" under decisions): it glides above it. Chase camera: spring-damped, FOV widens with speed, follows roll slightly, looks ahead.
-Thermals lift the bird for free. Soft ceiling at 400 m above water, above the cloud layer (300 m in Neon Bay, per level).
+Thermals launch the bird for free: fly into a column and an updraft carries it ~50 m up. Soft ceiling at 400 m above water, above the cloud layer (300 m in Neon Bay, per level).
 Holding climb makes the bird beat its wings (a small lift and push every 0.4 s, stronger the
 steeper the climb, with a soft whoosh); the flap button stays the big boost, but a burst out of
 cruise: flaps add no speed past `flapSpeedCap` (45 m/s, scaled per bird), only lift. Nose-down pulls
@@ -800,7 +800,7 @@ lagoon, the hops aim at the next atoll ahead within a turn of the trend (through
 faces the ribbon). Near a reef: rim runs, an arc along it over the surf and the islets. In a
 lagoon with rocks: slaloms between them. Swings walk round a high island at a height among its
 shoulders, as far out as the land needs, for about half a turn. Generic patterns (and their
-thermal spirals) get one pattern in ten. Every pattern is checked 9 m clear of rock and land
+updrafts) get one pattern in ten. Every pattern is checked 9 m clear of rock and land
 sideways and 2.5 m over the water, palms and roofs before anything spawns.
 
 Lived in. The ground is painted per pixel (`land.ts`) from a per-vertex `aAtoll` (reef-flat
@@ -912,7 +912,7 @@ ship's belly (a third of the way up to it), then climbs on past it. After that: 
 the groves (planned 16 m clear of stone: in a grove the look-ahead sees stone on both sides at
 once), low skims over the water and the frond tops in a slow swell, and every few patterns a
 swing round a spire over 90 m tall, at a height among its knuckles, far enough out to clear
-its lean. Generic patterns (and their thermal spirals) only where no spire stands within 240 m.
+its lean. Generic patterns (and their updrafts) only where no spire stands within 240 m.
 No ribbon runs through a floater: the planner's clearance check includes the space each one
 drifts through, and generic patterns ride over it (`wispFloor`).
 
@@ -1456,7 +1456,7 @@ already does) or a bird's own version of an **existing trick** (same gesture, di
 | --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Tern      | All-rounder      | The dive-bomb stoop (already in)                                                                                                          | Everywhere                 |
 | Swallow   | Quick, darting   | **Flick**: its roll is a sharp sideways dart with a little speed (the roll gesture); **skim**: flying low over water speeds it up (built) | Neon Bay, Jade River       |
-| Crane     | Slow, stately    | **Thermal rider**: thermals lift it 1.8×; dive speed carries further (built)                                                              | Highlands, City of Gold    |
+| Crane     | Slow, stately    | **Thermal rider**: updrafts launch it 1.8×; dive speed carries further (built)                                                              | Highlands, City of Gold    |
 | Falcon    | Fast, heavy      | **Stoop master**: its dive-bomb (the dive gesture) builds speed faster and deeper; weaker climbs                                          | Red Canyons, Aurora Fjords |
 | Albatross | Long, lazy wings | **Updraft rider**: lift along cliff faces and over waves, rarely needs to flap; turns poorly                                              | Aurora Fjords, coasts      |
 | Phoenix   | Blazing fast     | **Speed**: cruises at 1.6× everyone's speed; glows and sheds embers (built; the final bird)                                               | Open country, night        |
@@ -1487,8 +1487,8 @@ already does) or a bird's own version of an **existing trick** (same gesture, di
   shape (`head.cap`), since the Tern's dark cap runs down the nape and the Crane's red must not
   (from behind it read as a red ball). Flight: turn rate and response ×0.85, flap lift ×1.15,
   flap cooldown ×1.2, speed above cruise bleeds ×0.8 (after a dive it keeps ~2 m/s more than the
-  Tern 3 s later), wingbeats ×1.35 slower, camera ×1.12. **Thermal rider** (passive): thermals
-  lift it 1.8× as hard (`FlightTuning.thermal`), so a column it finds carries it high.
+  Tern 3 s later), wingbeats ×1.35 slower, camera ×1.12. **Thermal rider** (passive): an updraft
+  pushes it 1.8× as hard (`FlightTuning.thermal`): ~90 m up where the Tern gets ~50.
 - **Phoenix** (built, 3300 ✧, the final bird): a creature of fire, our own design (a fiery
   phoenix in general, not any game's character). A slim body under a tall crest, a short hooked
   bill, long wings whose primaries fan like flames and a fan of eight long tail plumes. Its
@@ -1602,6 +1602,11 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
 - Playwright (headless Chromium + SwiftShader) for automated screenshots during development.
 - Neutral input = level flight (no slow sink). Gliding should never feel like a resource drain;
   flaps and thermals are for climbing and fun, not for staying aloft.
+- Thermals are updraft launches, not lift fields (2026-11). The old columns (18-28 m radius, a
+  lift felt only inside) were narrower than the bird's ~30 m turn and crossed in a second, so they
+  gave a few metres at best; players said they didn't pull you up, came too often and looked like
+  the beacons. Now the way in latches a timed surge, columns are under half as common, and they
+  are drawn as spiralling wind.
 - Climb authority fades near min speed, so "hold up" levels off instead of stalling.
 - Terrain assist: the model samples the ground ~1.4 s ahead and lifts the nose to clear it.
 - Ground floor: players said bumping the ground broke the immersion, so over land (terrain, canopy,
@@ -1636,9 +1641,9 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   more often when slow, none while tucked in a dive. Player flaps and climb beats are strokes
   fired by the flight model on the same oscillator, so bursts and flaps blend without snapping. Strokes start and
   end on the glide pose (sin-shaped, up first); the hand lags the arm and folds on the upstroke.
-- Wisps: 56 pooled, laid out as continuous patterns (arc, wave, dive, climb, thermal spiral)
+- Wisps: 56 pooled, laid out as continuous patterns (arc, wave, dive, climb, updraft)
   from a path cursor ahead of the player, ~15 m apart (~0.6 s at cruise). The cursor keeps a
-  preferred height above ground: 22 m normally, raised by thermal spirals (24 wisps, ~125 m),
+  preferred height above ground: 22 m normally, raised by updrafts (~50 m),
   climbs (+35 m) and re-anchoring at the player's height (up to 240 m; also when the player is
   150 m above or below the path), then sinking 1.5 m per wisp so high ribbons read as a long
   glide down. Rises are capped at 6 m per wisp. Magnet radius 11 m, collect radius 3.6 m: near misses count. Missed wisps quietly expire. Wisps shrink as they
@@ -1652,8 +1657,16 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   radius; reached ones flare, then settle to a narrow calm column. The HUD's ✦ counts lanterns
   reached; a rolled bell chord answers the lighting's flourish. The autopilot heads for one within
   400 m, so `?autopilot` exercises it.
-- Thermals on a 420 m grid over low ground, 300 m tall; ~13 m/s^2 lift at the core. Spiral wisp patterns
-  are placed around them so players learn thermals by following wisps.
+- Thermals: columns on a 420 m grid (17 % of cells) over ground under 70 m, 24-34 m in radius
+  (widening 1.3x toward the top), 150 m tall. Flying into one below its top launches the bird
+  (`Config.thermals`): +7 m/s and a push of 70 m/s^2 over 1.8 s, swelling in and easing out, so
+  with `liftDecay` it climbs ~50 m in ~2.5 s however it crosses; staying in adds nothing, and a 3 s
+  cooldown keeps a rim from stuttering. A burst of pale motes and a rising rush of air say it.
+  They look like wind, not light: four pale helical streaks spun round the column with dashes
+  racing up, and fast motes, all cool-tinted and under 1 (no bloom), so they never read as a
+  destination's warm beacon. The updraft ribbon curves gently (0.12 rad a wisp) onto a column
+  ahead, runs in low under its top, then rises along the launch flown by the real flight model
+  (`updraftArc`), so following the wisps is how players learn thermals.
 - FX: one additive and one alpha particle pool (ring buffers), wingtip ribbons faded near the
   lens, shader-wrapped air motes that stretch into streaks with speed, blob shadow for height.
 - Audio: eighth-note grid (70 BPM in the Highlands), 25 ms timer + 150 ms lookahead. Chords change every two bars

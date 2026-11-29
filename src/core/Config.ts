@@ -925,20 +925,31 @@ export const Config = {
     magnetSpeed: 26,
     cruiseClearance: 22, // preferred path height above ground
     minClearance: 7,
-    maxClearance: 240, // highest the path rides above ground (after spirals, climbs, or a high anchor)
+    maxClearance: 240, // highest the path rides above ground (after updrafts, climbs, or a high anchor)
     glideSink: 1.5, // m per wisp the path sinks back toward cruiseClearance: a long, gentle glide down
     maxRise: 6, // m per wisp the path may climb, so it never asks for more than a flapping bird can do
     climbGain: 35, // m of extra height a 'climb' pattern adds to the path
     goalTurn: 0.6, // rad a generic pattern turns toward a journey's destination, at most
     goalLineUp: 260, // m from a journey's beacon within which every planner flies straight through it
     goalComeBack: 250, // m past a beacon (no wisp through its light) beyond which the ribbon turns back
-    spiralCount: 24, // wisps in a thermal spiral
-    spiralRise: 4.5, // m per wisp up the thermal spiral
+    updraftLead: 16, // most wisps the ribbon takes to curve onto a thermal before its launch
+    updraftTurn: 0.12, // rad per wisp it turns doing so (a ~125 m radius: easy to follow)
     reanchorHeight: 150, // m between the path and the player before the path restarts at the player
   },
   thermals: {
-    strength: 13, // m/s^2 upward at the column centre (equilibrium climb ~8 m/s with liftDecay)
-    height: 300, // m above ground the column reaches
+    // Updrafts: flying into a column launches the bird. The surge is a push of `surge` m/s^2
+    // over `surgeTime` s (swelling in, easing out), so with liftDecay it climbs ~55 m in about
+    // three seconds whichever way it crosses; the Crane's 1.8x goes far higher.
+    chance: 0.17, // share of grid cells holding a column (rare enough that one is an event)
+    cell: 420, // m, the placement grid
+    radius: 24, // m, the narrowest column
+    radiusJitter: 10, // m added at random
+    maxBase: 70, // m, columns only rise from ground lower than this (valleys, meadows, water)
+    height: 150, // m above ground the column reaches: enter below its top to be launched
+    surge: 70, // m/s^2 at the height of the push
+    surgeTime: 1.8, // s the push lasts
+    boost: 7, // m/s of speed as the updraft catches the bird
+    cooldown: 3, // s before another updraft can catch it (no stutter at a column's rim)
   },
   bird: {
     // Visual wingbeats only: the flight model is untouched, so the bird's own beats are cosmetic.

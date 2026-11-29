@@ -40,7 +40,7 @@ export class GameAudio {
     game.events.on('discovery', () => this.music.discovered());
     game.events.on('arrival', () => this.music.arrived());
     game.events.on('contact', (e) => this.sfx.contact(e.kind, e.strength));
-    game.events.on('thermal', (e) => this.sfx.thermal(e.inside));
+    game.events.on('updraft', () => this.sfx.updraft());
     game.events.on('cloud', (e) =>
       e.water ? this.sfx.waterDive(e.inside, e.strength) : this.sfx.cloud(e.inside, e.strength),
     );

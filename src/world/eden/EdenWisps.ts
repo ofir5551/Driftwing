@@ -12,7 +12,7 @@ const WAYS = [0, 0.35, -0.35, 0.7, -0.7];
  * a ribbon goes round a hill rather than over it), and on the last stretch one straight,
  * unhurried ribbon through the beacon's light and on past it, gliding down to a low pass. The
  * generic patterns lean toward a goal only a little each pattern; between the zigzagging stops
- * their arcs and thermal spirals could wander off for minutes, and here every stop is part of
+ * their arcs and updrafts could wander off for minutes, and here every stop is part of
  * the story.
  */
 export class EdenWisps implements WispPlanner {

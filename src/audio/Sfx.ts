@@ -153,8 +153,10 @@ export class Sfx {
     o.stop(t + dur + 0.02);
   }
 
-  thermal(inside: boolean): void {
-    if (inside) this.burst('bandpass', 250, 1300, 2, 0.12, 1.6, 0.5);
+  /** An updraft catches the bird: a rush of air sweeping up, and a lighter breath over it. */
+  updraft(): void {
+    this.burst('bandpass', 220, 1800, 1.6, 0.26, 2.2, 0.25);
+    this.burst('highpass', 1400, 4200, 0.7, 0.07, 1.6, 0.4);
   }
 
   contact(kind: 'ground' | 'water', strength: number): void {

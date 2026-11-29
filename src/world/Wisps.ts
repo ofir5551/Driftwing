@@ -4,6 +4,47 @@ import { angleDelta, clamp } from '../core/math';
 import { mulberry32 } from './noise';
 import { commitInstances } from './instances';
 import { GoalLean } from './goal';
+import { thermalRadius } from './Thermals';
+import { createFlightState, stepFlight, type FlightEnv } from '../player/FlightModel';
+
+/** A thermal column, as the planner sees it. */
+export interface ThermalSpot {
+  x: number;
+  z: number;
+  r: number;
+  base: number;
+  top: number;
+}
+
+// The neutral bird's climb through an updraft, flown with the real flight model: (run, rise)
+// pairs every wisp spacing from where the column catches it, so an updraft ribbon traces the
+// launch the player will actually get. Recomputed only when the tuning changes (debug panel).
+const arc: number[] = [];
+const arcKey = [NaN, NaN, NaN, NaN, NaN];
+
+function updraftArc(): readonly number[] {
+  const T = Config.thermals;
+  const key = [T.surge, T.surgeTime, T.boost, Config.wisps.spacing, Config.flight.liftDecay];
+  if (key.every((v, i) => v === arcKey[i])) return arc;
+  key.forEach((v, i) => (arcKey[i] = v));
+  arc.length = 0;
+  // High over a bottomless world, so no floor or ceiling shapes it; caught on the first step.
+  const s = createFlightState(0, 150, 0);
+  const env: FlightEnv = { groundAt: () => -1e4, thermalAt: () => (s.sinceUpdraft > 50 ? 1 : 0) };
+  const still = { steerX: 0, steerY: 0, flap: false };
+  const dt = 1 / 60;
+  arc.push(0, 0);
+  let next = Config.wisps.spacing;
+  stepFlight(s, still, env, dt);
+  for (let t = 0; t < 8 && s.sinceUpdraft < T.surgeTime + 1; t += dt) {
+    stepFlight(s, still, env, dt);
+    if (s.z >= next) {
+      arc.push(s.z, s.y - 150);
+      next += Config.wisps.spacing;
+    }
+  }
+  return arc;
+}
 
 export interface Wisp {
   x: number;
@@ -18,7 +59,7 @@ export interface Wisp {
   seq: number;
 }
 
-type Pattern = 'arc' | 'wave' | 'dive' | 'climb' | 'spiral';
+type Pattern = 'arc' | 'wave' | 'dive' | 'climb' | 'updraft';
 
 /** Headings tried round a journey's goal (radians), straight on first. */
 const LOW_WAY = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35];
@@ -93,7 +134,7 @@ void main() {
 
 /**
  * Wisps are laid out in flowing patterns ahead of the player: arcs, ribbons, dives, climbs and
- * thermal spirals. A "cursor" remembers where the last pattern ended so successive patterns
+ * updraft launches. A "cursor" remembers where the last pattern ended so successive patterns
  * join into one continuous path; if the player wanders off, the cursor re-anchors in front of
  * them. Missed wisps simply expire behind the bird. No penalty, ever.
  */
@@ -114,11 +155,7 @@ export class Wisps {
   constructor(
     seed: number,
     private readonly groundAt: (x: number, z: number) => number,
-    private readonly thermalNear: (
-      x: number,
-      z: number,
-      radius: number,
-    ) => { x: number; z: number; r: number } | null,
+    private readonly thermalNear: (x: number, z: number, radius: number) => ThermalSpot | null,
   ) {
     this.rand = mulberry32(seed + 501);
     for (let i = 0; i < Config.wisps.max; i++)
@@ -235,6 +272,15 @@ export class Wisps {
     return best;
   }
 
+  /** Whether the ribbon can run into this column from the cursor: ahead, with room to line up. */
+  private updraftFits(th: ThermalSpot): boolean {
+    const c = this.cursor;
+    const dx = th.x - c.x;
+    const dz = th.z - c.z;
+    const turn = Math.abs(angleDelta(c.heading, Math.atan2(dx, dz)));
+    return turn < 1.3 && Math.hypot(dx, dz) - th.r > Config.wisps.spacing * 3;
+  }
+
   private spawnPattern(): void {
     const T = Config.wisps;
     const c = this.cursor;
@@ -258,7 +304,8 @@ export class Wisps {
           T.goalTurn,
         );
     }
-    // Prefer a thermal spiral when one is close to the path: it teaches thermals by example.
+    // Prefer an updraft when a column is close ahead: the ribbon runs low into it and up the
+    // launch, so players learn thermals by following wisps.
     const th = this.thermalNear(
       c.x + Math.sin(c.heading) * 120,
       c.z + Math.cos(c.heading) * 120,
@@ -266,31 +313,60 @@ export class Wisps {
     );
     const roll = this.rand();
     const kind: Pattern =
-      th && roll < 0.55
-        ? 'spiral'
+      th && roll < 0.55 && this.updraftFits(th)
+        ? 'updraft'
         : (['arc', 'wave', 'arc', 'dive', 'climb'] as const)[Math.floor(this.rand() * 5)];
     const n = 7 + Math.floor(this.rand() * 5);
     const sp = T.spacing;
 
-    if (kind === 'spiral' && th) {
-      // Rising helix around the thermal column.
-      const g = Math.max(this.groundAt(th.x, th.z), Config.world.waterLevel);
-      const r = th.r * 0.75;
-      const start = Math.atan2(c.x - th.x, c.z - th.z);
-      const count = T.spiralCount;
-      const step = (Math.PI * 2.4) / 14; // ~1.2 turns per 14 wisps, whatever the count
-      const turn = this.rand() < 0.5 ? 1 : -1;
-      for (let i = 0; i < count; i++) {
-        const a = start + turn * i * step;
-        this.spawn(th.x + Math.sin(a) * r, g + 18 + i * T.spiralRise, th.z + Math.cos(a) * r);
+    if (kind === 'updraft' && th) {
+      // Low over the ground on the way in (under the column's top), curving gently onto its
+      // core (a turn a bird follows easily), then up the arc the launch will fly. If the curve
+      // can't line up with the column, it just ends there as a plain sweep.
+      const entryY = th.base + T.cruiseClearance + 4;
+      const rim = thermalRadius(th.r, (entryY - th.base) / (th.top - th.base)) * 0.9;
+      let x = c.x;
+      let z = c.z;
+      let y = c.y;
+      let h = c.heading;
+      let lined = false;
+      for (let k = 0; k < T.updraftLead; k++) {
+        const err = angleDelta(h, Math.atan2(th.x - x, th.z - z));
+        const left = Math.hypot(th.x - x, th.z - z) - rim;
+        if (Math.abs(err) < 0.15 && left < sp * 1.5) {
+          lined = left > 0;
+          break;
+        }
+        h += clamp(err, -T.updraftTurn, T.updraftTurn);
+        x += Math.sin(h) * sp;
+        z += Math.cos(h) * sp;
+        y += clamp((entryY - y) * 0.35, -8, T.maxRise);
+        this.spawn(x, y, z);
       }
-      const a = start + turn * count * step;
-      c.x = th.x + Math.sin(a) * r;
-      c.z = th.z + Math.cos(a) * r;
-      c.y = g + 18 + count * T.spiralRise;
-      // Leave the thermal high: the following patterns glide down slowly from the top.
+      c.heading = h;
+      if (lined) {
+        // The arc starts where the column catches the bird, straight on at the core.
+        h = Math.atan2(th.x - x, th.z - z);
+        const fx = Math.sin(h);
+        const fz = Math.cos(h);
+        const ox = x + fx * (Math.hypot(th.x - x, th.z - z) - rim);
+        const oz = z + fz * (Math.hypot(th.x - x, th.z - z) - rim);
+        const oy = Math.min(y, entryY);
+        const a = updraftArc();
+        for (let i = 0; i < a.length; i += 2) {
+          x = ox + fx * a[i];
+          z = oz + fz * a[i];
+          y = oy + a[i + 1];
+          this.spawn(x, y, z);
+        }
+        c.heading = h;
+      }
+      c.x = x;
+      c.z = z;
+      c.y = y;
+      // Leave it high: the following patterns glide down slowly from the top.
+      const g = Math.max(this.groundAt(x, z), Config.world.waterLevel);
       c.clear = clamp(c.y - g, T.cruiseClearance, T.maxClearance);
-      c.heading = a + turn * Math.PI * 0.5;
     } else {
       const turnTotal =
         (kind === 'arc'

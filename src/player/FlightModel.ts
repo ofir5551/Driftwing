@@ -14,7 +14,7 @@ import {
  * The bird always moves along its nose direction at `speed`. Instead of real lift/drag we use
  * an energy-like trade: pitching down converts height into speed and pitching up the reverse,
  * plus a gentle relaxation to cruise speed. On top of that sits `liftVy`, an extra vertical
- * velocity from flaps, thermals, bounces and the soft altitude bounds, which decays over time.
+ * velocity from flaps, updrafts, bounces and the soft altitude bounds, which decays over time.
  */
 export interface FlightInput {
   steerX: number; // -1..1, +1 = turn right
@@ -29,7 +29,10 @@ export interface FlightInput {
 export interface FlightEnv {
   /** Ground height (terrain) at x,z. Water is handled separately via Config.world.waterLevel. */
   groundAt(x: number, z: number): number;
-  /** Upward acceleration from thermals at a position (m/s^2). */
+  /**
+   * Above 0 inside a thermal column at a position (0..1, deeper toward its core). Flying into
+   * one launches the bird (see `Config.thermals`); staying in it adds nothing more.
+   */
   thermalAt(x: number, y: number, z: number): number;
   /**
    * 0..1: how far the surface at x,z is soft, something a dive can glide into (Sea of Clouds'
@@ -61,7 +64,7 @@ export interface FlightTuning {
   /** m/s^2 gained flying low over water (full at the surface, none at `flight.skimHeight`);
    *  such a bird also loses no speed touching water. 0: neither. */
   waterSkim: number;
-  /** How strongly thermals lift it (the Crane rides them). */
+  /** How strongly a thermal's updraft launches it (the Crane rides them). */
   thermal: number;
   /** Cruise and minimum speed (the Phoenix is far faster than the rest). */
   speed: number;
@@ -120,6 +123,12 @@ export interface FlightState {
   cloud: number;
   /** Seconds of the bird's breath under a soft surface used up (it recovers out of it). */
   cloudTime: number;
+  /** Seconds since a thermal's updraft caught the bird (it pushes for `thermals.surgeTime`). */
+  sinceUpdraft: number;
+  /** Inside a thermal column this step (a launch fires on the way in). */
+  inThermal: boolean;
+  /** True only on the step an updraft caught the bird. */
+  updrafted: boolean;
 }
 
 export function createFlightState(
@@ -155,6 +164,9 @@ export function createFlightState(
     tune,
     cloud: 0,
     cloudTime: 0,
+    sinceUpdraft: 99,
+    inThermal: false,
+    updrafted: false,
   };
 }
 
@@ -199,6 +211,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   const maxSpeed = c.maxSpeed * m.topSpeed;
   s.flapped = false;
   s.climbBeat = false;
+  s.updrafted = false;
   s.contact = 'none';
   s.contactStrength = 0;
   s.sinceFlap += dt;
@@ -383,8 +396,26 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.speed += c.climbBeatBoost;
   }
 
-  // --- Vertical extras: thermals and soft bounds ---------------------------------------------
-  s.liftVy += env.thermalAt(s.x, s.y, s.z) * m.thermal * dt;
+  // --- Vertical extras: updrafts and soft bounds ---------------------------------------------
+  // A column is crossed in about a second at cruise and is narrower than the bird's turn, so a
+  // lift felt only while inside it barely registers. Instead the way in latches a launch: a
+  // timed push that carries on after the bird has flown out the far side.
+  const T = Config.thermals;
+  const inThermal = env.thermalAt(s.x, s.y, s.z) > 0;
+  if (inThermal && !s.inThermal && s.sinceUpdraft > T.cooldown) {
+    s.sinceUpdraft = 0;
+    s.updrafted = true;
+    s.speed = Math.min(s.speed + T.boost, maxSpeed + T.boost);
+  }
+  s.inThermal = inThermal;
+  if (s.sinceUpdraft < T.surgeTime) {
+    // Swells in over a fifth of the surge (a jolt reads as a hit, not a lift), holds, then
+    // eases off over the last half so the climb rounds over into a glide.
+    const u = s.sinceUpdraft / T.surgeTime;
+    const swell = smoothstep(0, 0.2, u) * (1 - smoothstep(0.5, 1, u));
+    s.liftVy += T.surge * m.thermal * swell * ceilingFade * dt;
+  }
+  s.sinceUpdraft += dt;
   const minY = water + c.minAltitude;
   // (Not while a soft surface is open: under deep water it would build up and fling the bird out.)
   if (s.y < minY) s.liftVy += (minY - s.y) * c.boundsPush * 20 * dt * (1 - opened);

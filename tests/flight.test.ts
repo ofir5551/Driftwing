@@ -232,10 +232,35 @@ describe('FlightModel', () => {
     expect(s.y).toBeLessThan(Config.world.waterLevel + Config.flight.maxAltitude + 40);
   });
 
-  it('thermals lift the bird for free', () => {
-    const env: FlightEnv = { groundAt: () => -50, thermalAt: () => 10 };
-    const { s } = run(createFlightState(0, 80, 0), 3, input(), env);
-    expect(s.y).toBeGreaterThan(90);
+  // A column 25 m across at the origin, up to 200 m; the bird starts 40 m short of it.
+  const column: FlightEnv = {
+    groundAt: () => -50,
+    thermalAt: (x, y, z) => (x * x + z * z < 625 && y < 200 ? 1 : 0),
+  };
+
+  it('an updraft launches the bird well up, even flying straight through', () => {
+    const s = createFlightState(0, 60, -40);
+    let caught = 0;
+    for (let t = 0; t < 5; t += DT) {
+      stepFlight(s, input(), column, DT);
+      if (s.updrafted) caught++;
+    }
+    expect(caught).toBe(1);
+    // Out the far side long before the climb ends: the push carries on after the column.
+    expect(s.z).toBeGreaterThan(100);
+    expect(s.y).toBeGreaterThan(100);
+    expect(s.y).toBeLessThan(130);
+  });
+
+  it('staying in a column launches only once', () => {
+    const env: FlightEnv = { groundAt: () => -50, thermalAt: () => 1 };
+    const s = createFlightState(0, 60, 0);
+    let caught = 0;
+    for (let t = 0; t < 8; t += DT) {
+      stepFlight(s, input(), env, DT);
+      if (s.updrafted) caught++;
+    }
+    expect(caught).toBe(1);
   });
 
   it('is deterministic', () => {

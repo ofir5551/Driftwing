@@ -95,7 +95,7 @@ export class JerusalemPlanner implements WispPlanner {
       this.pts.length = 0;
       if (this.swoop(c, goal, rand, 0, STRAIGHT) && this.commit(c, spawn)) return true;
     }
-    // Now and then let the generic patterns run (they bring the thermal spirals), but only
+    // Now and then let the generic patterns run (they bring the updrafts), but only
     // over open land: they don't plan round stone.
     const ax = c.x + Math.sin(base) * 120;
     const az = c.z + Math.cos(base) * 120;

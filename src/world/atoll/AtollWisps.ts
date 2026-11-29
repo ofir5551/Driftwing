@@ -80,7 +80,7 @@ export class AtollPlanner implements WispPlanner {
       this.glide(c, goal);
       if (this.commit(c, spawn)) return true;
     }
-    // Now and then let the generic patterns run (they bring the thermal spirals).
+    // Now and then let the generic patterns run (they bring the updrafts).
     if (rand() < 0.1) return false;
     this.sinceSwing++;
     // No swings round an island mid-journey: they would lead the bird off the way.

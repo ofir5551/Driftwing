@@ -10,7 +10,8 @@ export interface GameEvents {
   lantern: { x: number; y: number; z: number; index: number };
   /** The bird flew through a lit lantern's light. */
   lanternReached: { x: number; y: number; z: number; points: number };
-  thermal: { inside: boolean };
+  /** A thermal's updraft caught the bird: it is launched upward. */
+  updraft: { x: number; y: number; z: number };
   /**
    * The bird glided into a soft surface (the cloud sea, deep water) or came back out; strength
    * in m/s; `water` when it is water.

@@ -109,9 +109,9 @@ describe('Species', () => {
   });
 
   it('lifts the Crane far higher than the Tern in the same thermal', () => {
-    const column: FlightEnv = { groundAt: () => -50, thermalAt: () => 6 };
+    const column: FlightEnv = { groundAt: () => -50, thermalAt: () => 1 };
     const inp: FlightInput = { steerX: 0, steerY: 0, flap: false };
-    const climb = (tune: FlightTuning) => fly(tune, 3, inp, 60, column).s.y - 60;
+    const climb = (tune: FlightTuning) => fly(tune, 4, inp, 60, column).s.y - 60;
     expect(climb(TERN)).toBeGreaterThan(2);
     expect(climb(CRANE)).toBeGreaterThan(climb(TERN) * 1.5);
     // Out of a thermal it climbs like any bird.

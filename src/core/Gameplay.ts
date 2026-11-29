@@ -19,6 +19,8 @@ import { Beacon } from '../world/Beacon';
 import { Flock } from '../world/Flock';
 import { LANTERN, PERCH_HEIGHT, Roost } from '../world/Roost';
 import { DestinationTracker } from '../world/Destinations';
+import { BeaconBearing, halfFovX } from '../world/beaconBearing';
+import { BeaconHint } from '../ui/BeaconHint';
 import { LANTERN_NOTES, NotePicker } from '../world/LanternNotes';
 import { loadSeenNotes, saveSeenNotes } from './Settings';
 
@@ -49,6 +51,10 @@ export class Gameplay {
   /** The flight's journeys: the destination ahead and those reached (main.ts restarts it). */
   readonly destinations = new DestinationTracker();
   private readonly beacon = new Beacon();
+  /** Which way the beacon lies when it is out of view, and the edge glow that says so. */
+  private readonly bearing = new BeaconBearing();
+  private readonly hint: BeaconHint;
+  private readonly camLocal = new THREE.Vector3();
   /** The birds gathered on the journeys (main.ts hands it the kept flock). */
   readonly flock = new Flock();
   private readonly roost = new Roost();
@@ -89,6 +95,7 @@ export class Gameplay {
     ui: HTMLElement,
   ) {
     this.hud = new Hud(ui);
+    this.hint = new BeaconHint(ui);
     this.shadowGround = (x, z) => game.world.surfaceBelow(x, game.pose.y, z);
     this.thermals = new Thermals(
       (x, z) => game.field.height(x, z),
@@ -606,6 +613,26 @@ export class Gameplay {
     }
   }
 
+  /**
+   * The edge glow toward a beacon out of view. The beacon is taken at the camera's height, so
+   * its bearing is the horizontal one whatever the bird's pitch (the column is 900 m tall:
+   * only left and right matter).
+   */
+  private pointToBeacon(dt: number): void {
+    const g = this.game;
+    const cur = this.destinations.current;
+    if (g.mode !== 'playing' || !this.hud.visible) {
+      this.bearing.reset();
+    } else {
+      const cam = g.chase.camera;
+      const v = this.camLocal;
+      if (cur) v.set(cur.x, cam.position.y, cur.z).applyMatrix4(cam.matrixWorldInverse);
+      else v.set(0, 0, -1);
+      this.bearing.update(dt, v.x, -v.z, halfFovX(cam.fov, cam.aspect), cur !== null);
+    }
+    this.hint.update(this.bearing.side, this.bearing.strength);
+  }
+
   private frame(dt: number, time: number): void {
     const g = this.game;
     const pal = g.day.palette;
@@ -649,6 +676,7 @@ export class Gameplay {
     this.thermals.render(time, halfH, this.tmp.copy(AIR).lerp(pal.fog, 0.25));
     this.lanterns.update(dt, time, this.lanternSpark, 14 * density);
     this.beacon.update(dt, time, g.chase.camera);
+    this.pointToBeacon(dt);
     this.roost.update(time, pal.stars);
     this.flock.update(dt, time, pose, g.world);
     // Sparks rise from the cairn's lantern while its stray waits, so it reads up close.

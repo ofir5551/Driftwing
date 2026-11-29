@@ -395,6 +395,74 @@ body.steer-split .boost-btn {
   }
 }
 
+/* The way to a beacon out of view: warm light pooled on one edge, the beacon's own colour,
+   with a small chevron breathing at its heart. Behind everything and never in the way. */
+.beacon-hint {
+  position: fixed;
+  top: 18%;
+  bottom: 18%;
+  right: 0;
+  width: min(32vw, 160px);
+  opacity: 0;
+  pointer-events: none !important;
+  background: radial-gradient(
+    ellipse 100% 50% at 100% 50%,
+    rgba(255, 214, 150, 0.85),
+    rgba(255, 176, 90, 0.4) 40%,
+    rgba(255, 170, 80, 0) 100%
+  );
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.beacon-hint.on {
+  display: flex;
+}
+
+.beacon-hint.left {
+  right: auto;
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.beacon-hint-mark {
+  width: 20px;
+  height: 40px;
+  margin-right: max(8px, env(safe-area-inset-right));
+  fill: none;
+  stroke: #fff6e6;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* A dusky edge so it reads on a bright sky, then the beacon's warm halo. */
+  filter: drop-shadow(0 0 1.5px rgba(90, 50, 40, 0.6))
+    drop-shadow(0 0 8px rgba(255, 190, 110, 0.95));
+  animation: beacon-hint-breathe 2.4s ease-in-out infinite;
+}
+
+.beacon-hint.left .beacon-hint-mark {
+  margin-right: max(8px, env(safe-area-inset-left));
+}
+
+@keyframes beacon-hint-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: translateX(-3px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beacon-hint-mark {
+    animation: none;
+  }
+}
+
 /* Below the bird (it flies at about 58% of the height), so hints never sit on the horizon where
    each level's opening landmark rises. */
 .toast {
@@ -602,7 +670,13 @@ body.steer-split .boost-btn {
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent
+  );
   mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
 }
 
@@ -613,7 +687,13 @@ body.steer-split .boost-btn {
 /* Wide screens: the row stops short of the edges, so it fades out over more of its width. */
 @media (min-width: 600px) {
   .levels {
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 70px, #000 calc(100% - 70px), transparent);
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 70px,
+      #000 calc(100% - 70px),
+      transparent
+    );
     mask-image: linear-gradient(90deg, transparent, #000 70px, #000 calc(100% - 70px), transparent);
   }
 }

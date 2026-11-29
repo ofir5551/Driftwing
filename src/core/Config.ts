@@ -844,6 +844,13 @@ export const Config = {
     beamFar: 0.85, // share of the camera's far plane at which farther beacons are drawn, scaled
     beamWiden: 700, // m from the camera beyond which the beam widens, so it stays readable far off
     beamNear: 70, // m from its axis inside which the beam fades (to a quarter), so it never floods the screen
+    // The way-finding glow: a warm light on the screen's edge toward a beacon out of view.
+    hintDelay: 1.5, // s out of view before it shows (a turn that sweeps past it never lights it)
+    hintKeep: 0.8, // share of the half-view the beacon must come back inside before it hides
+    hintMin: 0.55, // its strength just off-screen (1 with the beacon straight behind)
+    hintNear: 60, // m from the beacon within which it never shows (it is right there)
+    hintFadeIn: 1.6, // 1/s
+    hintFadeOut: 3, // 1/s
   },
   flock: {
     // Each destination's stray, perched on its lit cairn, joins the flock on arrival. The flock

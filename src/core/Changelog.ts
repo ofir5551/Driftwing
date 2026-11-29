@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.9.2',
+    date: '2026-11-29',
+    title: 'This way',
+    items: [
+      'Lost sight of the beacon? A warm glow now gathers at the edge of the screen on the side it lies, and fades once it’s back in view.',
+    ],
+  },
+  {
     version: '0.9.1',
     date: '2026-11-29',
     title: 'Updrafts',

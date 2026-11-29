@@ -1209,6 +1209,13 @@ and a missed approach is just circling back.
   the draw distance (845 m on low quality) and a beacon can be 4 km off, so the vertex shader
   draws a far one at 85 % of the far plane along the same line of sight, scaled about the camera
   (the projection is unchanged), widening with distance so it stays a stroke on a phone.
+- Finding it again: players lost the beacon (an upright phone sees only ~35° either side, and
+  Eden's stops are the point of the flight). When it has been out of view for 1.5 s, warm light
+  gathers on the screen's left or right edge with a small breathing chevron, brighter the
+  farther round it is; it fades once the beacon is back well inside the view (hysteresis, so
+  no flicker at the edge) or within 60 m of it. No words, no button, every level. Pure
+  `world/beaconBearing.ts` (bearing from the camera, at the camera's height), DOM
+  `ui/BeaconHint.ts`, `Config.destinations.hint*`.
 - Tested headless: the bot (no flaps, no eyes for the beacon) gets its first arrival in 42-80 s
   on six seeds and about four in six minutes on most. It can lose the ribbon round a tight
   hairpin (one seed manages two), which a player looking at the beacon would not.

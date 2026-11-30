@@ -1112,9 +1112,13 @@ there (`dayScale` 1.6).
   0.16): full bright far off, where they lead, and dim from 700 m to 300 m off, so the column
   never hides the picture it stands by.
 - Wisps are petal pink by day (`LevelDef.wispColor`). On the way to a stop the ribbons are
-  Eden's own (`EdenWisps`): swaying runs that always make way toward it by the lowest of a few
-  headings, and on the last 250 m one straight ribbon through the beacon's light and on. With
-  no stop ahead, the Highlands' patterns. The bird starts facing Tal's meadow. Arrival is
+  Eden's own (`EdenWisps`): gently swaying runs (7 m) that always make way toward it by the
+  lowest of a few headings close round the way (at most 0.4 rad off, and only for a hill worth
+  it), and on the last 250 m one straight ribbon through the beacon's light and on. Before a
+  beacon rises (a flight's first moments, the pause after an arrival) and once its light is
+  threaded, the ribbon already heads for the story's next stop (2026-11: players saw the
+  Highlands' arcs and dives wander off there, and the hill-dodging stray 40° off the way).
+  After the venue, the Highlands' patterns, leaning to the isles. The bird starts facing Tal's meadow. Arrival is
   generous (40 m: a story, not a course).
 - The country is the Highlands, flowering for a wedding: the wheat is lavender and the
   rapeseed roses (`cover.ts`, `setFieldColors`), the meadows' drifts thicker, in blush and
@@ -1210,9 +1214,10 @@ and a missed approach is just circling back.
   draws a far one at 85 % of the far plane along the same line of sight, scaled about the camera
   (the projection is unchanged), widening with distance so it stays a stroke on a phone.
 - Finding it again: players lost the beacon (an upright phone sees only ~35° either side, and
-  Eden's stops are the point of the flight). When it has been out of view for 1.5 s, warm light
-  gathers on the screen's left or right edge with a small breathing chevron, brighter the
-  farther round it is; it fades once the beacon is back well inside the view (hysteresis, so
+  Eden's stops are the point of the flight). When it has been out of view for 0.8 s, warm light
+  gathers on the screen's left or right edge with a bold breathing double chevron (made bolder
+  in 2026-11: players on Eden still missed the first, small one), brighter the farther round
+  it is; it fades once the beacon is back well inside the view (hysteresis, so
   no flicker at the edge) or within 60 m of it. No words, no button, every level. Pure
   `world/beaconBearing.ts` (bearing from the camera, at the camera's height), DOM
   `ui/BeaconHint.ts`, `Config.destinations.hint*`.
@@ -1612,8 +1617,9 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
 - Thermals are updraft launches, not lift fields (2026-11). The old columns (18-28 m radius, a
   lift felt only inside) were narrower than the bird's ~30 m turn and crossed in a second, so they
   gave a few metres at best; players said they didn't pull you up, came too often and looked like
-  the beacons. Now the way in latches a timed surge, columns are under half as common, and they
-  are drawn as spiralling wind.
+  the beacons. Now the way in latches a timed surge and they are drawn as spiralling wind. They were
+  first made under half as common (17 % of 420 m cells), which players then found too rare: now
+  40 %, about as many as the old columns.
 - Climb authority fades near min speed, so "hold up" levels off instead of stalling.
 - Terrain assist: the model samples the ground ~1.4 s ahead and lifts the nose to clear it.
 - Ground floor: players said bumping the ground broke the immersion, so over land (terrain, canopy,

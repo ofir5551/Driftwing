@@ -10,7 +10,7 @@ import { createHeightField } from '../Terrain';
 import { EdenLayout } from './EdenLayout';
 import { EdenScenery } from './EdenScenery';
 import { edenFinds } from './finds';
-import { edenDestinations } from './journeys';
+import { edenDestinations, edenStops } from './journeys';
 import { EdenWisps } from './EdenWisps';
 import { EdenCountry } from './EdenCountry';
 import { Countryside } from './countryside';
@@ -45,7 +45,7 @@ export class EdenWorld implements World {
     this.country = new Countryside(this.layout.field, this.layout, seed);
     this.countryView = new EdenCountry(this.country, this.layout);
     this.discoveries = edenFinds(this.layout);
-    this.planner = new EdenWisps((x, z) => this.wispFloor(x, z));
+    this.planner = new EdenWisps((x, z) => this.wispFloor(x, z), edenStops(this.layout));
     this.destinations = this.story(edenDestinations(this.layout, this.land.destinations));
     this.group.add(this.land.group, this.scenery.group, this.countryView.group);
   }
@@ -115,6 +115,7 @@ export class EdenWorld implements World {
   }
 
   arrived(id: string): void {
+    this.planner.reached(id);
     if (id === 'eden:venue') this.scenery.celebrate();
   }
 

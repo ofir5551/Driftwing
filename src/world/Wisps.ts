@@ -94,6 +94,8 @@ export interface WispPlanner {
    * through the light. Handed over whenever a journey begins or ends.
    */
   setGoal?(lean: GoalLean): void;
+  /** A new flight began (a planner that tells a story in order starts it again). */
+  newFlight?(): void;
 }
 
 const vert = /* glsl */ `

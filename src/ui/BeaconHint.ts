@@ -1,6 +1,6 @@
 /**
- * The way-finding glow: warm light pooled on the screen's left or right edge, with a small
- * chevron, toward a beacon out of view (`world/beaconBearing` decides where and how much). No
+ * The way-finding glow: warm light pooled on the screen's left or right edge, with a bold
+ * double chevron, toward a beacon out of view (`world/beaconBearing` decides where and how much). No
  * button, no gesture, no words: it only says "this way" and fades once the beacon is back.
  */
 export class BeaconHint {
@@ -12,7 +12,7 @@ export class BeaconHint {
     this.el = document.createElement('div');
     this.el.className = 'beacon-hint';
     this.el.setAttribute('aria-hidden', 'true');
-    this.el.innerHTML = `<svg class="beacon-hint-mark" viewBox="0 0 24 48"><path d="M7 10 L17 24 L7 38"/></svg>`;
+    this.el.innerHTML = `<svg class="beacon-hint-mark" viewBox="0 0 40 48"><path d="M6 8 L20 24 L6 40 M20 8 L34 24 L20 40"/></svg>`;
     ui.append(this.el);
   }
 

@@ -301,6 +301,9 @@ export const Config = {
     runIn: 250, // m from a stop's beacon within which the ribbon runs straight through it
     runOut: 120, // m the ribbon runs on past the beacon
     passHeight: 12, // m above the meadow the ribbon passes through the beacon's light
+    wayTurn: 0.7, // rad, most a run of wisps on the way to a stop turns toward it (~170 m radius)
+    waySway: 7, // m, most a run sways to either side of its line
+    wayStray: 90, // m of hill a heading 1 rad off the way must save to be taken round it
     lakeAt: 560, // m ahead of the spawn, the heart-shaped lake (searched round for low ground)
     lakeAside: 200, // m to the side (the other side from Tal's meadow)
     lakeSize: 55, // m from the lake's centre to a lobe's edge
@@ -845,9 +848,9 @@ export const Config = {
     beamWiden: 700, // m from the camera beyond which the beam widens, so it stays readable far off
     beamNear: 70, // m from its axis inside which the beam fades (to a quarter), so it never floods the screen
     // The way-finding glow: a warm light on the screen's edge toward a beacon out of view.
-    hintDelay: 1.5, // s out of view before it shows (a turn that sweeps past it never lights it)
+    hintDelay: 0.8, // s out of view before it shows (a turn that sweeps past it never lights it)
     hintKeep: 0.8, // share of the half-view the beacon must come back inside before it hides
-    hintMin: 0.55, // its strength just off-screen (1 with the beacon straight behind)
+    hintMin: 0.8, // its strength just off-screen (1 with the beacon straight behind)
     hintNear: 60, // m from the beacon within which it never shows (it is right there)
     hintFadeIn: 1.6, // 1/s
     hintFadeOut: 3, // 1/s
@@ -947,7 +950,7 @@ export const Config = {
     // Updrafts: flying into a column launches the bird. The surge is a push of `surge` m/s^2
     // over `surgeTime` s (swelling in, easing out), so with liftDecay it climbs ~55 m in about
     // three seconds whichever way it crosses; the Crane's 1.8x goes far higher.
-    chance: 0.17, // share of grid cells holding a column (rare enough that one is an event)
+    chance: 0.4, // share of grid cells holding a column (one comes by every half minute or so)
     cell: 420, // m, the placement grid
     radius: 24, // m, the narrowest column
     radiusJitter: 10, // m added at random

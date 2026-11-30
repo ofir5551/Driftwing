@@ -9,7 +9,7 @@ const STEP = 40;
 const TAL_TINT = 1;
 const HADAR_TINT = 6;
 
-interface Stop {
+export interface Stop {
   readonly id: string;
   readonly name: string;
   readonly message: string;
@@ -27,9 +27,20 @@ interface Stop {
  * Highlands' own journeys (its floating isles) take over. Pure.
  */
 export function edenDestinations(layout: EdenLayout, after: DestinationSource): DestinationSource {
+  const stops = edenStops(layout);
+  return {
+    next(x, z, yaw, first, skip) {
+      const s = stops.find((st) => !skip.has(st.id));
+      return s ? toDestination(x, z, s) : after.next(x, z, yaw, first, skip);
+    },
+  };
+}
+
+/** The story's stops in order (their beacons): Tal's picture, Hadar's, the venue. */
+export function edenStops(layout: EdenLayout): Stop[] {
   const [tal, hadar, venue] = EDEN_PHOTOS;
   const v = layout.toWorld(VENUE.beacon.u, VENUE.beacon.v);
-  const stops: Stop[] = [
+  return [
     photoStop(layout.tal, tal.id, "Tal's Meadow", `Tal ${tal.line}`, TAL_TINT),
     photoStop(layout.hadar, hadar.id, "Hadar's Garden", `Hadar ${hadar.line}`, HADAR_TINT),
     {
@@ -44,12 +55,6 @@ export function edenDestinations(layout: EdenLayout, after: DestinationSource): 
       tint: -1,
     },
   ];
-  return {
-    next(x, z, yaw, first, skip) {
-      const s = stops.find((st) => !skip.has(st.id));
-      return s ? toDestination(x, z, s) : after.next(x, z, yaw, first, skip);
-    },
-  };
 }
 
 /**

@@ -89,6 +89,7 @@ export function journeyBot(
       names.push(t.current!.name);
     } else if (ch === 'arrived') {
       wisps.setGoal(null);
+      world.arrived?.(t.last!.id);
       arrivals.push(Math.round(time));
     }
   });

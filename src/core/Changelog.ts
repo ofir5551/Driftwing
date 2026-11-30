@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.9.3',
+    date: '2026-11-30',
+    title: 'Straight to the heart',
+    items: [
+      'Rising air is back in plenty: columns of swirling wind turn up far more often to launch you skyward.',
+      'In Eden the wisps now lead straight from stop to stop, from the very first moment, without wandering off between them.',
+      'The glow that points to a beacon out of view is bolder now, with a bright double arrow that shows sooner.',
+    ],
+  },
+  {
     version: '0.9.2',
     date: '2026-11-29',
     title: 'This way',

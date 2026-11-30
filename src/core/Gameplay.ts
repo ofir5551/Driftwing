@@ -187,6 +187,7 @@ export class Gameplay {
   /** A new flight: the old journey ends; the first beacon of this one rises shortly. */
   newFlight(): void {
     this.destinations.restart();
+    this.wisps.planner?.newFlight?.();
     this.endFlight();
   }
 

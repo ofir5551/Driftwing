@@ -248,6 +248,7 @@ export class Game {
     this.setTimeOfDay(this.timeOfDay);
     this.sky.backdrop = this.level.backdrop;
     this.clouds.lift = this.level.cloudLift ?? 0;
+    this.mirror.setActive((this.level.mirror ?? 0) > 0);
     this.applyLightToggles();
     prepareScenery(world.group);
     this.events.emit('level', { id });
@@ -473,7 +474,11 @@ export class Game {
     // The bird's rig is rebuilt when the species changes: opt it in every frame (a few nodes).
     reflectInMirror(this.bird.root);
     this.sky.update(this.day, eye, this.time);
-    this.mirror.draw(this.scene, Config.render.mirror * this.adaptive.scale);
+    this.mirror.draw(
+      this.scene,
+      Config.render.mirror * this.adaptive.scale,
+      Config.world.waterLevel + Config.render.mirrorFloor,
+    );
     this.sky.update(this.day, cam, this.time);
   }
 

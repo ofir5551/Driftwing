@@ -82,6 +82,23 @@ describe('salt layout', () => {
     expect(wet / n).toBeLessThan(0.85);
   });
 
+  it("never lays ground flat at the water's height (the two would flicker against each other)", () => {
+    const w = Config.world.waterLevel;
+    const level = (l: SaltLayout, x: number, z: number) => Math.abs(l.height(x, z) - w) < 0.01;
+    for (const seed of SEEDS) {
+      const l = new SaltLayout(seed);
+      let flat = 0;
+      let n = 0;
+      for (let z = -3000; z <= 3000; z += 7)
+        for (let x = -3000; x <= 3000; x += 13) {
+          n++;
+          // Level with the water and flat there: a patch, not the waterline crossing a slope.
+          if (level(l, x, z) && level(l, x + 2, z) && level(l, x, z + 2)) flat++;
+        }
+      expect(flat / n).toBeLessThan(0.0003);
+    }
+  });
+
   it('cuts red lagoons into the salt, clear of the islands and the opening run', () => {
     const home = L.lagoon(0, 0)!;
     expect(home.home).toBe(true);

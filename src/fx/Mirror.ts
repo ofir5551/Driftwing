@@ -36,6 +36,8 @@ const rot = new THREE.Matrix4();
 const look = new THREE.Vector3();
 const target = new THREE.Vector3();
 const size = new THREE.Vector2();
+/** The clip plane's constant when it should keep everything (the main pass). */
+const KEEP_ALL = 1e6;
 
 /**
  * A planar mirror at a fixed height (a flooded salt flat): the camera reflected below the plane
@@ -48,6 +50,14 @@ export class Mirror {
   private readonly target: THREE.WebGLRenderTarget;
   private readonly camera = new THREE.PerspectiveCamera();
   private readonly texMatrix = mirrorUniforms.uMirrorMatrix.value;
+  /** Keeps what stands above the floor (points with y - floor >= 0) during the pass. */
+  private readonly clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), KEEP_ALL);
+  /**
+   * The renderer's clipping planes while a mirror level is on (`setActive`): always this one
+   * plane, so no material's program changes between the passes (a different plane count
+   * swaps every shader program twice a frame); outside the pass it keeps everything.
+   */
+  private readonly planes = [this.clip];
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
     // HDR like the composer's targets, so reflected wisps and lanterns still bloom.
@@ -91,7 +101,14 @@ export class Mirror {
   }
 
   /** Render the mirror layer from the aimed eye at `scale` of the drawing buffer. */
-  draw(scene: THREE.Scene, scale: number): void {
+  /**
+   * `floor`: nothing lower than this is reflected. Ground that only just clears the water (a
+   * rim of dry salt a hand high) is a sliver between the planes; seen from the mirrored eye its
+   * gentle triangles flip between front and back faces as the eye moves, so its reflection
+   * flickered in stair-stepped bands along every shore. It is too low to see in a mirror anyway.
+   * Built-in materials clip; the sky and clouds (shader materials) never do. Needs `setActive`.
+   */
+  draw(scene: THREE.Scene, scale: number, floor: number): void {
     const r = this.renderer;
     r.getDrawingBufferSize(size);
     const w = Math.max(16, Math.round(size.x * scale));
@@ -101,8 +118,16 @@ export class Mirror {
     const prev = r.getRenderTarget();
     r.setRenderTarget(this.target);
     r.clear();
+    this.clip.constant = -floor;
     r.render(scene, this.camera);
+    this.clip.constant = KEEP_ALL;
     r.setRenderTarget(prev);
+  }
+
+  /** A mirror level began (true) or ended: give the renderer its clip plane, or none. */
+  setActive(on: boolean): void {
+    this.clip.constant = KEEP_ALL;
+    this.renderer.clippingPlanes = on ? this.planes : [];
   }
 
   dispose(): void {

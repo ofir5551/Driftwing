@@ -1101,6 +1101,7 @@ export const Config = {
     rockDetail: 1, // 1 = the karst rock shader's flutes and streaks (a recompile when it changes)
     hoodooDetail: 320, // m, Red Canyons' hoodoos nearer than this use their smooth 12-sided shape
     mirror: 0.45, // share of the drawing buffer's resolution a level's mirror (Salt Mirror) renders at
+    mirrorFloor: 0.3, // m over the water below which nothing is reflected (a hand-high crust's slivers)
     fogStart: 0.25, // fraction of draw distance where fog begins
     bloomStrength: 0.35,
     bloomRadius: 0.6,

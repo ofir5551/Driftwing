@@ -494,8 +494,11 @@ export class SaltLayout {
       const s = this.lS;
       // The bed deepens toward the middle; a white borax rim stands round the waterline.
       const bed = s < 1 ? -S.film - S.lagoonDepth * Math.pow(1 - s * s, 0.7) : -S.film;
-      const rim = S.crust * smoothstep(0.98, 1.04, s) * (1 - smoothstep(1.09, 1.17, s));
-      y = s < 1 ? bed : Math.max(y, rim);
+      // The rim rises from the waterline to the crust and falls back to the flats. Eased from
+      // the flats' own level, never from 0: a rim of 0 lifted the wet flats just past it to the
+      // water's exact height, and the two planes flickered against each other.
+      const rise = smoothstep(0.98, 1.04, s) * (1 - smoothstep(1.09, 1.17, s));
+      y = s < 1 ? bed : Math.max(y, lerp(-S.film, S.crust, rise));
     }
     return y;
   }

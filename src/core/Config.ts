@@ -396,6 +396,7 @@ export const Config = {
     ringmoon: { shadows: 0.5, clouds: 0.2, shafts: 0.5, giant: 0.32, sun2: 0.22 },
     eden: { shadows: 0.6, clouds: 0.28, shafts: 0.55 },
     maple: { shadows: 0.58, clouds: 0.28, shafts: 0.65 },
+    salt: { shadows: 0.55, clouds: 0.3, shafts: 0.5 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -725,6 +726,39 @@ export const Config = {
     ridgeDistance: 2600, // m, how far the painted ridges on the horizon pretend to be
     lanterns: 1, // brightness of lanterns after dark
   },
+  salt: {
+    // Plan (read when a level is created).
+    film: 0.3, // m of water over the flooded salt (the mirror's depth)
+    crust: 0.16, // m the dry crust stands above the water
+    dryScale: 0.0011, // frequency of the dry-crust noise: a patch every ~900 m
+    dry: 0.32, // share of the flats that is dry crust, roughly
+    openRun: 520, // m round the spawn and on to the home island that stay flooded
+    islandCell: 950, // m, grid cell that may hold one island
+    islandChance: 0.55, // share of the cells with an island
+    islandMin: 85, // m, the smallest island's radius
+    islandMax: 190, // m, the largest
+    islandHeight: 0.3, // an island's height over its radius (varies 0.7-1.25x)
+    homeAhead: 440, // m from the spawn to the home island's centre, straight ahead
+    homeRadius: 165, // m
+    homeHeight: 56, // m, the home island's summit
+    apron: 0.22, // share of an island's radius its ring of dry salt reaches out past the shore
+    lagoonCell: 1300, // m, grid cell that may hold one flamingo lagoon
+    lagoonChance: 0.5, // share of the cells with a lagoon
+    lagoonDepth: 1.3, // m under the film at a lagoon's middle
+    worksCell: 1500, // m, grid cell that may hold one salt works
+    worksChance: 0.45, // share of the cells with one
+    moundRow: 5.5, // m between rows of salt mounds
+    moundStep: 4.2, // m between mounds along a row
+    cactus: 1, // cacti on the islands (density multiplier)
+    canopy: 5, // m, cacti count as soft ground this high where they stand thickest
+    flamingos: 1, // flamingos in the lagoons (density multiplier)
+    // Look.
+    mirror: 0.92, // how strongly the flooded salt mirrors the sky and the islands
+    clarity: 0.55, // how much of the white salt under the film shows when looking down
+    volcanoDistance: 9000, // m, how far the painted volcanoes pretend to be
+    haze: 0.08, // distance haze over the salt (the far islands fade into it)
+    lights: 1, // brightness of the lodge's windows and lamps after dark
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -906,8 +940,9 @@ export const Config = {
     peaks: 2800,
     atoll: 3050,
     ringmoon: 3300,
-    maple: 3550, // the newest level, just before the final bird
-    phoenix: 3800, // the final bird, the end of the track (later birds go before it)
+    maple: 3550,
+    salt: 3800, // the newest level, just before the final bird
+    phoenix: 4050, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)
@@ -1065,6 +1100,7 @@ export const Config = {
     heroDetail: 260, // m, hero landmarks (karst pillars) whose flank is nearer use their finest mesh
     rockDetail: 1, // 1 = the karst rock shader's flutes and streaks (a recompile when it changes)
     hoodooDetail: 320, // m, Red Canyons' hoodoos nearer than this use their smooth 12-sided shape
+    mirror: 0.45, // share of the drawing buffer's resolution a level's mirror (Salt Mirror) renders at
     fogStart: 0.25, // fraction of draw distance where fog begins
     bloomStrength: 0.35,
     bloomRadius: 0.6,
@@ -1100,6 +1136,7 @@ export const QUALITY: Record<
     heroDetail: number;
     hoodooDetail: number;
     rockDetail: number;
+    mirror: number;
     clouds: number;
     bloom: boolean;
     maxPixelRatio: number;
@@ -1123,6 +1160,7 @@ export const QUALITY: Record<
     heroDetail: 0,
     hoodooDetail: 0,
     rockDetail: 0,
+    mirror: 0.3,
     clouds: 22,
     bloom: false,
     maxPixelRatio: 1,
@@ -1145,6 +1183,7 @@ export const QUALITY: Record<
     heroDetail: 120,
     rockDetail: 1,
     hoodooDetail: 220,
+    mirror: 0.38,
     clouds: 34,
     bloom: true,
     maxPixelRatio: 1.5,
@@ -1167,6 +1206,7 @@ export const QUALITY: Record<
     heroDetail: 260,
     rockDetail: 1,
     hoodooDetail: 320,
+    mirror: 0.45,
     clouds: 46,
     bloom: true,
     maxPixelRatio: 2,

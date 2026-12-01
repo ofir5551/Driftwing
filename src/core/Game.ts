@@ -17,6 +17,7 @@ import {
 } from '../player/FlightModel';
 import { Composer } from '../fx/Composer';
 import { SunShadows } from '../fx/SunShadows';
+import { MIRROR_LAYER, Mirror, mirrorUniforms, reflectInMirror } from '../fx/Mirror';
 import { LEVELS } from '../levels';
 import type { LevelDef, LevelId, Spawn, World } from '../levels/World';
 import { Clouds } from '../world/Clouds';
@@ -75,6 +76,8 @@ export class Game {
   private readonly sun = new THREE.DirectionalLight('#fff', 2);
   private readonly hemi = new THREE.HemisphereLight('#fff', '#888', 1.4);
   private readonly shadows: SunShadows;
+  /** A level's mirror of the sky (a flooded salt flat; idle on every other level). */
+  private readonly mirror: Mirror;
   /** Frames until the next pass that lets newly streamed meshes receive shadows. */
   private sceneryTimer = 0;
   private readonly loop: Loop;
@@ -120,6 +123,7 @@ export class Game {
     this.clouds = new Clouds(Config.world.seed, QUALITY.high.clouds);
     this.composer = new Composer(this.renderer, this.scene, this.chase.camera);
     this.shadows = new SunShadows(this.renderer, this.sun);
+    this.mirror = new Mirror(this.renderer);
     this.env = {
       groundAt: (x, z) => this.world.flightGround(x, z),
       thermalAt: () => 0,
@@ -136,6 +140,12 @@ export class Game {
       this.water.mesh,
       this.clouds.mesh,
     );
+    // What a mirror level reflects of the shared scene (the level adds its own big shapes).
+    reflectInMirror(this.sky.mesh);
+    reflectInMirror(this.clouds.mesh);
+    // Lights only light what a camera shares their layer with: the mirrored eye needs them too.
+    this.sun.layers.enable(MIRROR_LAYER);
+    this.hemi.layers.enable(MIRROR_LAYER);
     const q = params.get('quality');
     this.setQuality(q === 'low' || q === 'medium' || q === 'high' ? q : this.defaultQuality());
     this.setLevel(levelId);
@@ -190,6 +200,7 @@ export class Game {
     Config.render.heroDetail = q.heroDetail;
     Config.render.hoodooDetail = q.hoodooDetail;
     Config.render.rockDetail = q.rockDetail;
+    Config.render.mirror = q.mirror;
     Config.render.clouds = q.clouds;
     this.composer.setBloomEnabled(q.bloom);
     this.applyLightToggles();
@@ -444,7 +455,26 @@ export class Game {
     this.water.update(this.day, cam, this.time, this.level.waterClarity ?? 0);
     this.clouds.update(this.day, cam.position, this.time);
     for (const fn of this.frameHooks) fn(dt, this.time);
+    this.reflect(cam);
     this.composer.render(this.day, this.time, dt, this.level.saturation ?? 1);
+  }
+
+  /**
+   * A mirror level's reflection pass, before the frame: the mirror layer seen from the eye
+   * reflected in the water, at a fraction of the resolution. The sky dome follows that eye for
+   * the pass (its horizon paintings are placed from the eye's height).
+   */
+  private reflect(cam: THREE.PerspectiveCamera): void {
+    const strength = this.level.mirror ?? 0;
+    mirrorUniforms.uMirror.value = strength;
+    if (strength <= 0) return;
+    const eye = this.mirror.aim(cam, Config.world.waterLevel);
+    if (!eye) return;
+    // The bird's rig is rebuilt when the species changes: opt it in every frame (a few nodes).
+    reflectInMirror(this.bird.root);
+    this.sky.update(this.day, eye, this.time);
+    this.mirror.draw(this.scene, Config.render.mirror * this.adaptive.scale);
+    this.sky.update(this.day, cam, this.time);
   }
 
   private applyPalette(): void {

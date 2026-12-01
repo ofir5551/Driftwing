@@ -275,6 +275,39 @@ const shots = [
     wait: 3000,
     place: { x: -100, y: 14, z: 0, yaw: -1.57, phase: 0.86 },
   },
+  // Salt Mirror (default seed): the mirror at dusk from on high, the lodge and its flags, the
+  // flamingos in their red lagoon, the old train on the crust, stars above and below by night.
+  { name: 'salt-title', query: '?level=salt', wait: 4500 },
+  {
+    name: 'salt-mirror',
+    query: '?level=salt&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 70, z: -150, yaw: 0, pitch: -0.3, phase: 0.62 },
+  },
+  {
+    name: 'salt-lodge',
+    query: '?level=salt&autopilot',
+    wait: 3000,
+    place: { x: -165, y: 9, z: 215, yaw: 0.5, pitch: -0.05, phase: 0.62 },
+  },
+  {
+    name: 'salt-flamingos',
+    query: '?level=salt&autopilot',
+    wait: 3000,
+    place: { x: 330, y: 5, z: 95, yaw: 0.4, pitch: -0.12, phase: 0.3 },
+  },
+  {
+    name: 'salt-train',
+    query: '?level=salt&autopilot',
+    wait: 3000,
+    place: { x: -612, y: 9, z: 838, yaw: -0.42, pitch: -0.06, phase: 0.45 },
+  },
+  {
+    name: 'salt-night',
+    query: '?level=salt&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 5, z: 60, yaw: 0, pitch: 0.05, phase: 0.88 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

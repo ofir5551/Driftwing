@@ -19,6 +19,7 @@ export type LevelId =
   | 'atoll'
   | 'ringmoon'
   | 'maple'
+  | 'salt'
   | 'eden';
 
 /**
@@ -142,6 +143,12 @@ export interface LevelDef {
    * show through (read every frame, so a getter onto Config stays live in the debug panel).
    */
   readonly waterClarity?: number;
+  /**
+   * How strongly the water mirrors the sky and what stands on it (0..1, default 0: the painted
+   * water). Above 0 the game renders a reflection pass of the mirror layer each frame (read
+   * every frame, so a getter onto Config stays live in the debug panel).
+   */
+  readonly mirror?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */
   readonly personal?: PersonalStage;
   /** Soft ceiling, m above water (copied into Config.flight.maxAltitude on a level switch). */

@@ -191,6 +191,27 @@ you back to choose again).
 | **Down a town's street**                     | **A hamlet among its rice fields**           |
 | ![Town](docs/screenshots/maple-town.jpg)     | ![Hamlet](docs/screenshots/maple-hamlet.jpg) |
 
+- **Salt Mirror**: dusk on a salt flat high in the Andes, flooded by a film of water that
+  mirrors the whole sky (after Bolivia's Salar de Uyuni). The still one: the sky, the islands
+  and the bird itself doubled in the salt. Rocky islands of giant cacti rise out of it, a lodge
+  of salt blocks with flags before it stands on the home island's shore, salt is raked into
+  rows of white heaps in the shallows, flamingos wade in lagoons of red water and fly over them
+  in long skeins, an old train rusts out on the dry crust (cracked into hexagons), and
+  snow-capped volcanoes ring the horizon. After dark the mirror fills with stars. The music is
+  breathy panpipes passed between two players over a wide, pale pad. Wisps skim low over the
+  reflection in long S curves, climb and dive back down to it, swing round the islands' shoulders
+  and run along the rows of heaps.
+
+![Salt Mirror title screen](docs/screenshots/salt-title.jpg)
+
+| The mirror at dusk, from on high                  | The salt lodge                            |
+| ------------------------------------------------- | ----------------------------------------- |
+| ![Mirror](docs/screenshots/salt-mirror.jpg)       | ![Lodge](docs/screenshots/salt-lodge.jpg) |
+| **Flamingos in a red lagoon**                     | **The old train on the crust**            |
+| ![Flamingos](docs/screenshots/salt-flamingos.jpg) | ![Train](docs/screenshots/salt-train.jpg) |
+| **Stars above and below**                         |                                           |
+| ![Night](docs/screenshots/salt-night.jpg)         |                                           |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -244,7 +265,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -309,6 +330,12 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   pure functions of position; the forest's ground is painted in its canopy's colour, leaves fall
   in one shader-driven draw that wraps round the camera, and the wooded ranges on the horizon
   are the `maples` backdrop.
+- **Salt Mirror**: a flooded salt flat with dry crust, islands, red lagoons and salt works, all
+  pure functions of position (`src/world/salt/`). The mirror is a real reflection: when a
+  level asks for one, the game renders the sky, clouds, bird and the level's big shapes from
+  the eye reflected in the water, at a fraction of the resolution, and the water samples it
+  (`src/fx/Mirror.ts`). The crust's hexagons are painted per pixel; the volcanoes are the
+  `volcanoes` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

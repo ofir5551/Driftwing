@@ -171,6 +171,19 @@ export const MAPLE_KEYS: DayKey[] = [
   { root: 55, mode: 'susPenta' }, // G, twilight
 ];
 
+/**
+ * Salt Mirror: still and vast, the Andes' pentatonics. Suspended at dawn, a plain major by
+ * day, the dorian colour of a quena tune in the golden hour, the minor pentatonic of the
+ * huayno at dusk (the opening), and suspended again under the stars.
+ */
+export const SALT_KEYS: DayKey[] = [
+  { root: 64, mode: 'susPenta' }, // E, dawn
+  { root: 62, mode: 'majorPenta' }, // D, day
+  { root: 57, mode: 'dorianPenta' }, // A, golden hour
+  { root: 64, mode: 'minorPenta' }, // E, dusk
+  { root: 59, mode: 'susPenta' }, // B, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

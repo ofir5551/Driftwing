@@ -69,6 +69,11 @@ const NAMES = {
     pagoda: "A pagoda's spire",
     lanterns: 'Among the floating lanterns',
   },
+  salt: {
+    summit: 'Atop the cactus isle',
+    train: 'Round the old train',
+    stars: 'Between two skies',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -92,6 +97,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   atoll: finds('atoll'),
   ringmoon: finds('ringmoon'),
   maple: finds('maple'),
+  salt: finds('salt'),
   eden: finds('eden'),
 };
 

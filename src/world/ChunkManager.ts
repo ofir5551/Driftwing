@@ -77,6 +77,8 @@ export interface ChunkOptions<T> {
    * the ground as the bird flew. The toon shading already darkens slopes turned from the sun.
    */
   castShadow?: boolean;
+  /** An extra layer every chunk mesh joins (a mirror level reflects its land). */
+  layer?: number;
   /** Grass tufts (and flowers) on the near terrain: the level's opt-in to ground cover. */
   cover?: CoverStyle;
 }
@@ -224,6 +226,7 @@ export class ChunkManager<T> {
       mesh.userData.lod = lod;
       mesh.castShadow = this.opts.castShadow ?? false;
       mesh.receiveShadow = true;
+      if (this.opts.layer !== undefined) mesh.layers.enable(this.opts.layer);
       fillChunkGeometry(mesh.geometry, this.field, ox, oz, size, res, this.color);
       if (this.opts.fillExtra) return;
       job.stage++;

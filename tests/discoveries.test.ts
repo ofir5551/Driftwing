@@ -26,6 +26,8 @@ import { peaksFinds } from '../src/world/peaks/finds';
 import { RingmoonLayout } from '../src/world/ringmoon/RingmoonLayout';
 import { ringmoonFinds } from '../src/world/ringmoon/finds';
 import { MapleLayout } from '../src/world/maple/MapleLayout';
+import { SaltLayout } from '../src/world/salt/SaltLayout';
+import { saltFinds } from '../src/world/salt/finds';
 import { mapleFinds } from '../src/world/maple/finds';
 import { EdenLayout, VENUE } from '../src/world/eden/EdenLayout';
 import { edenFinds } from '../src/world/eden/finds';
@@ -317,6 +319,28 @@ describe('Each level’s finds can be made', () => {
     expect(makes(defs, 'lanterns', x, 3, z, 1)).toBe(true);
     expect(makes(defs, 'lanterns', x, 3, z, 0)).toBe(false);
     expect(makes(defs, 'lanterns', x, 9, z, 1)).toBe(false);
+  });
+
+  it('Salt Mirror: atop the home island, round the train, and the mirror skim only at night', () => {
+    const L = new SaltLayout(SEED);
+    const defs = saltFinds(L);
+    const I = L.island(0, 0)!;
+    expect(makes(defs, 'summit', I.tx, I.top + 4, I.tz)).toBe(true);
+    expect(makes(defs, 'summit', I.tx, I.top + 16, I.tz)).toBe(false);
+    const T = L.train;
+    const { look } = tracker(defs.filter((d) => d.id === 'salt.train'));
+    expect(circle(look, T.x, T.z, 60, 20)).toEqual(['salt.train']);
+    // Over open water by the spawn: a skim at the mirror, held a few seconds, after dark.
+    const skim = (y: number, stars: number, seconds: number) => {
+      const t = tracker(defs.filter((d) => d.id === 'salt.stars'));
+      let found = false;
+      for (let k = 0; k * STEP < seconds; k++) found ||= t.look(0, y, 60 + k * 2.5, stars) !== null;
+      return found;
+    };
+    expect(skim(2, 1, 4)).toBe(true);
+    expect(skim(2, 1, 1.5)).toBe(false);
+    expect(skim(2, 0, 4)).toBe(false);
+    expect(skim(6, 1, 4)).toBe(false);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

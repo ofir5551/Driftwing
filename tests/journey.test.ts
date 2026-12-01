@@ -269,7 +269,16 @@ describe('parseJourney', () => {
         revealed: [],
         seen: ALL.filter(
           (id) =>
-            !['swallow', 'crane', 'phoenix', 'peaks', 'atoll', 'ringmoon', 'maple'].includes(id),
+            ![
+              'swallow',
+              'crane',
+              'phoenix',
+              'peaks',
+              'atoll',
+              'ringmoon',
+              'maple',
+              'salt',
+            ].includes(id),
         ),
         found: [],
         flocks: {},

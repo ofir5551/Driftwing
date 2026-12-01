@@ -126,6 +126,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Maple Valley**: a mountain valley in full autumn colour (Kyoto's Arashiyama, Nikko), opening
   in the late afternoon. The cozy one: warm light through red maples, leaves falling round the
   bird, a temple lake, gates climbing the hills, lanterns floating out on the water at dusk.
+- **Salt Mirror**: a salt flat high in the Andes flooded into a mirror of the sky (the Salar de
+  Uyuni), opening at dusk. The still one: silence and space, the sky doubled below, long low
+  arcs over the bird's own reflection.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1074,6 +1077,82 @@ Finds: a full turn round the lake pavilion; a skim over a pagoda's spire (the ri
 over every finial); the lake by night, skimming low among the floating lanterns. Journeys lead
 to the temples (the beacon over the approach before the hall) and to the foot of the tunnels
 (the beacon on the lead-in, the gates climbing away beyond it).
+
+## Salt Mirror
+
+Mood: still and vast; a meditation. Where Ringmoon is strange and enormous, this is plain and
+empty: white salt to every horizon under a film of water that holds the whole sky, so the bird
+flies between two skies. It opens at dusk (phase 0.6), the sun low ahead off the home island's
+right shoulder (`sunTurn`), the sky turning pink and blue above and below; the day runs at
+1.1x. By day the thin air of the plateau is a deep blue over a pale horizon and the white salt
+throws light back up (a bright ground in the hemisphere light); gold in the evening; a deep
+blue night with stars in the mirror too.
+
+Plan (`SaltLayout`, pure): the flats sit a film (`film`, 0.3 m) under the water, so the bird
+skims the mirror at the water's clearance, with patches of dry crust a hand above it (a noise,
+about a third of the flats); the opening run from the spawn to the home island stays flooded.
+Islands on a 950 m grid (about half the cells): a rough dome of fossil-coral rock, its shore
+wobbling with three harmonics, knobbed by ridged noise, ringed by dry salt (`apron`); the home
+island (165 m, ~58 m high) stands straight ahead of the spawn. Flamingo lagoons on an offset
+1300 m grid (half the cells, clear of islands and the opening run): an ellipse whose bed
+deepens 1.3 m under the film, a white borax rim round its waterline; the home lagoon lies ahead
+on the left. Salt works on a 1500 m grid: rows of raked heaps in the shallows (the home works
+ahead on the right). The salt lodge stands on the home island's ring of salt facing the spawn;
+the old train is placed by a spiral search on open crust off to the right (its own patch of
+dry crust round it).
+
+The mirror is a real reflection (`fx/Mirror`): with a level's `mirror` above 0 the game renders
+the mirror layer (`MIRROR_LAYER`: the sky dome, clouds, the bird, the lights, and what the level
+opts in: the islands' chunks, cacti, heaps, flamingos, the lodge, flags and train) from the eye
+reflected in the water, into a HalfFloat target at `render.mirror` of the drawing buffer (0.3 low,
+0.38 medium, 0.45 high) times the adaptive scale; the shared water samples it (`mirrorUniforms`)
+through the projected world position nudged by its ripples, strongly even looking down and near
+totally at a grazing look. Three's Reflector without its oblique clip: below the plane there is
+only the flat salt, whose up-facing triangles are back faces from the mirrored eye. The sky dome
+follows that eye for the pass, so painted horizons sit where they should. The reflection is mixed
+in after the water's fog and mist (it carries its own path's haze; fogging it twice washed the
+islands out). The lights join the layer: three lights only what shares a layer with the camera.
+Looking down, the white salt shows through the film (`clarity`).
+
+Ground: the vertex colour (white crust, greyer salt under the film, damp at the waterline, the
+lagoons' rust middles, pink shallows and borax rims, the islands' brown and pale rock with straw
+grass) and per pixel the crust's hexagons (`land.ts`: polygons ~2.4 m across, wandering, their
+rims pushed up into white ridges, faint under the water, fading out by 210 m). The lagoons'
+water is its own disc over each (`Lagoons`), red with drifting bands and borax foam, mirroring
+less than the clear film.
+
+Life: giant columnar cacti on the islands (three shapes, three details, through `Trees`), fossil
+boulders and straw tussocks; flamingos wading in the lagoons' shallows in loose flocks facing
+one way (some feeding, heads down), and skeins of them circling each lagoon at 22-62 m, wings
+beating in the vertex shader; flags fluttering in an arc before the lodge, jeeps parked by it,
+by the train and on the other islands' salt; lamps and windows that glow after dark. Snow-capped
+volcanoes ring the horizon (the `volcanoes` backdrop: lone cones in two washes behind a low rim
+of hills, snow down the gullies, pink at dusk), and the mirror doubles them.
+
+Flight: nothing is hard. Cacti (`canopy`), heaps, the lodge's roof and the train are soft
+ground; the islands are land the bird glides over. A skim throws white spray. Music: breathy
+cane panpipes (`panpipe`: a stopped pipe's odd harmonics, a puff of breath as each note speaks,
+no bend or vibrato) passed between two players in hocket (each note crosses the room) over a
+wide pale sine pad and an open-fifth drone, 54 BPM, a big room. Suspended at dawn, major by day,
+dorian in the golden hour, the minor pentatonic at dusk, suspended under the stars.
+
+Wisps (`SaltWisps`): the mirror is the spine. Long low skims 6-9 m over the reflection in one
+slow S, breathing a metre or two; now and then a climb and a long dive back down to it; an
+island ahead is swung round at a height among its shoulders (half a turn, as far out as its
+land needs, never over the summit); salt works are run along their rows of heaps; a lagoon ahead
+is crossed low over the flamingos. Generic patterns get one in ten, and ride well over the home
+island's summit (its find). On a journey the S curves gentle and the trend is the way.
+
+Finds: atop the home island (the ribbons only swing round its shoulders), a full turn round the
+old train, and after dark a skim at the mirror (under 2.5 m, held 3 s) between the two skies of
+stars; the ribbons stay at 6 m and more.
+
+- Code: `world/salt/`: `SaltLayout`, `SaltScatter` (pure: cacti, boulders, heaps, sites;
+  tussocks and flamingos lazily), `SaltDecor`, `Lagoons` (red water, skeins), `land`,
+  `materials` (flags, skeins, the lagoons' water), `shapes`, `SaltWisps`, `finds`,
+  `destinations` (the other islands and lagoons), `SaltWorld`.
+- Cost at the review's viewpoints (whole frame, high, the mirror pass included): 160-275k
+  triangles, 223-253 draw calls.
 
 ## Eden
 
@@ -2298,3 +2377,10 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   flight's end is held in storage while the page is hidden, since a phone can drop a background
   page without `pagehide`; the next visit sends it as closed. No line about it in Settings, by
   choice.
+- A salt flat was picked (over a tepui jungle, a bayou and windmill polders) for a mood no level
+  had: stillness and empty space, at dusk. Its signature is the mirror, so the water got a real
+  planar reflection rather than the paddies' painted sky: a low-resolution pass of an opt-in
+  layer, only on a level that asks for it, so every other level costs nothing. Islands are
+  gentle land rather than solids, so the calmest level has no glances at all.
+- The night find sits under the ribbons rather than off them: the bird skims at 1.6 m over
+  water, the ribbons keep 6 m and more, and the find wants under 2.5 m held for 3 s.

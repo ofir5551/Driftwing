@@ -45,6 +45,8 @@ uniform vec3 uGiantDir;
 uniform vec3 uGiantPole;
 uniform float uGiantSize;
 uniform vec3 uSun2Dir;
+uniform float uVolcanoes;
+uniform float uVolcanoBase;
 varying vec3 vDir;
 
 float hash(vec3 p) {
@@ -125,6 +127,39 @@ float summit(float az, float n, float seed, out float side) {
     if (v > h) {
       h = v;
       side = sign(q);
+    }
+  }
+  return h;
+}
+
+// A ring of volcanoes over a salt flat: n cells of azimuth, about half holding one lone cone
+// (concave flanks rising to a small flat crater rim) of random width and height, the rest
+// open horizon. Writes where across its cone (-1..1) the azimuth falls and the cone's id.
+// Periodic in azimuth.
+float volcano(float az, float n, float seed, out float across, out float vid) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  across = 0.0;
+  vid = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    if (hash1(id + 5.7) < 0.42) continue;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.5;
+    float tall = hash1(id + 3.1);
+    // Tall cones are broad at the foot; every one is a classic stratovolcano, wider than tall
+    // only at its skirt.
+    float w = 0.3 + 0.35 * tall;
+    float q = (x - centre) / w;
+    float cone = pow(max(1.0 - abs(q), 0.0), 1.8);
+    // The crater: the summit cut flat, with a shallow notch in the rim.
+    cone = min(cone, 0.8) - 0.025 * (1.0 - smoothstep(0.0, 0.06, abs(q - 0.02)));
+    float v = max(cone, 0.0) * (0.3 + 0.7 * tall * tall);
+    if (v > h) {
+      h = v;
+      across = q;
+      vid = id;
     }
   }
   return h;
@@ -376,6 +411,52 @@ void main() {
     }
   }
 
+  // Salt Mirror: the Andes' volcanoes standing round the salt, in two washes behind a low rim
+  // of hills: lone cones of red-brown rock, the near ones darker, snow on their summits running
+  // down the gullies. The face toward the sun takes its light (the snow glows pink at dusk),
+  // the other falls into shade, and every foot dissolves into the haze over the salt.
+  if (uVolcanoes > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uVolcanoBase;
+    float toSun = sin(atan(uSunDir.x, uSunDir.z) - az);
+    float day = smoothstep(-0.1, 0.1, uSunDir.y);
+    float bright = clamp(dot(uFog, vec3(0.4)) * 1.5, 0.3, 1.0);
+    // The rim of the basin: low, long hills (whole-number waves, so they close round the sky).
+    float wv = 0.6 + 0.4 * sin(az * 5.0 + 1.3) + 0.25 * sin(az * 13.0 - 0.7) + 0.1 * sin(az * 31.0 + 2.0);
+    float rim = max(wv, 0.1) * 0.011;
+    float mr = smoothstep(rim + 0.0015, rim - 0.0015, hm);
+    vec3 rimC = mix(uFog, uMesaInk, 0.14);
+    rimC = mix(rimC, uFog, (1.0 - smoothstep(-0.004, rim * 0.8, hm)) * 0.6);
+    col = mix(col, rimC, mr);
+    peak = max(peak, mr);
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float amp = 0.075 + 0.035 * fi;
+      float across;
+      float vid;
+      float top = volcano(az + fi * 2.4, 26.0 - fi * 8.0, fi * 7.0, across, vid) * amp;
+      float m = smoothstep(top + 0.0012, top - 0.0012, hm);
+      if (m <= 0.0) continue;
+      float side = clamp(across * 4.0, -1.0, 1.0);
+      float lit = 0.82 + 0.3 * side * clamp(toSun * 3.0, -1.0, 1.0) * day;
+      vec3 rock = mix(uFog, mix(uMesaInk, uInk, 0.45), 0.3 + 0.2 * fi) * lit;
+      // Bands of red and ochre ash down the flanks.
+      rock *= 0.97 + 0.04 * sin(hm * 340.0 + across * 5.0 + vid);
+      vec3 snow = mix(uHorizon, vec3(1.0), 0.55) * bright;
+      snow = mix(snow, snow * uSun, 0.4 * day) * lit;
+      float peakH = amp * (0.3 + 0.7 * pow(hash1(vid + 3.1), 2.0)) * 0.8;
+      float gully = 0.2 * smoothstep(0.4, 1.0, sin(across * 23.0 + vid * 5.0)) * smoothstep(0.02, 0.2, abs(across));
+      float line = peakH * (0.7 - gully + 0.03 * sin(across * 9.0 + vid));
+      float cap = smoothstep(line - 0.0008, line + 0.0008, hm) * step(0.012, peakH);
+      vec3 vc = mix(rock, snow, cap);
+      vc = mix(vc, uFog, 0.42 - 0.2 * fi);
+      vc = mix(vc, uFog, (1.0 - smoothstep(-0.004, top * 0.5, hm)) * 0.8);
+      col = mix(col, vc, m);
+      peak = max(peak, m);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+  }
+
   // Aurora Fjords: three curtains of light hung across the sky. Each has a sharp, wandering
   // lower hem and fades upward from green to violet, is combed into fine vertical rays that
   // shimmer, and swells and thins along its length. Drifts slowly; bloom halos the brightest.
@@ -507,7 +588,7 @@ void main() {
 /**
  * What a level paints into the sky beyond its world: nothing, Fuji, karst ridges, the aurora,
  * rolling hills, desert mesas, great snow peaks beyond a cloud sea, cumulus over the ocean, or
- * a ringed gas giant (with a second sun), or wooded autumn ranges.
+ * a ringed gas giant (with a second sun), wooded autumn ranges, or volcanoes round a salt flat.
  */
 export type Backdrop =
   | 'none'
@@ -519,7 +600,8 @@ export type Backdrop =
   | 'summits'
   | 'cumulus'
   | 'giant'
-  | 'maples';
+  | 'maples'
+  | 'volcanoes';
 
 const RUST = new THREE.Color('#9a4a30');
 
@@ -565,6 +647,8 @@ export class Sky {
       uMaples: { value: 0 },
       uMaplesBase: { value: 0 },
       uMapleRust: { value: new THREE.Color() },
+      uVolcanoes: { value: 0 },
+      uVolcanoBase: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -601,6 +685,7 @@ export class Sky {
     this.u.uCumulus.value = this.backdrop === 'cumulus' ? 1 : 0;
     this.u.uGiant.value = this.backdrop === 'giant' ? 1 : 0;
     this.u.uMaples.value = this.backdrop === 'maples' ? 1 : 0;
+    this.u.uVolcanoes.value = this.backdrop === 'volcanoes' ? 1 : 0;
     if (this.backdrop === 'giant') {
       const R = Config.ringmoon;
       const ce = Math.cos(R.giantEl);
@@ -628,6 +713,7 @@ export class Sky {
     this.u.uHillsBase.value = drop / Math.hypot(drop, Config.jerusalem.hillsDistance);
     this.u.uMesasBase.value = drop / Math.hypot(drop, Config.canyon.mesasDistance);
     this.u.uMaplesBase.value = drop / Math.hypot(drop, Config.maple.ridgeDistance);
+    this.u.uVolcanoBase.value = drop / Math.hypot(drop, Config.salt.volcanoDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));

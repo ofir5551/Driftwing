@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Config } from '../core/Config';
 import type { DayCycle } from './DayCycle';
 import { MIST_PARS, mistUniforms } from './Mist';
+import { mirrorUniforms } from '../fx/Mirror';
 
 const vert = /* glsl */ `
 #include <fog_pars_vertex>
@@ -25,6 +26,9 @@ uniform vec3 uSun;
 uniform vec3 uSunDir;
 uniform float uTime;
 uniform float uClarity;
+uniform sampler2D tMirror;
+uniform mat4 uMirrorMatrix;
+uniform float uMirror;
 varying vec3 vWorld;
 
 void main() {
@@ -46,10 +50,24 @@ void main() {
   // Clear water (a lagoon) lets the seabed's own colours through where the view looks down
   // into it and turns to a mirror of the sky at grazing angles; 0 keeps the usual veil.
   float alpha = mix(0.86, mix(0.32, 0.94, fres), uClarity);
+  // A mirror (a flooded salt flat): the reflection pass's picture of the sky and everything
+  // standing on the water, nudged by the ripples, strong even looking down (a film of water
+  // over white salt) and near total at a grazing look. Mixed in after the fog and mist below:
+  // the picture already carries the haze of its whole path, and fogging it again washed the
+  // reflected islands out.
+  vec3 refl = vec3(0.0);
+  float mk = 0.0;
+  if (uMirror > 0.0) {
+    vec4 rp = uMirrorMatrix * vec4(vWorld.x + n.x * 6.0, vWorld.y, vWorld.z + n.z * 6.0, 1.0);
+    refl = texture2DProj(tMirror, rp).rgb + uSun * glint * 1.4 * smoothstep(-0.05, 0.1, uSunDir.y);
+    mk = uMirror * (0.62 + 0.38 * fres);
+    alpha = mix(alpha, 0.97, mk * smoothstep(0.0, 0.25, fres + 0.1));
+  }
   gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
   #include <fog_fragment>
   gl_FragColor.rgb = mix(gl_FragColor.rgb, uMistColor, mistAmount(vWorld));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, refl, mk);
 }`;
 
 /** One large plane at water level that follows the camera; lakes are wherever terrain dips below it. */
@@ -70,7 +88,7 @@ export class Water {
       },
     ]);
     // Shared (not cloned by merge), so the level's mist reaches the water too.
-    Object.assign(this.u, mistUniforms);
+    Object.assign(this.u, mistUniforms, mirrorUniforms);
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
       vertexShader: vert,

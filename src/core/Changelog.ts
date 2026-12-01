@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-01',
+    title: 'Salt Mirror',
+    items: [
+      'A new place to fly, the last on the journey before the Phoenix: Salt Mirror, a vast salt flat under a film of water that mirrors the whole sky. Skim low over your own reflection toward an island of giant cacti, and stay for dusk, when the sky turns pink above and below.',
+      'Flamingos wade in lagoons of red water and fly over them in long skeins, salt is raked into rows of white heaps in the shallows, flags fly before a lodge built of salt, and an old train lies rusting out on the dry crust. Snow-capped volcanoes ring the horizon.',
+      'After dark the mirror fills with stars: fly low enough and you glide between two skies.',
+      'The Phoenix now waits a little further along the journey, after Salt Mirror.',
+    ],
+  },
+  {
     version: '0.9.3',
     date: '2026-11-30',
     title: 'Straight to the heart',

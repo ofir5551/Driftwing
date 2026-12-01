@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -70,7 +70,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `levels/`: `World` interface + `LevelDef`; `Highlands` (chunks, scenery, islands), `City`, `Karst`
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
-  `Maple` (Maple Valley),
+  `Maple` (Maple Valley), `Salt` (Salt Mirror),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -232,6 +232,20 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   camera, `materials` (crows and poled boats moved in the vertex shader; smoke), `geometry` (trees),
   `shapes` (buildings, gates, bridge, lanterns, life), `MapleWorld`. The ranges on the horizon
   are the `maples` backdrop in `Sky`; the harp is `Music`'s `harp` voice.
+- `world/salt/`: `SaltLayout` (pure: the flats a film under the water with patches of dry
+  crust (`dryness`), the opening run kept flooded; islands of fossil-coral rock on a grid, each
+  a wobbling dome ringed by dry salt (`islandAt` leaves `iIsland`/`iS`; `onIsland`), the home
+  one straight ahead; red lagoons on an offset grid (`lagoonAt` leaves `lLagoon`/`lS`); salt
+  works (rows of heaps); the lodge on the home island's salt and the old train on open crust;
+  soft ground over cacti, heaps, roof and train), `SaltScatter` (pure, per chunk: cacti as
+  `Trees` records, boulders, heaps, the sites; tussocks and flamingos lazily), `SaltDecor`
+  (instancing, glowing windows), `Lagoons` (each lagoon's red water disc, and flamingo skeins
+  circling it, flown in the vertex shader), `land` (colour, `aSalt`, the crust's hexagons per
+  pixel), `materials` (flags, skeins, the lagoons' water), `shapes`, `SaltWisps`, `finds`,
+  `destinations`, `SaltWorld`. The mirror is `fx/Mirror.ts`: a level's `mirror` > 0 renders
+  `MIRROR_LAYER` (opt in with `reflectInMirror`; the lights are on it) from the eye reflected in
+  the water at `render.mirror` resolution, which the water samples (`mirrorUniforms`). The
+  volcanoes are the `volcanoes` backdrop; the panpipes are `Music`'s `panpipe` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

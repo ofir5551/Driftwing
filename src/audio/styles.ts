@@ -11,11 +11,22 @@ import {
   MAPLE_KEYS,
   PEAKS_KEYS,
   RINGMOON_KEYS,
+  SALT_KEYS,
 } from './scales';
 
 /** Instrument for ambient notes, wisp notes and the lantern flourish. */
 export type Voice =
-  'bell' | 'koto' | 'guqin' | 'glass' | 'oud' | 'guitar' | 'flute' | 'marimba' | 'horn' | 'harp';
+  | 'bell'
+  | 'koto'
+  | 'guqin'
+  | 'glass'
+  | 'oud'
+  | 'guitar'
+  | 'flute'
+  | 'marimba'
+  | 'horn'
+  | 'harp'
+  | 'panpipe';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -243,5 +254,25 @@ export const MAPLE_MUSIC: MusicStyle = {
   droneFifth: 0.25,
   reverb: 1.15,
   arp: { pattern: [4, 3, 2, 1, 0, 2, 1, 0], perStep: 1, octave: 12 },
+  pulse: 0,
+};
+
+/**
+ * Salt Mirror: still and vast, a meditation. Breathy cane panpipes (siku) passed between two
+ * players, each note crossing the room, over a wide, pale sine pad and an open-fifth drone,
+ * sparse and slow with long silences, a slow arpeggio rising an octave up with flow, and a big
+ * open room with nothing to stop the sound.
+ */
+export const SALT_MUSIC: MusicStyle = {
+  keys: SALT_KEYS,
+  bpm: 54,
+  progression: [0, 4, 3, 0, 2, 4, 1, 0],
+  voice: 'panpipe',
+  density: 0.6,
+  grace: 0.18,
+  pad: { wave: 'sine', detune: 8, attack: 4, release: 6, level: 0.055 },
+  droneFifth: 0.55,
+  reverb: 1.45,
+  arp: { pattern: [0, 2, 4, 7, 4, 2], perStep: 1, octave: 12 },
   pulse: 0,
 };

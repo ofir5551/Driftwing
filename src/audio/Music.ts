@@ -9,6 +9,7 @@ import {
 } from './scales';
 import { HIGHLANDS_MUSIC, type MusicStyle } from './styles';
 import { mulberry32 } from '../world/noise';
+import { clamp } from '../core/math';
 import type { TrickKind } from '../player/Tricks';
 
 const STEPS_PER_CHORD = 16; // two bars of eighth notes
@@ -49,6 +50,8 @@ export class Music {
   private chordRoot = 0;
   private lastMelody = 0;
   private flourishPending = false;
+  /** Which side the panpipe's last note sounded on (it alternates: see 'panpipe'). */
+  private hocket = 1;
   // Persistent nodes
   private padFilter!: BiquadFilterNode;
   private padBus!: GainNode;
@@ -466,6 +469,11 @@ export class Music {
         return this.guitar(t, midi, vel, pan, dur, level);
       case 'flute':
         return this.flute(t, midi, vel, pan, dur, level);
+      case 'panpipe':
+        // Siku are played in hocket, two players sharing one tune: each note crosses to the
+        // other side of the room.
+        this.hocket = -this.hocket;
+        return this.panpipe(t, midi, vel, clamp(pan * 0.4 + this.hocket * 0.45, -1, 1), dur, level);
       case 'horn':
         return this.horn(t, midi, vel, pan, dur, level);
       case 'harp':
@@ -793,6 +801,64 @@ export class Music {
     this.out(env, pan);
     vib.start(t);
     vib.stop(end + 0.05);
+  }
+
+  /**
+   * Panpipe (siku): a stopped cane pipe, so a sine with the odd harmonics a closed tube gives
+   * (a soft third and a whisper of the fifth) and a lot of breath: a puff of band-passed noise
+   * as the note speaks, then a hiss under the tone. No bend and no vibrato (the pipe is fixed;
+   * the player shapes only the breath): it swells a little after the chiff and the pitch sags a
+   * hair as the breath runs out.
+   */
+  private panpipe(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 0.85, 0.6), 3.2);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.42, t + 0.03);
+    env.gain.linearRampToValueAtTime(level * vel * 0.34, t + 0.14);
+    env.gain.linearRampToValueAtTime(level * vel * 0.4, t + Math.min(0.6, len * 0.4));
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [3, 0.16],
+      [5, 0.04],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      o.frequency.value = f * ratio;
+      o.detune.setValueAtTime(0, t);
+      o.detune.linearRampToValueAtTime(-9, end);
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(env);
+      o.start(t);
+      o.stop(end + 0.05);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(f * 2.5, 9000);
+    bp.Q.value = 0.9;
+    const breath = ctx.createGain();
+    breath.gain.setValueAtTime(0, t);
+    breath.gain.linearRampToValueAtTime(level * vel * 0.9, t + 0.025);
+    breath.gain.exponentialRampToValueAtTime(level * vel * 0.16, t + 0.18);
+    breath.gain.exponentialRampToValueAtTime(0.0001, end);
+    src.connect(bp).connect(breath).connect(env);
+    src.start(t, this.rand() * 1.5, len + 0.1);
+    this.out(env, pan);
   }
 
   /**

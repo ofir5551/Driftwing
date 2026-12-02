@@ -3,7 +3,6 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Config } from '../core/Config';
 import type { DayCycle } from '../world/DayCycle';
 import { createPaperTexture, PainterlyShader } from './shaders/painterly';
@@ -11,13 +10,15 @@ import { ShaftsShader, sunOnScreen } from './shaders/shafts';
 
 const sunNdc = new THREE.Vector3();
 
-/** render -> light shafts (optional) -> bloom (optional) -> painterly grade/grain/vignette -> output (sRGB). */
+/** render -> light shafts (optional) -> bloom (optional) -> painterly grade/grain/vignette + sRGB. */
 export class Composer {
   readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
   private readonly paint: ShaderPass;
   private readonly renderPass: RenderPass;
   private readonly shafts: ShaderPass;
+  private lastW = 0;
+  private lastH = 0;
   /** Light-shaft brightness for this level and preset (Game sets it; 0 skips the pass). */
   shaftStrength = 0;
   /** 0..1 screen flash for celebrations, decays automatically. */
@@ -25,6 +26,9 @@ export class Composer {
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
     this.composer = new EffectComposer(renderer);
+    // Keep the composer's own pixelRatio at 1 and pass physical dimensions to setSize() once,
+    // avoiding EffectComposer's double target reallocation when calling setPixelRatio + setSize.
+    this.composer.setPixelRatio(1);
     this.renderPass = new RenderPass(scene, camera);
     this.composer.addPass(this.renderPass);
     this.shafts = new ShaderPass(ShaftsShader);
@@ -36,7 +40,6 @@ export class Composer {
     this.paint = new ShaderPass(PainterlyShader);
     this.paint.uniforms.tPaper.value = createPaperTexture();
     this.composer.addPass(this.paint);
-    this.composer.addPass(new OutputPass());
   }
 
   setCamera(camera: THREE.Camera): void {
@@ -48,10 +51,13 @@ export class Composer {
   }
 
   setSize(w: number, h: number, pixelRatio: number): void {
-    this.composer.setPixelRatio(pixelRatio);
-    this.composer.setSize(w, h);
-    this.bloom.resolution.set((w * pixelRatio) / 2, (h * pixelRatio) / 2);
-    this.paint.uniforms.uResolution.value.set(w * pixelRatio, h * pixelRatio);
+    const ew = Math.max(1, Math.round(w * pixelRatio));
+    const eh = Math.max(1, Math.round(h * pixelRatio));
+    if (ew === this.lastW && eh === this.lastH) return;
+    this.lastW = ew;
+    this.lastH = eh;
+    this.composer.setSize(ew, eh);
+    this.paint.uniforms.uResolution.value.set(ew, eh);
   }
 
   /**

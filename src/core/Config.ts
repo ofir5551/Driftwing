@@ -402,7 +402,7 @@ export const Config = {
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
     slowMs: 21, // a frame longer than this is slow (~47 fps)
-    hitchMs: 100, // a frame longer than this is a one-off hitch and is not counted
+    hitchMs: 150, // a frame longer than this is a one-off hitch (tab switch, GC) and not counted
     slowShare: 0.5, // a window with more than this share of slow frames is slow
     fastShare: 0.1, // a window with less than this share is comfortably fast
     dropAfter: 2, // slow windows in a row before the resolution drops

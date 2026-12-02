@@ -33,6 +33,7 @@ export class AudioEngine {
   /** Shared white-noise buffer for SFX (wind, whoosh, splash). */
   noise!: AudioBuffer;
   private volume = 0.8;
+  private lastMuffle = MUFFLE_OPEN;
   private readyCbs: (() => void)[] = [];
 
   get ready(): boolean {
@@ -82,7 +83,10 @@ export class AudioEngine {
     this.sfxBus.connect(this.sfxGate);
 
     const convolver = ctx.createConvolver();
-    convolver.buffer = this.makeImpulse(ctx, 5.5);
+    // On phones/iOS Safari, a 5.5 s stereo convolution burns heavy audio-thread CPU and heats
+    // the device. A shorter mono hall keeps the warm space at ~1/5 the cost; desktop keeps full stereo.
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    convolver.buffer = this.makeImpulse(ctx, touch ? 2.2 : 5.5, touch ? 1 : 2);
     this.reverbSend = ctx.createGain();
     const ret = ctx.createGain();
     ret.gain.value = 0.9;
@@ -111,12 +115,12 @@ export class AudioEngine {
    * Synthetic hall: stereo decorrelated noise with an exponential decay, darkening over time
    * (high frequencies die faster in real rooms) and a short pre-delay so notes stay clear.
    */
-  private makeImpulse(ctx: AudioContext, seconds: number): AudioBuffer {
+  private makeImpulse(ctx: AudioContext, seconds: number, channels = 2): AudioBuffer {
     const rate = ctx.sampleRate;
     const len = Math.floor(rate * seconds);
-    const buf = ctx.createBuffer(2, len, rate);
+    const buf = ctx.createBuffer(channels, len, rate);
     const pre = Math.floor(rate * 0.025);
-    for (let ch = 0; ch < 2; ch++) {
+    for (let ch = 0; ch < channels; ch++) {
       const data = buf.getChannelData(ch);
       let lp = 0;
       for (let i = pre; i < len; i++) {
@@ -138,6 +142,8 @@ export class AudioEngine {
   setMuffle(k: number, closed: number, smooth: number): void {
     if (!this.ctx) return;
     const f = MUFFLE_OPEN * Math.pow(closed / MUFFLE_OPEN, Math.max(0, Math.min(1, k)));
+    if (Math.abs(f - this.lastMuffle) < 1) return;
+    this.lastMuffle = f;
     this.muffleFilter.frequency.setTargetAtTime(f, this.ctx.currentTime, smooth);
   }
 

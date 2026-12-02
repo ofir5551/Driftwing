@@ -636,6 +636,11 @@ export class Gameplay {
 
   private frame(dt: number, time: number): void {
     const g = this.game;
+    if (g.mode === 'paused') {
+      this.pointToBeacon(0);
+      this.hud.update(0, this.progress, true);
+      return;
+    }
     const pal = g.day.palette;
     const pose = g.pose;
     this.contactFx -= dt;
@@ -725,6 +730,6 @@ export class Gameplay {
       density,
     );
     this.shadow.update(pose.x, pose.y, pose.z, pose.yaw, this.shadowGround);
-    this.hud.update(dt, this.progress, g.mode === 'paused');
+    this.hud.update(dt, this.progress, false);
   }
 }

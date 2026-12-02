@@ -56,6 +56,7 @@ body {
   border: 2px solid rgba(255, 255, 255, 0.45);
   opacity: 0;
   pointer-events: none !important;
+  will-change: transform;
   transition: opacity 0.2s;
 }
 
@@ -71,6 +72,7 @@ body {
   height: 24px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.7);
+  will-change: transform;
 }
 
 /* On-screen touch steering (the D-pad, Side arrows and Split settings), shown only while playing. */
@@ -350,18 +352,27 @@ body.steer-split .boost-btn {
   stroke-width: 3;
 }
 
+.ring-glow {
+  fill: none;
+  stroke: rgba(255, 220, 140, 0.32);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.hud.flowing .ring-glow {
+  stroke: rgba(255, 220, 140, 0.52);
+  stroke-width: 11;
+}
+
 .ring-flow {
   fill: none;
   stroke: var(--glow);
   stroke-width: 4;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.25s ease-out;
-  filter: drop-shadow(0 0 4px rgba(255, 220, 140, 0.9));
 }
 
 .hud.flowing .ring-flow {
   stroke: #ffe9a8;
-  filter: drop-shadow(0 0 8px rgba(255, 220, 140, 1));
 }
 
 .hud-count {
@@ -2292,4 +2303,51 @@ body.paused .toast {
   letter-spacing: 0.06em;
   white-space: nowrap;
   text-decoration: none;
+}
+
+/* Mobile WebKit / touch-device compositing relief: backdrop-filter blurs and animated box-shadows
+   over a live 60 fps WebGL canvas force full-screen repaints on iOS Safari. Desktop keeps them. */
+@media (pointer: coarse) {
+  .menu.pause,
+  .menu.rest,
+  .menu.finale,
+  .menu.settings-panel,
+  .menu.news,
+  .menu.fs-prompt {
+    background: rgba(42, 32, 60, 0.5);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .pause .card,
+  .finale .card,
+  .settings-panel .card,
+  .news .card,
+  .fs-prompt .card {
+    background: rgba(54, 42, 74, 0.78);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .level {
+    background: rgba(54, 42, 74, 0.42);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .level.selected {
+    background: rgba(90, 70, 96, 0.62);
+  }
+
+  .btn {
+    animation: none;
+  }
+
+  .news-dot {
+    animation: none;
+  }
+
+  .beacon-hint-mark {
+    filter: drop-shadow(0 1px 4px rgba(70, 35, 25, 0.85));
+  }
 }

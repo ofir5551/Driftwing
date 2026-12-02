@@ -5,6 +5,8 @@ export class Sfx {
   private windGain!: GainNode;
   private windFilter!: BiquadFilterNode;
   private lastSplash = 0;
+  private lastLevel = -1;
+  private lastFreq = -1;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -46,8 +48,15 @@ export class Sfx {
     if (!ctx || !this.windGain) return;
     const t = ctx.currentTime;
     const level = paused ? 0 : 0.025 + Math.pow(speed, 1.5) * 0.16;
-    this.windGain.gain.setTargetAtTime(level, t, 0.3);
-    this.windFilter.frequency.setTargetAtTime(320 + speed * 1100, t, 0.3);
+    const freq = 320 + speed * 1100;
+    if (Math.abs(level - this.lastLevel) > 0.001) {
+      this.lastLevel = level;
+      this.windGain.gain.setTargetAtTime(level, t, 0.3);
+    }
+    if (Math.abs(freq - this.lastFreq) > 4) {
+      this.lastFreq = freq;
+      this.windFilter.frequency.setTargetAtTime(freq, t, 0.3);
+    }
   }
 
   /** Noise burst through a sweeping filter: the basic whoosh shape. */
@@ -75,6 +84,7 @@ export class Sfx {
     env.gain.linearRampToValueAtTime(level, t + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(flt).connect(env).connect(this.engine.sfxBus);
+    src.onended = () => env.disconnect();
     src.start(t, Math.random() * 1.5);
     src.stop(t + dur + 0.05);
   }
@@ -149,6 +159,7 @@ export class Sfx {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(this.engine.sfxBus);
     g.connect(this.engine.sfxSend);
+    o.onended = () => g.disconnect();
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -179,6 +190,7 @@ export class Sfx {
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
         o.connect(g).connect(this.engine.sfxBus);
         g.connect(this.engine.sfxSend);
+        o.onended = () => g.disconnect();
         o.start(t);
         o.stop(t + 0.12);
       }

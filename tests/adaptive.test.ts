@@ -45,6 +45,12 @@ describe('AdaptiveScale', () => {
     expect(a.scale).toBe(1);
   });
 
+  it('drops quality on very slow phones running around 8 fps (120 ms frames)', () => {
+    const actions = run(a, 120, 4);
+    expect(actions).toContain('scale');
+    expect(a.scale).toBeLessThan(1);
+  });
+
   it('asks for a lower preset at the floor, and never goes below it', () => {
     const actions = run(a, 30, 40);
     expect(actions).toContain('preset');

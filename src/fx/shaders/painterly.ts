@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 /**
  * Final painterly pass: soft edge wobble (hand-drawn feel), colour grade, gentle saturation,
- * warm lifted shadows, canvas weave + paper grain, and a soft vignette. Runs after bloom,
- * before the OutputPass does tone mapping / sRGB conversion.
+ * warm lifted shadows, canvas weave + paper grain, and a soft vignette. Runs after bloom and
+ * writes sRGB directly to the screen (no separate OutputPass).
  */
 export const PainterlyShader = {
   name: 'PainterlyShader',
@@ -73,6 +73,7 @@ export const PainterlyShader = {
 
       col += uFlash * vec3(1.0, 0.95, 0.85) * 0.25;
       gl_FragColor = vec4(col, 1.0);
+      #include <colorspace_fragment>
     }`,
 };
 

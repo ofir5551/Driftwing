@@ -81,7 +81,7 @@ const firstLevel: LevelId = PERSONAL_LEVEL
   : isLevelId(urlLevel) && isFlyable(urlLevel)
     ? urlLevel
     : settings.level;
-const game = new Game(app, ui, firstLevel, settings.timeOfDay);
+const game = new Game(app, ui, firstLevel, settings.timeOfDay, settings.quality);
 const gameplay = new Gameplay(game, ui);
 // The flock flies from the start (the title's backdrop too). `?flock=N` shows N birds for
 // screenshots without touching the save.

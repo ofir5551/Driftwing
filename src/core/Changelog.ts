@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.11.1',
+    date: '2026-12-03',
+    title: 'Lighter wings',
+    items: [
+      'Smoother, cooler flight on iPhones and older Android phones, with lighter audio and quieter menus.',
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-02',
     title: 'Dune Sea',

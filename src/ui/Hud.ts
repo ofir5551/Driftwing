@@ -12,7 +12,9 @@ const NOTICE_GAP = 0.9; // s after a toast fades before a waiting notice shows
  */
 export class Hud {
   readonly el: HTMLDivElement;
+  private readonly ringEl: HTMLDivElement;
   private readonly arc: SVGCircleElement;
+  private readonly glowArc: SVGCircleElement;
   private readonly count: HTMLSpanElement;
   private readonly lanterns: HTMLSpanElement;
   private readonly toastEl: HTMLDivElement;
@@ -26,6 +28,9 @@ export class Hud {
   private trickTimer = 0;
   private stoopTenths = -1;
   private opacity = 0;
+  private lastOpacity = -1;
+  private lastDash = -1;
+  private lastFlowing = false;
   private lastCount = -1;
   private lastLanterns = -1;
   visible = false;
@@ -37,6 +42,7 @@ export class Hud {
       <div class="hud-ring">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <circle cx="32" cy="32" r="${R}" class="ring-bg"/>
+          <circle cx="32" cy="32" r="${R}" class="ring-glow" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
           <circle cx="32" cy="32" r="${R}" class="ring-flow" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
         </svg>
         <span class="hud-count">0</span>
@@ -49,7 +55,9 @@ export class Hud {
     this.trickEl = document.createElement('div');
     this.trickEl.className = 'trick-toast';
     ui.append(this.el, this.toastEl, this.trickEl);
+    this.ringEl = this.el.querySelector('.hud-ring')!;
     this.arc = this.el.querySelector('.ring-flow')!;
+    this.glowArc = this.el.querySelector('.ring-glow')!;
     this.count = this.el.querySelector('.hud-count')!;
     this.lanterns = this.el.querySelector('.hud-lanterns')!;
   }
@@ -110,9 +118,16 @@ export class Hud {
   trick(name: string, points: number): void {
     this.stoopTenths = -1; // the live readout's text was just replaced
     this.trickEl.textContent = points > 0 ? `${name}  +${points.toLocaleString()}` : name;
-    this.trickEl.classList.remove('show');
-    void this.trickEl.offsetWidth; // restart the CSS transition for back-to-back tricks
     this.trickEl.classList.add('show');
+    // Restart a brief pop without forcing a synchronous layout reflow (offsetWidth).
+    this.trickEl.animate?.(
+      [
+        { transform: 'translateX(-50%) scale(0.92)' },
+        { transform: 'translateX(-50%) scale(1.04)', offset: 0.4 },
+        { transform: 'translateX(-50%) scale(1)' },
+      ],
+      { duration: 240, easing: 'ease-out' },
+    );
     this.trickTimer = 1.4;
   }
 
@@ -131,17 +146,27 @@ export class Hud {
   }
 
   pulse(): void {
-    this.el.classList.remove('pop');
-    void this.el.offsetWidth; // restart the CSS animation
-    this.el.classList.add('pop');
+    // Compositor-only pulse: avoids forcing a synchronous layout reflow on every wisp pickup.
+    this.ringEl.animate?.(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.14)', offset: 0.3 },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 350, easing: 'ease-out' },
+    );
   }
 
   update(dt: number, p: Progress, forceShow: boolean): void {
     // Visible while active (recent pickups or flow), then a slow fade out.
     const active = forceShow || p.idle < 4 || p.flow > 0.05;
-    const target = this.visible && active ? 1 : this.visible ? 0 : 0;
+    const target = this.visible && active ? 1 : 0;
     this.opacity += (target - this.opacity) * Math.min(1, dt * (target > this.opacity ? 6 : 0.8));
-    this.el.style.opacity = this.opacity.toFixed(3);
+    const qOp = Math.round(this.opacity * 200);
+    if (qOp !== this.lastOpacity) {
+      this.lastOpacity = qOp;
+      this.el.style.opacity = (qOp / 200).toFixed(3);
+    }
     if (p.count !== this.lastCount) {
       this.lastCount = p.count;
       this.count.textContent = String(p.count);
@@ -150,8 +175,18 @@ export class Hud {
       this.lastLanterns = p.reached;
       this.lanterns.textContent = p.reached > 0 ? `✦ ${p.reached}` : '';
     }
-    this.arc.style.strokeDashoffset = (CIRC * (1 - p.flow)).toFixed(1);
-    this.el.classList.toggle('flowing', p.flow > 0.6);
+    const dash = Math.round(CIRC * (1 - p.flow) * 2) / 2;
+    if (dash !== this.lastDash) {
+      this.lastDash = dash;
+      const s = dash.toFixed(1);
+      this.arc.style.strokeDashoffset = s;
+      this.glowArc.style.strokeDashoffset = s;
+    }
+    const flowing = p.flow > 0.6;
+    if (flowing !== this.lastFlowing) {
+      this.lastFlowing = flowing;
+      this.el.classList.toggle('flowing', flowing);
+    }
     if (this.trickTimer > 0) {
       this.trickTimer -= dt;
       if (this.trickTimer <= 0) this.trickEl.classList.remove('show');

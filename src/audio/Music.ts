@@ -64,6 +64,11 @@ export class Music {
   private shimmerGain!: GainNode;
   private layerBus!: GainNode;
   private pulseBus!: GainNode;
+  private lastCutoff = -1;
+  private lastLayer = -1;
+  private lastShimmer = -1;
+  private lastPulse = -1;
+  private lastPaused: boolean | null = null;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -156,13 +161,30 @@ export class Music {
     const t = ctx.currentTime;
     // Speed opens the pad filter: diving literally brightens the music.
     const cutoff = 380 + p.speed * 2300 + p.flow * 500;
-    this.padFilter.frequency.setTargetAtTime(cutoff, t, 0.4);
-    this.layerBus.gain.setTargetAtTime(smooth(0.25, 0.6, p.flow) * 0.9, t, 0.8);
-    this.shimmerGain.gain.setTargetAtTime(smooth(0.6, 0.95, p.flow) * 0.02, t, 1.2);
+    if (Math.abs(cutoff - this.lastCutoff) > 4) {
+      this.lastCutoff = cutoff;
+      this.padFilter.frequency.setTargetAtTime(cutoff, t, 0.4);
+    }
+    const layer = smooth(0.25, 0.6, p.flow) * 0.9;
+    if (Math.abs(layer - this.lastLayer) > 0.002) {
+      this.lastLayer = layer;
+      this.layerBus.gain.setTargetAtTime(layer, t, 0.8);
+    }
+    const shimmer = smooth(0.6, 0.95, p.flow) * 0.02;
+    if (Math.abs(shimmer - this.lastShimmer) > 0.0005) {
+      this.lastShimmer = shimmer;
+      this.shimmerGain.gain.setTargetAtTime(shimmer, t, 1.2);
+    }
     // The beat is always faintly there where a level has one, and steps forward with flow.
     const pulse = this.style.pulse * (0.4 + 0.6 * smooth(0, 0.6, p.flow));
-    this.pulseBus.gain.setTargetAtTime(pulse, t, 1);
-    this.engine.musicBus.gain.setTargetAtTime(p.paused ? 0.45 : 1, t, 0.5);
+    if (Math.abs(pulse - this.lastPulse) > 0.002) {
+      this.lastPulse = pulse;
+      this.pulseBus.gain.setTargetAtTime(pulse, t, 1);
+    }
+    if (p.paused !== this.lastPaused) {
+      this.lastPaused = p.paused;
+      this.engine.musicBus.gain.setTargetAtTime(p.paused ? 0.45 : 1, t, 0.5);
+    }
   }
 
   /** Wisp pickup: next phrase note, quantized to the sixteenth grid. */
@@ -434,6 +456,7 @@ export class Music {
       g.gain.setValueAtTime(level, t + dur);
       g.gain.linearRampToValueAtTime(0, t + dur + release);
       g.connect(this.padFilter);
+      let lastOsc: OscillatorNode | null = null;
       for (const det of [-detune, detune]) {
         const o = ctx.createOscillator();
         o.type = wave;
@@ -442,7 +465,9 @@ export class Music {
         o.connect(g);
         o.start(t);
         o.stop(t + dur + release + 0.1);
+        lastOsc = o;
       }
+      if (lastOsc) lastOsc.onended = () => g.disconnect();
     }
   }
 
@@ -507,12 +532,13 @@ export class Music {
     }
   }
 
-  /** Pan a voice into the dry bus and the level's reverb send. */
-  private out(node: AudioNode, pan: number): void {
+  /** Pan a voice into the dry bus and the level's reverb send; disconnect it when `src` ends. */
+  private out(node: AudioNode, pan: number, src?: AudioScheduledSourceNode): void {
     const pn = this.engine.panner(pan);
     node.connect(pn);
     pn.connect(this.engine.musicBus);
     pn.connect(this.wet);
+    if (src) src.onended = () => pn.disconnect();
   }
 
   /**
@@ -543,7 +569,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(level * vel, t + 0.006);
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     car.connect(env);
-    this.out(env, pan);
+    this.out(env, pan, car);
     car.start(t);
     mod.start(t);
     car.stop(t + dur + 0.05);
@@ -581,7 +607,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(level * vel * 0.6, t + 0.003);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     o.connect(flt).connect(env);
-    this.out(env, pan);
+    this.out(env, pan, o);
     o.start(t);
     o.stop(end + 0.05);
   }
@@ -619,7 +645,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(level * vel * 1.3, t + 0.01);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     o.connect(flt).connect(env);
-    this.out(env, pan);
+    this.out(env, pan, o);
     o.start(t);
     vib.start(t);
     o.stop(end + 0.05);
@@ -654,7 +680,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(level * vel * 0.9, t + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     car.connect(env);
-    this.out(env, pan);
+    this.out(env, pan, car);
     car.start(t);
     mod.start(t);
     car.stop(end + 0.05);
@@ -679,6 +705,7 @@ export class Music {
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(level * vel * 0.55, t + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
+    let lastOsc: OscillatorNode | null = null;
     for (const det of [-6, 6]) {
       const o = ctx.createOscillator();
       o.type = 'sawtooth';
@@ -688,9 +715,10 @@ export class Music {
       o.connect(flt);
       o.start(t);
       o.stop(end + 0.05);
+      lastOsc = o;
     }
     flt.connect(env);
-    this.out(env, pan);
+    this.out(env, pan, lastOsc ?? undefined);
   }
 
   /**
@@ -742,7 +770,7 @@ export class Music {
       o.stop(end + 0.05);
     }
     flt.connect(env);
-    this.out(env, pan);
+    this.out(env, pan, vib);
     vib.start(t);
     vib.stop(end + 0.05);
   }
@@ -808,7 +836,7 @@ export class Music {
     breath.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(bp).connect(breath).connect(env);
     src.start(t, this.rand() * 1.5, len + 0.1);
-    this.out(env, pan);
+    this.out(env, pan, src);
     vib.start(t);
     vib.stop(end + 0.05);
   }
@@ -868,7 +896,7 @@ export class Music {
     breath.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(bp).connect(breath).connect(env);
     src.start(t, this.rand() * 1.5, len + 0.1);
-    this.out(env, pan);
+    this.out(env, pan, src);
   }
 
   /**
@@ -943,7 +971,7 @@ export class Music {
     hiss.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(hp).connect(hiss).connect(env);
     src.start(t, this.rand() * 1.5, len + 0.1);
-    this.out(env, pan);
+    this.out(env, pan, src);
     vib.start(t);
     vib.stop(end + 0.05);
   }
@@ -958,6 +986,7 @@ export class Music {
     const f = midiToFreq(midi);
     const env = ctx.createGain();
     env.gain.value = 1;
+    let firstOsc: OscillatorNode | null = null;
     for (const [ratio, gain, decay] of [
       [1, 1, 1.1],
       [4, 0.28, 0.25],
@@ -973,8 +1002,9 @@ export class Music {
       o.connect(g).connect(env);
       o.start(t);
       o.stop(t + decay + 0.05);
+      firstOsc ??= o; // fundamental has the longest decay (1.1 s)
     }
-    this.out(env, pan);
+    this.out(env, pan, firstOsc ?? undefined);
   }
 
   /**
@@ -1005,6 +1035,7 @@ export class Music {
     lp.frequency.setValueAtTime(Math.min(f * 8, 10000), t);
     lp.frequency.exponentialRampToValueAtTime(Math.min(f * 2.2, 8000), t + 0.6);
     lp.connect(env);
+    let lastOsc: OscillatorNode | null = null;
     for (const [type, ratio, gain] of [
       ['triangle', 1, 1],
       ['sine', 2, 0.35],
@@ -1019,8 +1050,9 @@ export class Music {
       o.connect(g).connect(lp);
       o.start(t);
       o.stop(end + 0.05);
+      lastOsc = o;
     }
-    this.out(env, pan);
+    this.out(env, pan, lastOsc ?? undefined);
   }
 
   /**
@@ -1071,7 +1103,7 @@ export class Music {
       o.stop(end + 0.05);
     }
     lp.connect(env);
-    this.out(env, pan);
+    this.out(env, pan, vib);
     vib.start(t);
     vib.stop(end + 0.05);
   }
@@ -1087,6 +1119,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(0.22 * vel, t + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
     o.connect(env).connect(this.pulseBus);
+    o.onended = () => env.disconnect();
     o.start(t);
     o.stop(t + 0.32);
   }
@@ -1102,6 +1135,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(0.32, t + 0.005);
     env.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
     o.connect(env).connect(this.pulseBus);
+    o.onended = () => env.disconnect();
     o.start(t);
     o.stop(t + 0.55);
     this.noiseHit(t, 'lowpass', 500, 0.05, 0.08);
@@ -1134,6 +1168,7 @@ export class Music {
     env.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
     const pn = this.engine.panner(pan);
     o.connect(flt).connect(env).connect(pn).connect(this.layerBus);
+    o.onended = () => pn.disconnect();
     o.start(t);
     o.stop(t + 0.75);
   }
@@ -1149,6 +1184,7 @@ export class Music {
     env.gain.linearRampToValueAtTime(0.35, t + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
     o.connect(env).connect(this.pulseBus);
+    o.onended = () => env.disconnect();
     o.start(t);
     o.stop(t + 0.45);
   }
@@ -1179,6 +1215,7 @@ export class Music {
     env.gain.setValueAtTime(level, t);
     env.gain.exponentialRampToValueAtTime(0.0001, t + len);
     src.connect(flt).connect(env).connect(this.pulseBus);
+    src.onended = () => env.disconnect();
     src.start(t, this.rand() * 1.5, len + 0.02);
   }
 }

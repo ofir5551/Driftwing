@@ -102,7 +102,7 @@ export class TouchControls {
             this.ox = t.clientX;
             this.oy = t.clientY;
             this.flicker.start(t.clientX, t.clientY, e.timeStamp / 1000);
-            this.ring.style.transform = `translate(${t.clientX}px, ${t.clientY}px)`;
+            this.ring.style.transform = `translate3d(${t.clientX}px, ${t.clientY}px, 0)`;
             this.ring.classList.add('show');
             this.knob.style.transform = '';
           }
@@ -125,13 +125,13 @@ export class TouchControls {
             // Drag past the rim: drag the origin along so reversing direction is instant.
             this.ox = t.clientX - (dx / len) * r;
             this.oy = t.clientY - (dy / len) * r;
-            this.ring.style.transform = `translate(${this.ox}px, ${this.oy}px)`;
+            this.ring.style.transform = `translate3d(${this.ox}px, ${this.oy}px, 0)`;
             dx /= len;
             dy /= len;
           }
           this.steerX = clamp(dx, -1, 1);
           this.steerY = clamp(-dy, -1, 1);
-          this.knob.style.transform = `translate(${dx * 28}px, ${dy * 28}px)`;
+          this.knob.style.transform = `translate3d(${dx * 28}px, ${dy * 28}px, 0)`;
         }
         e.preventDefault();
       },

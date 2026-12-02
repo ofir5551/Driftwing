@@ -95,6 +95,9 @@ export class Game {
   private readonly adaptive = new AdaptiveScale();
   /** When true, sustained slow frames also step the preset down (high -> medium -> low). */
   autoQuality = true;
+  /** True once a frozen frame has been drawn while paused; cleared on resize/settings/unpause. */
+  private pauseDrawn = false;
+  private readonly debugMode = params.has('debug');
   private readonly camGround = (x: number, z: number): number => this.world.field.height(x, z);
   private readonly camPush = (p: THREE.Vector3): void => this.world.pushPoint(p, 1.2);
   readonly autopilot = params.has('autopilot');
@@ -107,10 +110,13 @@ export class Game {
     ui: HTMLElement,
     levelId: LevelId,
     timeOfDay: TimeOfDay = 'auto',
+    initialQuality: QualityLevel | 'auto' = 'auto',
   ) {
     this.timeOfDay = timeOfDay;
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
+      depth: false,
+      stencil: false,
       powerPreference: 'high-performance',
     });
     this.renderer.info.autoReset = false; // the composer renders several passes; count the whole frame
@@ -147,7 +153,14 @@ export class Game {
     this.sun.layers.enable(MIRROR_LAYER);
     this.hemi.layers.enable(MIRROR_LAYER);
     const q = params.get('quality');
-    this.setQuality(q === 'low' || q === 'medium' || q === 'high' ? q : this.defaultQuality());
+    const chosen: QualityLevel =
+      q === 'low' || q === 'medium' || q === 'high'
+        ? q
+        : initialQuality === 'low' || initialQuality === 'medium' || initialQuality === 'high'
+          ? initialQuality
+          : this.defaultQuality();
+    this.autoQuality = !q && initialQuality === 'auto';
+    this.setQuality(chosen);
     this.setLevel(levelId);
 
     addEventListener('resize', () => this.resize());
@@ -217,6 +230,7 @@ export class Game {
     this.flight.tune = def.tuning;
     this.chase.distanceScale = def.tuning.camera;
     this.bird.beatTempo = def.tuning.beat;
+    this.pauseDrawn = false;
   }
 
   /**
@@ -251,6 +265,7 @@ export class Game {
     this.mirror.setActive((this.level.mirror ?? 0) > 0);
     this.applyLightToggles();
     prepareScenery(world.group);
+    this.pauseDrawn = false;
     this.events.emit('level', { id });
   }
 
@@ -263,6 +278,7 @@ export class Game {
     if (params.has('time')) return;
     this.day.frozen = t !== 'auto';
     this.day.setPhase(t === 'auto' ? this.level.startPhase : presetPhase(t));
+    this.pauseDrawn = false;
   }
 
   /** This level's strengths of the shared lighting (Config.levelLight). */
@@ -308,6 +324,7 @@ export class Game {
 
   setMode(mode: Mode): void {
     this.mode = mode;
+    this.pauseDrawn = false;
     this.input.enabled = mode === 'playing';
     this.input.touch.setVisible(mode === 'playing');
     if (mode !== 'playing') this.input.releasePointerLock();
@@ -425,6 +442,11 @@ export class Game {
   }
 
   private render(alpha: number, frameDt: number): void {
+    if (this.mode === 'paused' && this.pauseDrawn && !this.debugMode) {
+      // Keep input/audio/HUD hooks responsive without burning GPU behind the pause card.
+      for (const fn of this.frameHooks) fn(0, this.time);
+      return;
+    }
     this.renderer.info.reset();
     const dt = this.mode === 'paused' ? 0 : frameDt;
     this.adaptQuality(frameDt);
@@ -459,6 +481,7 @@ export class Game {
     for (const fn of this.frameHooks) fn(dt, this.time);
     this.reflect(cam);
     this.composer.render(this.day, this.time, dt, this.level.saturation ?? 1);
+    if (this.mode === 'paused') this.pauseDrawn = true;
   }
 
   /**
@@ -539,7 +562,7 @@ export class Game {
    * was drawn is presented blank (the picture cut out for a frame at every change).
    */
   private adaptQuality(frameDt: number): void {
-    if (this.mode === 'paused') return;
+    if (this.mode !== 'playing') return;
     const action = this.adaptive.frame(frameDt);
     if (action === 'scale') this.rescale();
     else if (action === 'preset' && this.autoQuality && this.quality !== 'low')
@@ -557,6 +580,7 @@ export class Game {
     this.rescale();
     this.chase.camera.aspect = innerWidth / innerHeight;
     this.chase.camera.updateProjectionMatrix();
+    this.pauseDrawn = false;
   }
 
   /** Small hook for automated screenshots/tests. */

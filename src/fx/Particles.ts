@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markUsed } from '../world/instances';
 
 const vert = /* glsl */ `
 attribute float aSize;
@@ -47,6 +48,7 @@ export class Particles {
   private readonly baseSize: Float32Array;
   private readonly gravity: Float32Array;
   private readonly drag: Float32Array;
+  private active = 0;
   private next = 0;
   private readonly mat: THREE.ShaderMaterial;
   /** 0..1 multiplier from the quality preset; low quality emits fewer particles. */
@@ -92,6 +94,7 @@ export class Particles {
     this.points = new THREE.Points(g, this.mat);
     this.points.frustumCulled = false;
     this.points.renderOrder = 3;
+    g.setDrawRange(0, 0);
   }
 
   emit(
@@ -107,8 +110,13 @@ export class Particles {
     gravity = 0,
     drag = 1,
   ): void {
-    const i = this.next;
-    this.next = (this.next + 1) % this.cap;
+    let i: number;
+    if (this.active < this.cap) {
+      i = this.active++;
+    } else {
+      i = this.next;
+      this.next = (this.next + 1) % this.cap;
+    }
     const k = i * 3;
     this.pos[k] = x;
     this.pos[k + 1] = y;
@@ -168,12 +176,34 @@ export class Particles {
 
   update(dt: number, halfHeightPx: number): void {
     this.mat.uniforms.uHalfHeight.value = halfHeightPx;
-    for (let i = 0; i < this.cap; i++) {
-      if (this.life[i] <= 0) {
-        this.alpha[i] = 0;
+    let i = 0;
+    while (i < this.active) {
+      const rem = this.life[i] - dt;
+      if (rem <= 0) {
+        const last = --this.active;
+        if (i !== last) {
+          const k = i * 3;
+          const lk = last * 3;
+          this.pos[k] = this.pos[lk];
+          this.pos[k + 1] = this.pos[lk + 1];
+          this.pos[k + 2] = this.pos[lk + 2];
+          this.vel[k] = this.vel[lk];
+          this.vel[k + 1] = this.vel[lk + 1];
+          this.vel[k + 2] = this.vel[lk + 2];
+          this.col[k] = this.col[lk];
+          this.col[k + 1] = this.col[lk + 1];
+          this.col[k + 2] = this.col[lk + 2];
+          this.size[i] = this.size[last];
+          this.alpha[i] = this.alpha[last];
+          this.life[i] = this.life[last];
+          this.maxLife[i] = this.maxLife[last];
+          this.baseSize[i] = this.baseSize[last];
+          this.gravity[i] = this.gravity[last];
+          this.drag[i] = this.drag[last];
+        }
         continue;
       }
-      this.life[i] -= dt;
+      this.life[i] = rem;
       const k = i * 3;
       const damp = Math.exp(-this.drag[i] * dt);
       this.vel[k] *= damp;
@@ -182,15 +212,19 @@ export class Particles {
       this.pos[k] += this.vel[k] * dt;
       this.pos[k + 1] += this.vel[k + 1] * dt;
       this.pos[k + 2] += this.vel[k + 2] * dt;
-      const t = Math.max(0, this.life[i] / this.maxLife[i]); // 1 -> 0
+      const t = rem / this.maxLife[i]; // 1 -> 0
       // Quick fade-in, long fade-out; sparkles shrink slightly as they die.
       this.alpha[i] = Math.min(1, (1 - t) * 8) * t;
       this.size[i] = this.baseSize[i] * (0.5 + 0.5 * t);
+      i++;
     }
     const g = this.points.geometry;
-    g.attributes.position.needsUpdate = true;
-    g.attributes.aColor.needsUpdate = true;
-    g.attributes.aSize.needsUpdate = true;
-    g.attributes.aAlpha.needsUpdate = true;
+    g.setDrawRange(0, this.active);
+    if (this.active > 0) {
+      markUsed(g.attributes.position as THREE.BufferAttribute, this.active);
+      markUsed(g.attributes.aColor as THREE.BufferAttribute, this.active);
+      markUsed(g.attributes.aSize as THREE.BufferAttribute, this.active);
+      markUsed(g.attributes.aAlpha as THREE.BufferAttribute, this.active);
+    }
   }
 }

@@ -20,6 +20,7 @@ export type LevelId =
   | 'ringmoon'
   | 'maple'
   | 'salt'
+  | 'dunes'
   | 'eden';
 
 /**
@@ -65,8 +66,15 @@ export interface World {
    * tinted under water) and the cloud's plunge puffs.
    */
   readonly softColor?: THREE.Color;
+  /**
+   * 0..1: how far the ground at x,z is a face to surf (`FlightEnv.surfAt`): low down it the bird
+   * gathers speed, throws up sand and the level sings. Missing: nowhere.
+   */
+  surfAt?(x: number, z: number): number;
   /** The bird plunged into the soft surface at x,z or burst out of it (ripples on it). */
   plunge?(x: number, z: number, strength: number): void;
+  /** Each frame: the bird's (drawn) position, heading and speed, for life that reacts to it. */
+  bird?(x: number, y: number, z: number, yaw: number, speed: number): void;
   /** Each frame: where the bird is, its heading and how deep under the soft surface (0: out). */
   swim?(x: number, z: number, yaw: number, depth: number): void;
   /** Optional level-specific wisp patterns. */

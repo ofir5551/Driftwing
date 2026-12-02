@@ -32,6 +32,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   ringmoon: { first: 300, total: 6 },
   maple: { first: 200, total: 9 },
   salt: { first: 120, total: 8 },
+  // Mountains of sand between some landmarks: journeys keep to those the bird can reach.
+  dunes: { first: 140, total: 7 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

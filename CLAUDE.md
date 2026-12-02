@@ -259,11 +259,9 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   time), `Balloons` (per frame; glow from inside after dark; the only thing the bird glances
   off, `collide`), `Wildlife` (gazelles pronking; a falcon flying alongside, from `World.bird`),
   `materials` (the camels' pace in the vertex shader), `land` (colour, `aDune`, wind ripples,
-  slip streaks, pebbles; quads split along crests), `shapes`, `DuneWisps` (draped surf planned
-  back to front, crest runs, carves down slip faces, star-dune and balloon swings, oasis
-  crossings), `finds`, `destinations` (only landmarks the bird can reach without a mountain of
-  sand between), `DuneWorld` (`surfAt`: steep sand; surfing itself is `FlightModel`'s, the
-  spray, flow and toast `Gameplay`'s, the hum `Sfx`'s). The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
+  slip streaks, pebbles; quads split along crests), `shapes`, `DuneWisps` (draped ribbons
+  planned back to front, crest runs, star-dune and balloon swings, oasis crossings), `finds`, `destinations` (only landmarks the bird can reach without a mountain of
+  sand between), `DuneWorld`. The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
   `Music`'s `imzad` voice, the drum its `tende` beat.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow

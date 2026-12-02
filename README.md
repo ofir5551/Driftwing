@@ -213,7 +213,7 @@ you back to choose again).
 | ![Night](docs/screenshots/salt-night.jpg)         |                                           |
 
 - **Dune Sea**: an endless sand sea in the last of the golden hour (after the Sahara's great
-  ergs). The unhurried one: a slow swell of sand to surf. Great dune ridges run to the horizon
+  ergs). The unhurried one: a slow swell of sand to ride. Great dune ridges run to the horizon
   over gravel corridors, small dunes ripple across their flanks and star dunes tower over them;
   oases wait in the corridors with palms round a pool, villages of mud brick, tents and
   campfires; caravans of camels walk between them, a lantern at the head of each line; the
@@ -221,9 +221,8 @@ you back to choose again).
   and the Milky Way rises over the dunes. The music is a bowed one-string fiddle over a drone,
   with the tende drum's swaying 3+3+2. Wisps are draped over the dunes, rising over each crest
   and pouring down each slip face, now and then running along a ridge's knife edge or swinging
-  round a star dune or a balloon. The dunes run from low fields to mountains of sand, and you
-  can surf them: skim low across a steep face, angled down, and you pick up speed, sand sprays
-  off behind you and the dune sings. Hot-air balloons hang over the sand (glowing like lanterns
+  round a star dune or a balloon. The dunes run from low fields to mountains of sand. Hot-air
+  balloons hang over the sand (glowing like lanterns
   after dark), gazelles bound across the corridors, fennec foxes sit by the tents, and now and
   then a falcon comes to fly alongside you for a while.
 
@@ -365,7 +364,7 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   `volcanoes` backdrop.
 - **Dune Sea**: dune ridges, transverse dunes, star dunes, oases, buried cities and caravan
   routes, and the balloons and gazelle herds as functions of position and time, all pure
-  (`src/world/dunes/`). Surfing is a term in the flight model behind an optional `surfAt`. The wind's ripples are painted
+  (`src/world/dunes/`). The wind's ripples are painted
   per pixel; camels are placed each frame and walk in the vertex shader; the far ridges and the
   Milky Way are the `dunes` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { Config } from '../../core/Config';
-import { smoothstep } from '../../core/math';
 import type { World } from '../../levels/World';
 import { ChunkManager } from '../ChunkManager';
 import type { DayCycle } from '../DayCycle';
@@ -149,20 +148,6 @@ export class DuneWorld implements World {
     this.caravans.update(this.px, this.pz, time, day);
     this.balloons.update(this.px, this.pz, time, day);
     this.wildlife.update(this.px, this.pz, dt, time);
-  }
-
-  /**
-   * Faces to surf: steep sand (the slip faces fully, the small dunes' lee faces a little),
-   * never the oases' hollows or a buried city's floor.
-   */
-  surfAt(x: number, z: number): number {
-    const L = this.layout;
-    const h = L.height(x, z);
-    const o = L.oasisAt(x, z);
-    if (o && L.oE < 1.3) return 0;
-    const gx = (L.height(x + 3, z) - h) / 3;
-    const gz = (L.height(x, z + 3) - h) / 3;
-    return smoothstep(0.22, 0.5, Math.hypot(gx, gz));
   }
 
   assist(): void {}

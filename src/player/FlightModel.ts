@@ -40,11 +40,6 @@ export interface FlightEnv {
    * skimmed and splashed off).
    */
   softAt?(x: number, z: number): number;
-  /**
-   * 0..1: how far the ground at x,z is a face to surf (the Dune Sea's steep sand). Low over
-   * one, heading down it, the bird rides it and gathers speed (`surf`). Missing: none anywhere.
-   */
-  surfAt?(x: number, z: number): number;
 }
 
 export type Contact = 'none' | 'ground' | 'water';
@@ -126,8 +121,6 @@ export interface FlightState {
   tune: Readonly<FlightTuning>;
   /** Metres the bird is under a soft surface (cloud or deep water; 0 out of it). */
   cloud: number;
-  /** 0..1: how hard the bird is surfing a sand face this step (0: not at all). */
-  surf: number;
   /** Seconds of the bird's breath under a soft surface used up (it recovers out of it). */
   cloudTime: number;
   /** Seconds since a thermal's updraft caught the bird (it pushes for `thermals.surgeTime`). */
@@ -171,7 +164,6 @@ export function createFlightState(
     tune,
     cloud: 0,
     cloudTime: 0,
-    surf: 0,
     sinceUpdraft: 99,
     inThermal: false,
     updrafted: false,
@@ -298,15 +290,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   if (cushioned > 0) {
     // Judge the height we will have in `groundLead` seconds at the current sink rate, not the one
     // we have now: the pitch spring lags, so a steep dive must start easing out well before the floor.
-    // On a face to surf the sand falls away ahead as fast as the bird can dive: judge the sink
-    // against it, or the cushion lifts the nose off the slope it is meant to ride.
-    let fall = 0;
-    if (env.surfAt) {
-      const face = env.surfAt(s.x, s.z);
-      if (face > 0)
-        fall = face * Math.max(0, (here - env.groundAt(s.x + fx * 6, s.z + fz * 6)) / 6) * s.speed;
-    }
-    const sink = Math.max(0, -(Math.sin(s.pitch) * s.speed + s.liftVy) - fall);
+    const sink = Math.max(0, -(Math.sin(s.pitch) * s.speed + s.liftVy));
     const free = smoothstep(0, c.groundCushion, s.y - softTop - cushion - sink * c.groundLead);
     targetPitch = Math.max(targetPitch, -c.maxDive * (1 - cushioned * (1 - free)));
   }
@@ -367,26 +351,6 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   if (m.waterSkim > 0 && s.speed < maxSpeed && s.y >= water && env.groundAt(s.x, s.z) < water) {
     const h = s.y - water - c.clearance;
     if (h < c.skimHeight) accel += m.waterSkim * (1 - Math.max(0, h) / c.skimHeight);
-  }
-  // Surfing: low over a steep face of sand and heading down it, the bird rides the slope like a
-  // wave and gathers speed, the more the lower and the steeper the face. A slip face (~30
-  // degrees) is steeper than the bird can dive (`maxDive`, ~19), so it is ridden as a surfer
-  // carves a wave: across it, angled down. Gravity along the path already pays for the descent;
-  // this is the ride on top, so a skim down a dune is the quickest way across the sand. It never
-  // pushes past the usual top speed.
-  s.surf = 0;
-  if (env.surfAt) {
-    const face = env.surfAt(s.x, s.z);
-    if (face > 0) {
-      const g0 = env.groundAt(s.x, s.z);
-      const low = 1 - smoothstep(0, c.surfHeight, s.y - g0 - floorMargin(g0));
-      if (low > 0) {
-        const g1 = env.groundAt(s.x + fx * 6, s.z + fz * 6);
-        const down = smoothstep(0.03, 0.22, (g0 - g1) / 6);
-        s.surf = face * low * down;
-        if (s.speed < maxSpeed) accel += c.surfAccel * s.surf;
-      }
-    }
   }
   s.speed = Math.max(minSpeed * 0.6, s.speed + accel * dt);
 

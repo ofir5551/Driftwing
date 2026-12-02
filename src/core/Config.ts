@@ -63,10 +63,6 @@ export const Config = {
     bounce: 0.55, // fraction of downward speed returned as upward speed on contact
     skimSlowdown: 0.18, // fraction of speed lost per second while skimming
     skimHeight: 5, // m above the water within which a skimming bird (species.waterSkim) gains speed
-    // Surfing (a level's surfAt, the Dune Sea): low down a steep sand face the bird gathers speed.
-    surfHeight: 9, // m over its floor within which the bird surfs (fading out toward it)
-    surfAccel: 16, // m/s^2 at full surf (low, straight down a slip face)
-    surfSpray: 70, // sand puffs a second thrown up at full surf
   },
   tricks: {
     cooldown: 0.25, // s after a trick before the next can start
@@ -872,7 +868,6 @@ export const Config = {
   flow: {
     gain: 0.03, // flow per pickup
     chainBonus: 0.003, // extra flow per link in the current chain (capped)
-    surf: 0.12, // flow per second of full surfing (a dune ridden fills it like a run of wisps)
     chainWindow: 2.6, // s between pickups that still counts as a chain
     grace: 2.0, // s after a pickup before flow starts draining
     decay: 0.05, // flow lost per second while draining (full meter drains in ~20 s)

@@ -131,7 +131,7 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
   arcs over the bird's own reflection.
 - **Dune Sea**: an endless sand sea of great dunes (the Sahara's ergs: the Grand Erg Oriental's
   ridges and corridors, Erg Chebbi's star dunes), opening in the last of the golden hour. The
-  unhurried one: a slow swell of sand to surf, oases and caravans, and a night full of stars.
+  unhurried one: a slow swell of sand to ride, oases and caravans, and a night full of stars.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1241,18 +1241,6 @@ and time (`life.ts`) drawn per frame:
   the bird's drawn pose (`World.bird`, a new optional hook).
 - Fennec foxes sit up by each oasis' tents.
 
-Surfing (`FlightEnv.surfAt`, a new optional hook; `World.surfAt`; the Dune Sea's: steep sand,
-never an oasis): low over a sand face (within `surfHeight` of the floor) and heading down it,
-the bird gathers speed (`surfAccel`, up to the usual top speed), sand sprays off the face
-behind it, flow builds as from a run of wisps (`Progress.ride`) and the dune sings: a low hum
-two octaves under the music's key (real booming dunes hum at 70-105 Hz), three partials pulsing
-as the grains avalanche, over a sandy rumble. The first long ride of a flight says "The dune
-sings". A slip face (~30 degrees) is steeper than the bird can dive (~19), so it is ridden as a
-surfer carves a wave, across it angled down; on surfable ground the ground cushion judges the
-bird's sink against the sand falling away ahead (it lifted the nose off the slope it was meant
-to ride). A carve ribbon follows a crest run now and then: down across the steepest face ahead,
-4.5 m over it.
-
 Flight: nothing is hard. Palms (`canopy`), roofs, the tower and the ruins' columns are soft
 ground; the dunes are land the bird glides over. A skim throws orange sand. Music: a bowed
 one-string fiddle (`imzad`: two sawtooths a hair apart through a gourd's two resonances, sliding
@@ -1278,11 +1266,11 @@ Finds: atop the Mother Dune (the ribbons only swing round its arms, and the gene
 the home oasis' campfire by the tents (the ribbons cross the oasis, never circle it).
 
 Journeys (`destinations`): to the next oasis (beacon over the pool, cairn by its campfire), a
-buried city (beacon before its gate, cairn among the columns) or a star dune (beacon beside its
-foot, cairn up an arm); never the home three. Only landmarks whose straight way climbs no more
+buried city (beacon before its gate, cairn among the columns) or a star dune (beacon at its foot,
+past the arms: up an arm the ribbon climbed out of reach; cairn up an arm); never the home three. Only landmarks whose straight way climbs no more
 than 75 m over its ends (`flyable`): across a mountain of sand the ribbon climbs further than a
-gliding bird can follow, and the bot circled at its foot for minutes. The bot arrives 8 times
-over four seeds in six minutes, the first within 130 s (10 and 96 s before the mountains).
+gliding bird can follow, and the bot circled at its foot for minutes. The bot arrives 10 times
+over four seeds in six minutes, the first within 130 s (96 s before the mountains).
 
 - Code: `world/dunes/`: `DuneLayout` (pure: ridges, transverse dunes, star dunes, oases,
   buried cities, caravan routes, the flight floor), `DuneScatter` (pure: palms, villages, tents,
@@ -2528,11 +2516,15 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   ahead they read as soft orange hills. Its night is the payoff (the Milky Way, a new backdrop
   feature), and its oases, caravans and buried cities give the empty sand places to go.
 - The Dune Sea felt "too simple and boring" and its dunes too alike. Rather than more scenery,
-  it got things to do and things alive: surfing the dunes (a move no other level has: the
-  ground itself is the toy), balloons to swing round that glow at night, gazelles and a falcon
-  that comes to fly with you; and regions from low dune fields to mountains of sand. Surfing is
-  carved across a face, not straight down it: a slip face is steeper than any dive, and making
-  the bird dive steeper there would have changed the feel of the flight model everywhere.
+  it got things alive: balloons to swing round that glow at night, gazelles and a falcon that
+  comes to fly with you; and regions from low dune fields to mountains of sand.
+- Surfing the dunes was built and taken out again (0.11.0, before it reached players). Low over
+  a steep sand face, angled down it, the bird gathered speed, sand sprayed and the dune hummed.
+  But it asked too much of the player to find: a few metres over the steep side only (a slip
+  face is steeper than the bird can dive, so it had to be carved across, nose held down), and
+  the ribbons, running along the corridors and crests, never led there (in a minute of live
+  autopilot the bird was never once over a surfable face). The player could not make it happen
+  and asked for it to be removed rather than made easier.
 - The Dune Sea's wisps drape over the sand rather than ride at a fixed clearance: a ribbon
   planned front to back met each dune too late to climb. Heights are set back to front against
   a wisp's rise, and where even that cannot climb from a low cursor a steeper pull-up is laid

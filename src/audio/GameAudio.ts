@@ -61,8 +61,6 @@ export class GameAudio {
       p.paused = game.mode === 'paused';
       this.music.setParams(p);
       this.sfx.update(p.speed, p.paused);
-      // A dune surfed hums in the music's key.
-      this.sfx.surf(s.surf, this.music.droneHz, p.paused);
       // Inside a cloud everything sounds thick and close, deepest a few metres down.
       this.engine.setMuffle(s.cloud / c.cloudMuffle, c.cloudCutoff, 0.08);
       // Under deep water, now and then a bubble rises past the bird.

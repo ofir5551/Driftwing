@@ -128,7 +128,6 @@ export class Game {
       groundAt: (x, z) => this.world.flightGround(x, z),
       thermalAt: () => 0,
       softAt: (x, z) => (this.world.softGround ? this.world.softGround(x, z) : 0),
-      surfAt: (x, z) => (this.world.surfAt ? this.world.surfAt(x, z) : 0),
     };
 
     this.scene.fog = new THREE.Fog('#fff', 200, 1000);

@@ -76,13 +76,6 @@ export class Progress {
     return points;
   }
 
-  /** Riding a dune (`k` 0..1 how hard): flow builds as from a run of wisps, and holds. */
-  ride(dt: number, k: number): void {
-    if (k <= 0) return;
-    this.flow = Math.min(1, this.flow + Config.flow.surf * k * dt);
-    this.sincePickup = Math.min(this.sincePickup, Config.flow.grace);
-  }
-
   update(dt: number): void {
     this.sincePickup += dt;
     if (this.sincePickup > Config.flow.chainWindow) this.chain = 0;

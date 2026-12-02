@@ -13,7 +13,7 @@ const MARGIN = 9;
 const LIFT = 4.5;
 /**
  * Most metres a path drops per wisp: the steepest descent the bird can follow (~19 degrees,
- * `flight.maxDive`), so down a slip face the ribbon carves across it low, where the bird surfs.
+ * `flight.maxDive`), so a ribbon down a slip face lifts off it a little rather than outrun the bird.
  */
 const DROP = 5;
 /**
@@ -82,7 +82,7 @@ export class DunePlanner implements WispPlanner {
       const o = this.L.home.oasis;
       const h = Math.atan2(o.x - c.x, o.z - c.z);
       this.pts.length = 0;
-      this.surf(c, h, 16, 9);
+      this.swell(c, h, 16, 9);
       if (this.commit(c, spawn)) return true;
     }
     // The last stretch: straight through the beacon's light (at its foot, not along the route
@@ -94,7 +94,7 @@ export class DunePlanner implements WispPlanner {
       for (const steep of [1, 2])
         for (const turn of [0, 0.12, -0.12]) {
           this.pts.length = 0;
-          if (this.surf(c, at + turn, 10, 10, 0, steep) && this.commit(c, spawn)) return true;
+          if (this.swell(c, at + turn, 10, 10, 0, steep) && this.commit(c, spawn)) return true;
         }
     }
     // Now and then the generic patterns (they bring the updrafts).
@@ -104,14 +104,6 @@ export class DunePlanner implements WispPlanner {
     if (this.oasisAhead(c, base) && this.commit(c, spawn)) return true;
     if (!onWay && this.starAhead(c, base) && this.commit(c, spawn)) return true;
     if (!onWay && rand() < 0.7 && this.balloonAhead(c, base) && this.commit(c, spawn)) return true;
-    // Off a crest (just run, or now and then from anywhere high on the sand), carve down across
-    // the slip face low, where the bird surfs.
-    if (
-      (this.sinceCrest === 1 || rand() < 0.15) &&
-      this.carve(c, base, onWay) &&
-      this.commit(c, spawn)
-    )
-      return true;
     if (this.sinceCrest > 2 && rand() < 0.45) {
       this.pts.length = 0;
       if (this.crest(c, base, onWay) && this.commit(c, spawn)) {
@@ -128,7 +120,7 @@ export class DunePlanner implements WispPlanner {
     for (const steep of [1, 2])
       for (const turn of TURNS) {
         this.pts.length = 0;
-        if (!this.surf(c, base + turn * (onWay ? 0.5 : 1), 12, alt, bend, steep)) continue;
+        if (!this.swell(c, base + turn * (onWay ? 0.5 : 1), 12, alt, bend, steep)) continue;
         if (this.commit(c, spawn)) return true;
       }
     return false;
@@ -161,7 +153,7 @@ export class DunePlanner implements WispPlanner {
    * Over the swell along `heading`, turning `bend` radians a wisp: draped `alt` over the sand,
    * up each crest and down each slip face.
    */
-  private surf(
+  private swell(
     c: WispCursor,
     heading: number,
     n: number,
@@ -213,31 +205,6 @@ export class DunePlanner implements WispPlanner {
       this.pts.push(x, this.want(x, z, 7.5), z);
     }
     return this.drape(c);
-  }
-
-  /**
-   * Down across the steepest sand face ahead, angled as a surfer carves a wave, a few metres
-   * over it (the bird rides it and gathers speed). Only where there is a face to ride: the
-   * cursor high on the sand and the ground falling away steeply to one side of the trend.
-   */
-  private carve(c: WispCursor, base: number, onWay: boolean): boolean {
-    const L = this.L;
-    const g0 = L.height(c.x, c.z);
-    if (c.y - g0 > 30 || L.hDune < 12) return false;
-    let best = 0;
-    let bestTurn = 0;
-    for (const turn of onWay ? [0.35, -0.35] : [0.5, -0.5, 0.8, -0.8]) {
-      const h = base + turn;
-      const drop = g0 - L.height(c.x + Math.sin(h) * 60, c.z + Math.cos(h) * 60);
-      if (drop > best) {
-        best = drop;
-        bestTurn = turn;
-      }
-    }
-    // A face worth riding falls at least ~15 degrees over those 60 m.
-    if (best < 16) return false;
-    this.pts.length = 0;
-    return this.surf(c, base + bestTurn, 12, 4.5);
   }
 
   /** A star dune ahead (and not the last one): swing round it among its arms. */
@@ -315,7 +282,7 @@ export class DunePlanner implements WispPlanner {
       if (Math.abs(angleDelta(base, h)) > 0.6) continue;
       const d = Math.hypot(o.x - c.x, o.z - c.z) + o.grove;
       this.pts.length = 0;
-      if (!this.surf(c, h, Math.min(24, Math.ceil(d / Config.wisps.spacing)), ROOF_TOP + 4))
+      if (!this.swell(c, h, Math.min(24, Math.ceil(d / Config.wisps.spacing)), ROOF_TOP + 4))
         continue;
       this.lastOasis = o;
       return true;

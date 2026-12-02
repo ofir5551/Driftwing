@@ -95,7 +95,8 @@ export function dunesDestinations(L: DuneLayout): DestinationSource {
           name: name(s.x, s.z, 893, STAR_FIRST, STAR_KIND),
           x: s.x,
           z: s.z,
-          aside: s.R * 0.85,
+          // The beacon at its foot, past the arms: up an arm the ribbon climbed out of reach.
+          aside: s.R * 1.05,
           roost: { x: rx, y: L.height(rx, rz), z: rz, yaw: a },
         });
       }

@@ -183,7 +183,7 @@ describe('dune life', () => {
 });
 
 describe('dune flight', () => {
-  it('the bot surfs the ribbons over the dunes without touching sand', () => {
+  it('the bot follows the ribbons over the dunes without touching sand', () => {
     for (const seed of [1337, 42]) {
       const w = new DuneWorld(seed);
       // The balloons stand still in a headless flight (the world's clock runs on frames).

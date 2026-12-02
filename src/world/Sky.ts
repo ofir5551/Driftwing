@@ -47,6 +47,10 @@ uniform float uGiantSize;
 uniform vec3 uSun2Dir;
 uniform float uVolcanoes;
 uniform float uVolcanoBase;
+uniform float uDunes;
+uniform float uDunesBase;
+uniform vec3 uSand;
+uniform float uMilky;
 varying vec3 vDir;
 
 float hash(vec3 p) {
@@ -56,6 +60,44 @@ float hash(vec3 p) {
 }
 
 float hash1(float x) { return fract(sin(x * 127.1 + 11.7) * 43758.5453); }
+
+// Smooth value noise over directions (the Milky Way's clouds and dust).
+float vnoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x);
+  float b = mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x);
+  float c = mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x);
+  float e = mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0)), f.x);
+  return mix(mix(a, b, f.y), mix(c, e, f.y), f.z);
+}
+
+// A ring of far dune ridges over the sand sea: n cells of azimuth, each holding one ridge (a
+// long gentle back and a short steep slip face, either way round) of random height. Writes
+// which face (-1 or +1, in azimuth) of the winning ridge the azimuth falls on. Periodic.
+float duneRidge(float az, float n, float seed, out float side) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  side = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.6;
+    float tall = 0.3 + 0.7 * hash1(id + 3.1);
+    float flip = hash1(id + 8.3) < 0.5 ? -1.0 : 1.0;
+    float q = (x - centre) * flip;
+    float w = q < 0.0 ? 1.0 + 0.7 * hash1(id + 4.7) : 0.42;
+    float v = max(1.0 - abs(q) / w, 0.0);
+    v = (v * v * (3.0 - 2.0 * v) * 0.35 + v * 0.65) * tall;
+    if (v > h) {
+      h = v;
+      side = sign(q) * flip;
+    }
+  }
+  return h;
+}
 
 // A ring of karst peaks around the horizon: n cells of azimuth, each holding one steep-sided,
 // round-topped peak of random width and a height that is usually low and now and then towers
@@ -557,6 +599,53 @@ void main() {
     peak = max(peak, cover * veil);
   }
 
+  // The Dune Sea: far ridges of sand in three washes to the horizon, each lit on the face toward
+  // the sun and shaded on the other, the farther paler and lower, all dissolving into the haze.
+  if (uDunes > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uDunesBase;
+    float toSun = sin(atan(uSunDir.x, uSunDir.z) - az);
+    float day = smoothstep(-0.1, 0.1, uSunDir.y);
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float amp = 0.02 + 0.012 * fi;
+      float side;
+      float top = duneRidge(az + fi * 1.9, 15.0 - fi * 4.0, fi * 5.0, side) * amp;
+      float m = smoothstep(top + 0.0012, top - 0.0012, hm);
+      if (m <= 0.0) continue;
+      float lit = 0.84 + 0.3 * side * clamp(toSun * 3.0, -1.0, 1.0) * day;
+      // Mostly haze: seen through a gap between near dunes, a darker ridge read as a solid
+      // shape floating in the corridor's V. Only the lit faces warm a little toward the sand.
+      vec3 dc = mix(uFog, uSand * lit, 0.1 + 0.07 * fi);
+      dc = mix(dc, uFog, 1.0 - smoothstep(-0.002, top * 0.8, hm));
+      col = mix(col, dc, m);
+      peak = max(peak, m);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+  }
+
+  // The Milky Way after dark: a soft band up from the horizon ahead, brightest toward its core,
+  // clotted into clouds and split by dark lanes of dust, thick with faint stars.
+  if (uMilky > 0.0 && h > 0.0 && peak < 0.99) {
+    vec3 pole = normalize(vec3(0.97, 0.2, 0.12));
+    float lat = dot(d, pole);
+    float n1 = vnoise3(d * 5.0);
+    float n2 = vnoise3(d * 13.0 + 3.7);
+    float n3 = vnoise3(d * 31.0 - 1.3);
+    float band = exp(-lat * lat / (0.014 + 0.016 * n1));
+    vec3 along = normalize(d - pole * lat + 1e-5);
+    float core = pow(max(dot(along, normalize(vec3(-0.1, 0.12, 1.0))), 0.0), 3.0);
+    float lane = exp(-(lat - 0.015) * (lat - 0.015) / 0.0016) * smoothstep(0.3, 0.7, n2);
+    float glow = band * (0.45 + 0.75 * core) * (0.55 + 0.6 * n2 + 0.25 * n3) * (1.0 - 0.75 * lane);
+    vec3 mw = mix(vec3(0.62, 0.68, 0.95), vec3(1.0, 0.88, 0.72), core * 0.7);
+    float lift = smoothstep(0.0, 0.2, h) * (1.0 - peak);
+    col += mw * glow * 0.28 * uMilky * lift;
+    vec3 sc = floor(d * 520.0);
+    float sr = hash(sc + 17.0);
+    float ss = step(1.0 - 0.02 * band - 0.0015, sr) * smoothstep(0.4, 0.0, length(fract(d * 520.0) - 0.5));
+    col += vec3(1.0, 0.97, 0.92) * ss * uMilky * lift * 0.7;
+  }
+
   // Faint stars, only above the horizon haze; twinkle slowly.
   if (uStars > 0.0 && h > 0.02 && peak < 0.5) {
     vec3 cell = floor(d * 220.0);
@@ -588,7 +677,8 @@ void main() {
 /**
  * What a level paints into the sky beyond its world: nothing, Fuji, karst ridges, the aurora,
  * rolling hills, desert mesas, great snow peaks beyond a cloud sea, cumulus over the ocean, or
- * a ringed gas giant (with a second sun), wooded autumn ranges, or volcanoes round a salt flat.
+ * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat, or
+ * far dune ridges (with the Milky Way after dark).
  */
 export type Backdrop =
   | 'none'
@@ -601,9 +691,11 @@ export type Backdrop =
   | 'cumulus'
   | 'giant'
   | 'maples'
-  | 'volcanoes';
+  | 'volcanoes'
+  | 'dunes';
 
 const RUST = new THREE.Color('#9a4a30');
+const SAND = new THREE.Color('#e3a463');
 
 export class Sky {
   readonly mesh: THREE.Mesh;
@@ -649,6 +741,10 @@ export class Sky {
       uMapleRust: { value: new THREE.Color() },
       uVolcanoes: { value: 0 },
       uVolcanoBase: { value: 0 },
+      uDunes: { value: 0 },
+      uDunesBase: { value: 0 },
+      uSand: { value: new THREE.Color() },
+      uMilky: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -686,6 +782,10 @@ export class Sky {
     this.u.uGiant.value = this.backdrop === 'giant' ? 1 : 0;
     this.u.uMaples.value = this.backdrop === 'maples' ? 1 : 0;
     this.u.uVolcanoes.value = this.backdrop === 'volcanoes' ? 1 : 0;
+    this.u.uDunes.value = this.backdrop === 'dunes' ? 1 : 0;
+    // The Milky Way comes out once the sky is properly dark.
+    this.u.uMilky.value =
+      this.backdrop === 'dunes' ? Math.max(0, (p.stars - 0.4) / 0.6) * Config.dunes.milkyWay : 0;
     if (this.backdrop === 'giant') {
       const R = Config.ringmoon;
       const ce = Math.cos(R.giantEl);
@@ -714,9 +814,15 @@ export class Sky {
     this.u.uMesasBase.value = drop / Math.hypot(drop, Config.canyon.mesasDistance);
     this.u.uMaplesBase.value = drop / Math.hypot(drop, Config.maple.ridgeDistance);
     this.u.uVolcanoBase.value = drop / Math.hypot(drop, Config.salt.volcanoDistance);
+    this.u.uDunesBase.value = drop / Math.hypot(drop, Config.dunes.ridgeDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));
+    // The far sand: the dunes' orange in the hour's light.
+    this.u.uSand.value
+      .copy(SAND)
+      .multiply(p.sun)
+      .multiplyScalar(Math.min(1.1, Math.max(0.2, lum * 1.3)));
     // The snow peaks stand out of the cloud sea, not the water far below it.
     const cdrop = Config.peaks.cloud - camera.position.y;
     this.u.uSummitsBase.value = cdrop / Math.hypot(cdrop, Config.peaks.summitsDistance);

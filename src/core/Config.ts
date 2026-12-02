@@ -397,6 +397,7 @@ export const Config = {
     eden: { shadows: 0.6, clouds: 0.28, shafts: 0.55 },
     maple: { shadows: 0.58, clouds: 0.28, shafts: 0.65 },
     salt: { shadows: 0.55, clouds: 0.3, shafts: 0.5 },
+    dunes: { shadows: 0.6, clouds: 0.22, shafts: 0.55 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -759,6 +760,36 @@ export const Config = {
     haze: 0.08, // distance haze over the salt (the far islands fade into it)
     lights: 1, // brightness of the lodge's windows and lamps after dark
   },
+  dunes: {
+    // Plan (read when a level is created).
+    floor: 3, // m, the corridors' gravel floor over the water
+    ridgeSpacing: 500, // m between the great dune ridges (draa), which run along z
+    ridgeMin: 30, // m, the lowest ridge's crest over the floor
+    ridgeMax: 86, // m, the highest
+    meander: 75, // m a ridge's line wanders either side
+    windward: 5, // a ridge's gentle side: width over height (~11 degrees)
+    slip: 1.7, // its slip face: width over height (~30 degrees)
+    ripple: 95, // m between the small transverse dunes across the ridges' flanks
+    rippleHeight: 9, // m, their tallest
+    starCell: 2600, // m, grid cell that may hold one star dune
+    starChance: 0.4, // share of the cells with one
+    homeStar: 112, // m, the Mother Dune's summit over the floor
+    oasisCell: 1500, // m, grid cell that may hold one oasis
+    oasisChance: 0.55, // share of the cells with one
+    homeAhead: 720, // m from the spawn to the home oasis, down the corridor
+    ruinCell: 3000, // m, grid cell that may hold a buried city
+    ruinChance: 0.4, // share of the cells with one
+    caravanCell: 2000, // m, grid cell that may start a caravan
+    caravanChance: 0.5, // share of the cells with one
+    caravanSpeed: 1.15, // m/s, a camel's walk
+    palms: 1, // palms round the oases (density multiplier)
+    canopy: 7, // m, a palm grove counts as soft ground this high where it stands thickest
+    // Look.
+    ridgeDistance: 9000, // m, how far the painted dune ridges pretend to be
+    haze: 0.03, // distance haze over the sand (the far ridges fade into it)
+    milkyWay: 1, // brightness of the Milky Way after dark
+    lights: 1, // brightness of the fires, windows and lanterns after dark
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -941,8 +972,9 @@ export const Config = {
     atoll: 3050,
     ringmoon: 3300,
     maple: 3550,
-    salt: 3800, // the newest level, just before the final bird
-    phoenix: 4050, // the final bird, the end of the track (later birds go before it)
+    salt: 3800,
+    dunes: 4050, // the newest level, just before the final bird
+    phoenix: 4300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

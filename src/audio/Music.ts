@@ -396,6 +396,14 @@ export class Music {
       if (b === 0 || b === 4) this.dum(t);
       if (b === 1 || b === 3 || b === 6) this.tek(t, b === 6 ? 0.8 : 1);
       if (p.flow > 0.35 && (b === 5 || b === 7)) this.tek(t + dur * 0.5, 0.4);
+    } else if (s.pulse > 0 && s.beat === 'tende') {
+      // The tende over a bar of eight eighths, grouped 3+3+2 (a camel's swaying gait): a deep
+      // stroke on each group's first eighth, the first the strongest, a dry rim on the last;
+      // the women's hand claps answer on the off groups once the player is in flow.
+      const b = step % 8;
+      if (b === 0 || b === 3 || b === 6) this.dum(t);
+      if (b === 7) this.tek(t, 0.7);
+      if (p.flow > 0.3 && (b === 2 || b === 5)) this.clap(t, b === 5 ? 1 : 0.7);
     } else if (s.pulse > 0 && s.beat === 'island') {
       // An island lilt over a bar of eight eighths: a low log drum on 1 and the "and" of 2, a
       // higher one on 4, and a shaker on every eighth (accented off the beat); a second, higher
@@ -485,6 +493,8 @@ export class Music {
           return this.harp(t + q * 2, midi, vel, pan, dur, level);
         }
         return this.harp(t, midi, vel, pan, dur, level);
+      case 'imzad':
+        return this.imzad(t, midi, vel, pan, dur, level);
       case 'marimba':
         this.marimba(t, midi, vel, pan, level);
         // A long note is rolled: soft quick re-strikes, as a player sustains a wooden bar.
@@ -862,6 +872,83 @@ export class Music {
   }
 
   /**
+   * Imzad: a one-string fiddle bowed with a horsehair bow over a gourd. Two sawtooths a hair
+   * apart (the bow never draws one clean tone) through the gourd's two body resonances and a
+   * soft lowpass; the bow swells the note in rather than striking it. The player slides up
+   * into each note from a third of a semitone flat, and a long note blooms a quick, narrow
+   * vibrato. Bow hiss rides on top, strongest as the note speaks.
+   */
+  private imzad(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 0.8, 0.7), 3.4);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.3, t + 0.16);
+    env.gain.linearRampToValueAtTime(level * vel * 0.24, t + Math.min(0.7, len * 0.5));
+    env.gain.setValueAtTime(level * vel * 0.24, end - 0.3);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = Math.min(f * 6, 5200);
+    lp.Q.value = 0.7;
+    const body1 = ctx.createBiquadFilter();
+    body1.type = 'peaking';
+    body1.frequency.value = 480;
+    body1.Q.value = 1.4;
+    body1.gain.value = 7;
+    const body2 = ctx.createBiquadFilter();
+    body2.type = 'peaking';
+    body2.frequency.value = 1550;
+    body2.Q.value = 2;
+    body2.gain.value = 5;
+    lp.connect(body1).connect(body2).connect(env);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.8;
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(0, t + 0.4);
+    depth.gain.linearRampToValueAtTime(len > 1.2 ? 16 : 6, t + 1); // cents
+    vib.connect(depth);
+    for (const det of [-4, 4]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.setValueAtTime(det - 33, t);
+      o.detune.setTargetAtTime(det, t, 0.07);
+      depth.connect(o.detune);
+      o.connect(lp);
+      o.start(t);
+      o.stop(end + 0.05);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    src.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = Math.min(f * 5, 9000);
+    hp.Q.value = 0.8;
+    const hiss = ctx.createGain();
+    hiss.gain.setValueAtTime(0, t);
+    hiss.gain.linearRampToValueAtTime(level * vel * 0.12, t + 0.06);
+    hiss.gain.exponentialRampToValueAtTime(level * vel * 0.03, t + 0.4);
+    hiss.gain.exponentialRampToValueAtTime(0.0001, end);
+    src.connect(hp).connect(hiss).connect(env);
+    src.start(t, this.rand() * 1.5, len + 0.1);
+    this.out(env, pan);
+    vib.start(t);
+    vib.stop(end + 0.05);
+  }
+
+  /**
    * Marimba: a wooden bar under its resonator tube. A sine at the pitch with the bar's tuned
    * fourth harmonic and an inharmonic ~9.9x overtone that dies within a few tens of ms (the
    * mallet's knock), all short: wood rings for a second, not like metal.
@@ -1018,6 +1105,12 @@ export class Music {
     o.start(t);
     o.stop(t + 0.55);
     this.noiseHit(t, 'lowpass', 500, 0.05, 0.08);
+  }
+
+  /** Hand clap: two quick bursts of band-passed noise (palms never meet quite at once). */
+  private clap(t: number, vel: number): void {
+    this.noiseHit(t, 'bandpass', 1300, 0.06 * vel, 0.05);
+    this.noiseHit(t + 0.012, 'bandpass', 1650, 0.05 * vel, 0.08);
   }
 
   /** Frame drum "tek": a dry slap at the rim. */

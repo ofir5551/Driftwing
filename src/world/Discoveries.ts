@@ -74,6 +74,11 @@ const NAMES = {
     train: 'Round the old train',
     stars: 'Between two skies',
   },
+  dunes: {
+    summit: 'Atop the Mother Dune',
+    gate: 'Round the buried gate',
+    fire: 'Round the campfire by starlight',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -98,6 +103,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   ringmoon: finds('ringmoon'),
   maple: finds('maple'),
   salt: finds('salt'),
+  dunes: finds('dunes'),
   eden: finds('eden'),
 };
 

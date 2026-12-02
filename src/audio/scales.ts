@@ -33,6 +33,9 @@ export const MODES = {
   // Miyako-bushi, the "in" scale of the koto's autumn songs: two semitones, a fifth and no
   // third, bittersweet rather than sad (the falling leaf, mono no aware).
   inScale: [0, 1, 5, 7, 8],
+  // Kurd's lower jins and its fifth: phrygian in five notes, a semitone above the root and a
+  // minor third, dark and plain (no augmented second, unlike hijaz). The desert after dark.
+  kurd: [0, 1, 3, 5, 7],
 } as const;
 
 export type ModeName = keyof typeof MODES;
@@ -182,6 +185,19 @@ export const SALT_KEYS: DayKey[] = [
   { root: 57, mode: 'dorianPenta' }, // A, golden hour
   { root: 64, mode: 'minorPenta' }, // E, dusk
   { root: 59, mode: 'susPenta' }, // B, twilight
+];
+
+/**
+ * The Dune Sea: the Sahel and the Sahara's pentatonics, sung over a drone. Suspended at first
+ * light, the minor pentatonic of desert song by day, the dorian colour of the golden hour,
+ * kurd's dark phrygian at dusk and hijaz under the stars, the caravans' lanterns lit.
+ */
+export const DUNES_KEYS: DayKey[] = [
+  { root: 62, mode: 'susPenta' }, // D, dawn
+  { root: 64, mode: 'minorPenta' }, // E, day
+  { root: 57, mode: 'dorianPenta' }, // A, golden hour
+  { root: 64, mode: 'kurd' }, // E, dusk
+  { root: 62, mode: 'hijaz' }, // D, twilight
 ];
 
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);

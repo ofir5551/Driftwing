@@ -278,6 +278,7 @@ describe('parseJourney', () => {
               'ringmoon',
               'maple',
               'salt',
+              'dunes',
             ].includes(id),
         ),
         found: [],

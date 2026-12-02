@@ -28,6 +28,9 @@ import { ringmoonFinds } from '../src/world/ringmoon/finds';
 import { MapleLayout } from '../src/world/maple/MapleLayout';
 import { SaltLayout } from '../src/world/salt/SaltLayout';
 import { saltFinds } from '../src/world/salt/finds';
+import { DuneLayout } from '../src/world/dunes/DuneLayout';
+import { campfire } from '../src/world/dunes/DuneScatter';
+import { dunesFinds } from '../src/world/dunes/finds';
 import { mapleFinds } from '../src/world/maple/finds';
 import { EdenLayout, VENUE } from '../src/world/eden/EdenLayout';
 import { edenFinds } from '../src/world/eden/finds';
@@ -341,6 +344,24 @@ describe('Each level’s finds can be made', () => {
     expect(skim(2, 1, 1.5)).toBe(false);
     expect(skim(2, 0, 4)).toBe(false);
     expect(skim(6, 1, 4)).toBe(false);
+  });
+
+  it('Dune Sea: atop the Mother Dune, round the gate, and round the campfire only at night', () => {
+    const L = new DuneLayout(SEED);
+    const defs = dunesFinds(L);
+    const { star, ruin, oasis } = L.home;
+    expect(makes(defs, 'summit', star.x, star.top + 4, star.z)).toBe(true);
+    expect(makes(defs, 'summit', star.x, star.top + 16, star.z)).toBe(false);
+    const gate = tracker(defs.filter((d) => d.id === 'dunes.gate'));
+    expect(circle(gate.look, ruin.x, ruin.z, 50, L.height(ruin.x, ruin.z) + 15)).toEqual([
+      'dunes.gate',
+    ]);
+    const f = campfire(oasis);
+    const y = L.height(f.x, f.z) + 10;
+    const night = tracker(defs.filter((d) => d.id === 'dunes.fire'));
+    expect(circle((x, yy, z) => night.look(x, yy, z, 1), f.x, f.z, 30, y)).toEqual(['dunes.fire']);
+    const day = tracker(defs.filter((d) => d.id === 'dunes.fire'));
+    expect(circle(day.look, f.x, f.z, 30, y)).toEqual([]);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

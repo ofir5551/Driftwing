@@ -3,6 +3,7 @@ import {
   CANYON_KEYS,
   CITY_KEYS,
   DAY_KEYS,
+  DUNES_KEYS,
   EDEN_KEYS,
   type DayKey,
   FJORD_KEYS,
@@ -26,7 +27,8 @@ export type Voice =
   | 'marimba'
   | 'horn'
   | 'harp'
-  | 'panpipe';
+  | 'panpipe'
+  | 'imzad';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -58,9 +60,9 @@ export interface MusicStyle {
   arp: { pattern: number[]; perStep: 1 | 2; octave: number } | null;
   /** Level of the soft beat; 0 = none. */
   pulse: number;
-  /** The beat's pattern: a swung lo-fi kit (default), maqsum on a frame drum, or an island
-   *  lilt of shaker and log drum. */
-  beat?: 'lofi' | 'maqsum' | 'island';
+  /** The beat's pattern: a swung lo-fi kit (default), maqsum on a frame drum, an island lilt
+   *  of shaker and log drum, or the tende's 3+3+2 camel gait with hand claps. */
+  beat?: 'lofi' | 'maqsum' | 'island' | 'tende';
 }
 
 /** Highlands: the original pastoral score, airy saw pads and FM bells. */
@@ -275,4 +277,26 @@ export const SALT_MUSIC: MusicStyle = {
   reverb: 1.45,
   arp: { pattern: [0, 2, 4, 7, 4, 2], perStep: 1, octave: 12 },
   pulse: 0,
+};
+
+/**
+ * The Dune Sea: unhurried and wide, songs carried a long way on the night air. A bowed
+ * one-string fiddle (imzad) that slides up into its notes and trembles on the long ones, over
+ * a low triangle pad and a strong open-fifth drone; the tende drum's swaying 3+3+2, a camel's
+ * gait, under it, hand claps joining with flow; a slow arpeggio circling the drone, and a wide
+ * open room.
+ */
+export const DUNES_MUSIC: MusicStyle = {
+  keys: DUNES_KEYS,
+  bpm: 58,
+  progression: [0, 0, 3, 0, 4, 3, 1, 0],
+  voice: 'imzad',
+  density: 0.7,
+  grace: 0.22,
+  pad: { wave: 'triangle', detune: 6, attack: 3, release: 5, level: 0.045 },
+  droneFifth: 0.9,
+  reverb: 1.35,
+  arp: { pattern: [0, 2, 1, 2, 0, 3, 2, 1], perStep: 1, octave: 0 },
+  pulse: 0.55,
+  beat: 'tende',
 };

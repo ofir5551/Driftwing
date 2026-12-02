@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-02',
+    title: 'Dune Sea',
+    items: [
+      'A new place to fly, the last on the journey before the Phoenix: the Dune Sea, an endless ocean of sand in the last of the golden hour. Surf the swell: the wisps rise over every crest and pour down every slip face, and great ridges run to the horizon.',
+      'Oases wait in the corridors between the dunes, with palms round a pool, villages of mud brick and fires by the tents. Caravans of camels walk between them, a lantern swinging at the head of each line, and the columns of buried cities stand half drowned in the sand. Star dunes tower over it all.',
+      'Stay for the night: the moon silvers the sand and the Milky Way rises over the dunes.',
+      'The Phoenix now waits a little further along the journey, after the Dune Sea.',
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-01',
     title: 'Salt Mirror',

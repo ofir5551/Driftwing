@@ -20,6 +20,7 @@ export type LevelId =
   | 'ringmoon'
   | 'maple'
   | 'salt'
+  | 'dunes'
   | 'eden';
 
 /**

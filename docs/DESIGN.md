@@ -1420,9 +1420,11 @@ and a missed approach is just circling back.
   (the projection is unchanged), widening with distance so it stays a stroke on a phone.
 - Finding it again: players lost the beacon (an upright phone sees only ~35° either side, and
   Eden's stops are the point of the flight). When it has been out of view for 0.8 s, warm light
-  gathers on the screen's left or right edge with a bold breathing double chevron (made bolder
-  in 2026-11: players on Eden still missed the first, small one), brighter the farther round
-  it is; it fades once the beacon is back well inside the view (hysteresis, so
+  gathers on the screen's left or right edge with a breathing chevron (made bolder in 2026-11:
+  players on Eden still missed the first, small one; then a single one in 2026-12, the double
+  read heavy). The chevron is clear whenever it shows; the warm glow behind it is what says how
+  far: faint (`hintGlowMin`) with the beacon just off the edge, full with it straight behind,
+  easing as the bird turns. It fades once the beacon is back well inside the view (hysteresis, so
   no flicker at the edge) or within 60 m of it. No words, no button, every level. Pure
   `world/beaconBearing.ts` (bearing from the camera, at the camera's height), DOM
   `ui/BeaconHint.ts`, `Config.destinations.hint*`.

@@ -405,15 +405,23 @@ body.steer-split .boost-btn {
   width: min(42vw, 210px);
   opacity: 0;
   pointer-events: none !important;
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* The warm pool, its own layer so it can brighten the farther round the beacon is while the
+   chevron stays clear. */
+.beacon-hint-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
   background: radial-gradient(
     ellipse 100% 50% at 100% 50%,
     rgba(255, 220, 160, 0.95),
     rgba(255, 176, 90, 0.55) 45%,
     rgba(255, 170, 80, 0) 100%
   );
-  display: none;
-  align-items: center;
-  justify-content: flex-end;
 }
 
 .beacon-hint.on {
@@ -427,12 +435,13 @@ body.steer-split .boost-btn {
 }
 
 .beacon-hint-mark {
-  width: 46px;
+  position: relative;
+  width: 30px;
   height: 56px;
   margin-right: max(10px, env(safe-area-inset-right));
   fill: none;
   stroke: #fffaf0;
-  stroke-width: 6;
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
   /* A dark rim so it reads on a bright sky or snow, then the beacon's warm halo. */

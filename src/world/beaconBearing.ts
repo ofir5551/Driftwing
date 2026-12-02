@@ -14,8 +14,13 @@ import { clamp, expDecay } from '../core/math';
 export class BeaconBearing {
   /** -1 left edge, 1 right edge (kept while it fades out, so it never jumps sides as it goes). */
   side: -1 | 1 = 1;
-  /** 0..1 how lit the hint is (eased). */
+  /** 0..1 how present the hint is: eased in once the beacon has been away, out once it is back. */
   strength = 0;
+  /**
+   * 0..1 how bright the edge glow is: faint with the beacon just off the screen, full with it
+   * straight behind (eased, so a turn swells and settles it). Held while the hint fades out.
+   */
+  glow = 0;
   /** Seconds the beacon has been out of view. */
   private away = 0;
   private showing = false;
@@ -25,6 +30,7 @@ export class BeaconBearing {
     this.away = 0;
     this.showing = false;
     this.strength = 0;
+    this.glow = 0;
   }
 
   /**
@@ -57,9 +63,12 @@ export class BeaconBearing {
         // clearly on the other (a near-180 turn would otherwise swap edges back and forth).
         const s = right >= 0 ? 1 : -1;
         if (s !== this.side && off < Math.PI * 0.9) this.side = s;
-        // Brighter the farther round it is: a beacon behind wants the clearest nudge.
+        target = 1;
+        // The glow is brighter the farther round the beacon is: a beacon behind wants the
+        // clearest nudge, one just off the edge only a hint of warmth.
         const t = clamp((off - halfFov) / Math.max(0.01, Math.PI - halfFov), 0, 1);
-        target = K.hintMin + (1 - K.hintMin) * t;
+        const level = K.hintGlowMin + (1 - K.hintGlowMin) * t;
+        this.glow += (level - this.glow) * expDecay(K.hintGlowRate, dt);
       }
     } else {
       this.away = 0;

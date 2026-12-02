@@ -31,6 +31,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       'The dunes rise and fall from low fields to mountains of sand, and the sand itself looks like sand.',
       'Stay for the night: the moon silvers the sand, the balloons glow like lanterns and the Milky Way rises over the dunes.',
       'The Phoenix now waits a little further along the journey, after the Dune Sea.',
+      'The way-home light is gentler: a single arrow, and the glow grows warmer the farther you have turned from the beacon.',
     ],
   },
   {

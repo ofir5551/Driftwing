@@ -35,10 +35,13 @@ describe('BeaconBearing', () => {
     const b = new BeaconBearing();
     run(b, 70, 6);
     expect(b.side).toBe(1);
-    const side = b.strength;
-    expect(side).toBeGreaterThan(0.4);
+    expect(b.strength).toBeGreaterThan(0.9);
+    const side = b.glow;
+    expect(side).toBeGreaterThan(Config.destinations.hintGlowMin);
     run(b, 170, 6);
-    expect(b.strength).toBeGreaterThan(side);
+    expect(b.glow).toBeGreaterThan(side + 0.3);
+    run(b, 70, 6);
+    expect(b.glow).toBeCloseTo(side, 2);
     const l = new BeaconBearing();
     run(l, -70, 6);
     expect(l.side).toBe(-1);

@@ -631,7 +631,7 @@ export class Gameplay {
       else v.set(0, 0, -1);
       this.bearing.update(dt, v.x, -v.z, halfFovX(cam.fov, cam.aspect), cur !== null);
     }
-    this.hint.update(this.bearing.side, this.bearing.strength);
+    this.hint.update(this.bearing.side, this.bearing.strength, this.bearing.glow);
   }
 
   private frame(dt: number, time: number): void {

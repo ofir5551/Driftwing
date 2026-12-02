@@ -884,7 +884,8 @@ export const Config = {
     // The way-finding glow: a warm light on the screen's edge toward a beacon out of view.
     hintDelay: 0.8, // s out of view before it shows (a turn that sweeps past it never lights it)
     hintKeep: 0.8, // share of the half-view the beacon must come back inside before it hides
-    hintMin: 0.8, // its strength just off-screen (1 with the beacon straight behind)
+    hintGlowMin: 0.2, // the edge glow's brightness just off-screen (1 with the beacon straight behind)
+    hintGlowRate: 2.5, // 1/s the glow follows a turn
     hintNear: 60, // m from the beacon within which it never shows (it is right there)
     hintFadeIn: 1.6, // 1/s
     hintFadeOut: 3, // 1/s

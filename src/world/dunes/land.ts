@@ -175,8 +175,11 @@ const FRAG = /* glsl */ `
   }
   // Gravel: dark pebbles and paler grit.
   if (dGrav > 0.01) {
-    float dPeb = gHash(floor(dp * 2.7));
-    float dGrit = step(0.86, dPeb) * 0.22 - step(dPeb, 0.08) * 0.1;
+    // Round pebbles, each a dab in its own cell (square cells read as pixels up close).
+    vec2 dpc = dp * 3.4;
+    float dPeb = gHash(floor(dpc));
+    float dRound = smoothstep(0.42, 0.22, length(fract(dpc) - 0.5 + (gHash(floor(dpc) + 3.1) - 0.5) * 0.3));
+    float dGrit = (step(0.82, dPeb) * 0.2 - step(dPeb, 0.1) * 0.08) * dRound;
     diffuseColor.rgb *= 1.0 - dGrit * dGrav * (1.0 - smoothstep(40.0, 160.0, dDist));
   }
   // The gardens' furrows among the palms.

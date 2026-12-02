@@ -74,7 +74,7 @@ export const CAMEL_GAP = 4.4;
 export const ROOF_TOP = 5.5;
 export const TOWER_TOP = 19;
 /** The tallest column of a buried city over the sand (m). */
-export const RUIN_TOP = 10.5;
+export const RUIN_TOP = 12;
 
 const TAU = Math.PI * 2;
 

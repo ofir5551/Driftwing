@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -70,7 +70,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `levels/`: `World` interface + `LevelDef`; `Highlands` (chunks, scenery, islands), `City`, `Karst`
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
-  `Maple` (Maple Valley), `Salt` (Salt Mirror),
+  `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -246,6 +246,20 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `MIRROR_LAYER` (opt in with `reflectInMirror`; the lights are on it) from the eye reflected in
   the water at `render.mirror` resolution, which the water samples (`mirrorUniforms`). The
   volcanoes are the `volcanoes` backdrop; the panpipes are `Music`'s `panpipe` voice.
+- `world/dunes/`: `DuneLayout` (pure: great ridges along z every `ridgeSpacing`, each a gentle
+  windward flank and a steep slip face that swap sides along it, a sinuous crest rounded over
+  3 m; transverse dunes across the flanks; star dunes (pinwheel arms; the Mother Dune behind the
+  home oasis); oases snapped to a corridor's middle (pool under the water, palm ring, village
+  wedge (`inVillage`), the home tower); buried cities on a swept floor; caravan routes down the
+  corridors round the pools; `hDune`/`rSlip` scratch for the paint; soft ground over palms,
+  roofs and columns), `DuneScatter` (pure: palms, villages, tents, campfires (`campfire`), ruins,
+  acacias, rocks; dry grass lazily), `DuneDecor` (instancing, glowing windows, flickering fires),
+  `Caravans` (camels placed per frame along their routes, casting shadows; lanterns),
+  `materials` (the camels' pace in the vertex shader), `land` (colour, `aDune`, wind ripples,
+  slip streaks, pebbles; quads split along crests), `shapes`, `DuneWisps` (draped surf planned
+  back to front, crest runs, star-dune swings, oasis crossings), `finds`, `destinations`,
+  `DuneWorld`. The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
+  `Music`'s `imzad` voice, the drum its `tende` beat.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

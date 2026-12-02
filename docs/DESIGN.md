@@ -129,6 +129,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Salt Mirror**: a salt flat high in the Andes flooded into a mirror of the sky (the Salar de
   Uyuni), opening at dusk. The still one: silence and space, the sky doubled below, long low
   arcs over the bird's own reflection.
+- **Dune Sea**: an endless sand sea of great dunes (the Sahara's ergs: the Grand Erg Oriental's
+  ridges and corridors, Erg Chebbi's star dunes), opening in the last of the golden hour. The
+  unhurried one: a slow swell of sand to surf, oases and caravans, and a night full of stars.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1154,6 +1157,93 @@ stars; the ribbons stay at 6 m and more.
 - Cost at the review's viewpoints (whole frame, high, the mirror pass included): 160-275k
   triangles, 223-253 draw calls.
 
+## Dune Sea
+
+Mood: unhurried and wide; a long breath. Where Salt Mirror is still and empty, this one moves,
+slowly: a swell of sand the bird rides like a surfer, over each crest and down each slip face,
+the light raking across the ridges. It opens in the last of the golden hour (phase 0.55), the
+sun low on the right (`sunTurn`) so every ridge has a gold flank and a shaded one with the crest
+a sharp line between; the day runs at 1x. By day a bleached, dusty sky over sand that throws warm
+light back up (a hot ground in the hemisphere light); rose and violet at dusk; at night indigo,
+moonlit sand under a cool grade, and the Milky Way arching up from the horizon ahead and to the
+left, clear of the moon.
+
+Plan (`DuneLayout`, pure): great ridges (draa) every 500 m run along z, each wandering in a slow
+meander, its crest swinging sinuously off its centre line and its height swelling and sagging
+strongly along it (30-86 m before the swell). A ridge's cross-section is two straight flanks
+over a concave foot (`foot`): a gentle windward flank (5x its height wide, ~11 degrees) and a
+steep slip face (1.7x, ~30 degrees), the two swapping sides along its length as a seif's do (a
+smooth blend, so the height never jumps). The crest is rounded over three metres: a knife edge
+aliased into a sawtooth. Small transverse dunes (95 m apart, up to 9 m) ripple across the
+flanks and the floors, crests across the wind (+z), a gentle back and a short lee face, their
+lines warped into crescents. Between the ridges the corridors' gravel floor (3 m over the
+water, so there is no water but the oases'). Star dunes on a 2600 m grid (40 % of the cells):
+a peak whose three to five arms sweep out like a pinwheel; the Mother Dune (112 m) stands on
+the left-hand ridge behind the home oasis. Oases on a 1500 m grid (55 %), snapped to a
+corridor's middle and only where the floor is open: a pool dug under the water level in a
+hollow, a ring of palms, a village of mud-brick houses in a wedge beside the pool, tents and a
+campfire across from it; the home oasis lies straight down the spawn's corridor at 720 m, with
+a tower. Buried cities on a 3000 m grid (40 %), on a swept-level floor: a gate, a colonnade of
+standing columns and stumps sunk to their own depths, broken walls, fallen drums; the home one
+lies off to the right of the opening. Caravans on a 2000 m grid (50 %): a route 3 km down a
+corridor (20 m points following its middle, offset to one side and round any pool on that same
+side: deciding by the nearer side flipped it halfway past and walked the line through the
+water), walked at 1.15 m/s; the home caravan walks toward the home oasis from just ahead of the
+spawn.
+
+Ground (`land.ts`): vertex colour (deeper orange in the troughs and on the slip faces, paler up
+toward the crests, the tall dunes redder; grey-brown gravel where the sand thins out; the oases'
+mud, green gardens and dark wet banks) and per pixel the wind's ripples (asymmetric stripes
+across the wind at 1.3 m near the bird and 4.2 m out to 420 m, bright on their backs, shaded in
+their lee) on the windward sand and the floors, streaks of poured sand down the slip faces, round
+pebbles on the gravel (square cells read as pixels from a low bird), furrows among the palms.
+Each quad is split along the diagonal whose ends are nearer in height (as the canyons'), so a
+crest is not sawn into teeth by the alternating diagonal.
+
+Life: palms round every pool (the City of Gold's date palms, through `Trees`), acacias and dark
+rocks out on the floors, dry grass; camels (loaded, or ridden by a herder in indigo at the head
+of the line and every fourth) placed each frame along their routes, walking a pace in the vertex
+shader (the two legs of a side together), the lead camel's lantern glowing after dark; windows
+and the campfires glow, the fires flicker. Far dune ridges in three washes ring the horizon (the
+`dunes` backdrop), mostly haze: seen through the V between two near dunes, a darker ridge read
+as a solid shape floating at the corridor's end.
+
+Flight: nothing is hard. Palms (`canopy`), roofs, the tower and the ruins' columns are soft
+ground; the dunes are land the bird glides over. A skim throws orange sand. Music: a bowed
+one-string fiddle (`imzad`: two sawtooths a hair apart through a gourd's two resonances, sliding
+up into each note, a quick narrow vibrato on long ones, bow hiss) over a low triangle pad and a
+strong open-fifth drone, the tende's 3+3+2 (a camel's gait) under it with hand claps joining in
+flow, 58 BPM, a wide room. Suspended at dawn, the minor pentatonic by day, dorian in the golden
+hour, kurd's dark phrygian at dusk (a new five-note mode), hijaz under the stars.
+
+Wisps (`DuneWisps`): the swell is the spine. Ribbons are draped 7-11 m over the sand: each
+point wants its height over the soft ground, then the heights are set back to front (no climb
+steeper than a wisp's rise, so a dune ahead is climbed in time) and front to back (no drop
+steeper than 5 m a wisp), so following them rises over each crest and pours down each slip face.
+Now and then a run along a great ridge's crest; a star dune ahead is swung round among its arms
+(never over the summit); an oasis ahead is crossed low over the palms. Where every way ahead is
+too steep to climb from a low cursor (in a corridor with a ridge across the trend), a steeper
+pull-up (twice the rise): giving up there handed the ribbon to the generic patterns, which
+climbed off, left the cursor behind the bird, and the ribbon started over again and again near
+a beacon without ever threading it. On the last stretch the ribbon aims at the beacon's foot.
+Generic patterns get one in ten.
+
+Finds: atop the Mother Dune (the ribbons only swing round its arms, and the generic paths ride
+18 m over its summit), a full turn round the buried gate, and after dark a full turn low round
+the home oasis' campfire by the tents (the ribbons cross the oasis, never circle it).
+
+Journeys (`destinations`): to the next oasis (beacon over the pool, cairn by its campfire), a
+buried city (beacon before its gate, cairn among the columns) or a star dune (beacon beside its
+foot, cairn up an arm); never the home three. The bot arrives 10 times over four seeds in six
+minutes, the first within 96 s.
+
+- Code: `world/dunes/`: `DuneLayout` (pure: ridges, transverse dunes, star dunes, oases,
+  buried cities, caravan routes, the flight floor), `DuneScatter` (pure: palms, villages, tents,
+  fires, ruins, acacias, rocks; dry grass lazily), `DuneDecor`, `Caravans` (camels placed per
+  frame), `land`, `materials` (the camels' walk), `shapes`, `DuneWisps`, `finds`,
+  `destinations`, `DuneWorld`.
+- Cost at the review's viewpoints (whole frame): 60-170k triangles, 120-165 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -1547,7 +1637,7 @@ already does) or a bird's own version of an **existing trick** (same gesture, di
 | --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Tern      | All-rounder      | The dive-bomb stoop (already in)                                                                                                          | Everywhere                 |
 | Swallow   | Quick, darting   | **Flick**: its roll is a sharp sideways dart with a little speed (the roll gesture); **skim**: flying low over water speeds it up (built) | Neon Bay, Jade River       |
-| Crane     | Slow, stately    | **Thermal rider**: updrafts launch it 1.8×; dive speed carries further (built)                                                              | Highlands, City of Gold    |
+| Crane     | Slow, stately    | **Thermal rider**: updrafts launch it 1.8×; dive speed carries further (built)                                                            | Highlands, City of Gold    |
 | Falcon    | Fast, heavy      | **Stoop master**: its dive-bomb (the dive gesture) builds speed faster and deeper; weaker climbs                                          | Red Canyons, Aurora Fjords |
 | Albatross | Long, lazy wings | **Updraft rider**: lift along cliff faces and over waves, rarely needs to flap; turns poorly                                              | Aurora Fjords, coasts      |
 | Phoenix   | Blazing fast     | **Speed**: cruises at 1.6× everyone's speed; glows and sheds embers (built; the final bird)                                               | Open country, night        |
@@ -2384,3 +2474,12 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   gentle land rather than solids, so the calmest level has no glances at all.
 - The night find sits under the ribbons rather than off them: the bird skims at 1.6 m over
   water, the ribbons keep 6 m and more, and the find wants under 2.5 m held for 3 s.
+- A dune sea was picked (over a golden savanna, a cloud forest of tepuis and spring tulip
+  polders) for its motion: the only level whose ground is a swell to ride. It opens late in
+  the golden hour with the sun on the right, so the ridges are lit from the side; with the sun
+  ahead they read as soft orange hills. Its night is the payoff (the Milky Way, a new backdrop
+  feature), and its oases, caravans and buried cities give the empty sand places to go.
+- The Dune Sea's wisps drape over the sand rather than ride at a fixed clearance: a ribbon
+  planned front to back met each dune too late to climb. Heights are set back to front against
+  a wisp's rise, and where even that cannot climb from a low cursor a steeper pull-up is laid
+  rather than none (see the level's section).

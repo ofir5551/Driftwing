@@ -169,20 +169,23 @@ export function camelGeometry(rider: boolean): THREE.BufferGeometry {
       ),
     );
   } else {
-    // Bags slung either side and a bundle on top.
+    // Saddlebags slung low either side of the hump (striped wool) and a rolled bundle lying
+    // along its back: they ride on the camel, not over it.
     for (const s of [-1, 1]) {
-      const bag = new THREE.BoxGeometry(0.32, 0.55, 0.7).translate(s * 0.58, 1.75, -0.05);
+      const bag = new THREE.IcosahedronGeometry(1, 0)
+        .scale(0.2, 0.32, 0.4)
+        .translate(s * 0.5, 1.5, -0.1);
       parts.push(
-        still(painted(bag, (_x, y, _z, o) => o.set(Math.round(y * 8) % 2 ? '#a8432f' : '#d9b77a'))),
+        still(painted(bag, (_x, y, _z, o) => o.set(y > 0.05 ? '#9c3c2a' : '#caa56c'))),
       );
     }
     parts.push(
       still(
         colored(
-          new THREE.CylinderGeometry(0.28, 0.28, 1.1, 6)
-            .rotateZ(Math.PI / 2)
-            .translate(0, 2.45, -0.15),
-          '#e2d6bc',
+          new THREE.CylinderGeometry(0.2, 0.2, 0.8, 6)
+            .rotateX(Math.PI / 2)
+            .translate(0, 2.3, -0.55),
+          '#ddd0b4',
         ),
       ),
     );

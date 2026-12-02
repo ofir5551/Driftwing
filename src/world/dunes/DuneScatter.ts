@@ -202,19 +202,20 @@ export class DuneScatter {
     // The gate at the front of the site, facing out along its axis.
     const [gx, gz] = at(R.hl - 2, 0);
     if (this.inChunk(c, size, gx, gz))
-      this.prop(c.props, P.Gate, gx, L.height(gx, gz) - 1.6, gz, R.yaw, 1, 1, 0.5);
-    // Two rows of columns running back from the gate.
+      this.prop(c.props, P.Gate, gx, L.height(gx, gz) - 2, gz, R.yaw, 1.35, 1, 0.5);
+    // Four rows of columns running back from the gate: a hall's colonnade.
     let k = 0;
-    for (let a = R.hl - 12; a > -R.hl + 2; a -= 6.5)
-      for (const side of [-1, 1]) {
+    for (let a = R.hl - 13; a > -R.hl + 2; a -= 7)
+      for (const side of [-1.1, -0.45, 0.45, 1.1]) {
         k++;
         const h = hash2(seed, k, 251);
-        if (h < 0.15) continue;
-        const [x, z] = at(a, side * R.hd * 0.5);
+        if (h < 0.12) continue;
+        const [x, z] = at(a, side * R.hd * 0.62);
         if (!this.inChunk(c, size, x, z)) continue;
         // Half drowned: each sunk to its own depth.
-        const y = L.height(x, z) - hash2(seed, k, 252) * 2.2;
-        if (h < 0.5) this.prop(c.props, P.Column, x, y, z, hash2(seed, k, 253) * 6.28, 1, 1, h);
+        const y = L.height(x, z) - hash2(seed, k, 252) * 2.6;
+        if (h < 0.55)
+          this.prop(c.props, P.Column, x, y, z, hash2(seed, k, 253) * 6.28, 1.35, 1, h);
         else
           this.prop(
             c.props,
@@ -223,7 +224,7 @@ export class DuneScatter {
             y,
             z,
             hash2(seed, k, 253) * 6.28,
-            1,
+            1.35,
             1 + hash2(seed, k, 254) * 5,
             h,
           );

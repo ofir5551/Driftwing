@@ -624,25 +624,29 @@ void main() {
     col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
   }
 
-  // The Milky Way after dark: a soft band up from the horizon ahead, brightest toward its core,
+  // The Milky Way after dark: a soft band up from the horizon ahead and to the left (clear of
+  // the moon, which rides ahead), arching overhead, brightest toward its core near the horizon,
   // clotted into clouds and split by dark lanes of dust, thick with faint stars.
   if (uMilky > 0.0 && h > 0.0 && peak < 0.99) {
-    vec3 pole = normalize(vec3(0.97, 0.2, 0.12));
+    vec3 pole = normalize(vec3(-0.8, 0.25, 0.55));
     float lat = dot(d, pole);
     float n1 = vnoise3(d * 5.0);
     float n2 = vnoise3(d * 13.0 + 3.7);
     float n3 = vnoise3(d * 31.0 - 1.3);
-    float band = exp(-lat * lat / (0.014 + 0.016 * n1));
+    // A narrow clotted band inside a wide faint halo.
+    float band = exp(-lat * lat / (0.008 + 0.012 * n1));
+    float halo = exp(-lat * lat / 0.05);
     vec3 along = normalize(d - pole * lat + 1e-5);
-    float core = pow(max(dot(along, normalize(vec3(-0.1, 0.12, 1.0))), 0.0), 3.0);
+    float core = pow(max(dot(along, normalize(vec3(0.56, 0.1, 0.82))), 0.0), 3.0);
     float lane = exp(-(lat - 0.015) * (lat - 0.015) / 0.0016) * smoothstep(0.3, 0.7, n2);
-    float glow = band * (0.45 + 0.75 * core) * (0.55 + 0.6 * n2 + 0.25 * n3) * (1.0 - 0.75 * lane);
-    vec3 mw = mix(vec3(0.62, 0.68, 0.95), vec3(1.0, 0.88, 0.72), core * 0.7);
+    float clots = smoothstep(0.25, 0.85, n2 * 0.7 + n3 * 0.5);
+    float glow = (band * (0.35 + 0.9 * clots) + halo * 0.18) * (0.45 + 0.75 * core) * (1.0 - 0.8 * lane);
+    vec3 mw = mix(vec3(0.6, 0.7, 1.0), vec3(1.0, 0.86, 0.68), core * 0.75);
     float lift = smoothstep(0.0, 0.2, h) * (1.0 - peak);
     col += mw * glow * 0.28 * uMilky * lift;
     vec3 sc = floor(d * 520.0);
     float sr = hash(sc + 17.0);
-    float ss = step(1.0 - 0.02 * band - 0.0015, sr) * smoothstep(0.4, 0.0, length(fract(d * 520.0) - 0.5));
+    float ss = step(1.0 - 0.05 * band - 0.006 * halo - 0.0015, sr) * smoothstep(0.4, 0.0, length(fract(d * 520.0) - 0.5));
     col += vec3(1.0, 0.97, 0.92) * ss * uMilky * lift * 0.7;
   }
 

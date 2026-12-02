@@ -212,6 +212,27 @@ you back to choose again).
 | **Stars above and below**                         |                                           |
 | ![Night](docs/screenshots/salt-night.jpg)         |                                           |
 
+- **Dune Sea**: an endless sand sea in the last of the golden hour (after the Sahara's great
+  ergs). The unhurried one: a slow swell of sand to surf. Great dune ridges run to the horizon
+  over gravel corridors, small dunes ripple across their flanks and star dunes tower over them;
+  oases wait in the corridors with palms round a pool, villages of mud brick, tents and
+  campfires; caravans of camels walk between them, a lantern at the head of each line; the
+  columns of buried cities stand half drowned in the sand. After dark the moon silvers the sand
+  and the Milky Way rises over the dunes. The music is a bowed one-string fiddle over a drone,
+  with the tende drum's swaying 3+3+2. Wisps are draped over the dunes, rising over each crest
+  and pouring down each slip face, now and then running along a ridge's knife edge or swinging
+  round a star dune.
+
+![Dune Sea title screen](docs/screenshots/dunes-title.jpg)
+
+| The swell at golden hour                          | The home oasis                             |
+| ------------------------------------------------- | ------------------------------------------ |
+| ![Swell](docs/screenshots/dunes-swell.jpg)        | ![Oasis](docs/screenshots/dunes-oasis.jpg) |
+| **A caravan walking the corridor**                | **A buried city**                          |
+| ![Caravan](docs/screenshots/dunes-caravan.jpg)    | ![Ruins](docs/screenshots/dunes-ruins.jpg) |
+| **The Mother Dune over the palms**                | **The Milky Way over the sand**            |
+| ![Mother Dune](docs/screenshots/dunes-mother.jpg) | ![Night](docs/screenshots/dunes-night.jpg) |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -265,7 +286,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -336,6 +357,10 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   the eye reflected in the water, at a fraction of the resolution, and the water samples it
   (`src/fx/Mirror.ts`). The crust's hexagons are painted per pixel; the volcanoes are the
   `volcanoes` backdrop.
+- **Dune Sea**: dune ridges, transverse dunes, star dunes, oases, buried cities and caravan
+  routes, all pure functions of position (`src/world/dunes/`). The wind's ripples are painted
+  per pixel; camels are placed each frame and walk in the vertex shader; the far ridges and the
+  Milky Way are the `dunes` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

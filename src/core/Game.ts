@@ -128,6 +128,7 @@ export class Game {
       groundAt: (x, z) => this.world.flightGround(x, z),
       thermalAt: () => 0,
       softAt: (x, z) => (this.world.softGround ? this.world.softGround(x, z) : 0),
+      surfAt: (x, z) => (this.world.surfAt ? this.world.surfAt(x, z) : 0),
     };
 
     this.scene.fog = new THREE.Fog('#fff', 200, 1000);
@@ -448,6 +449,7 @@ export class Game {
     this.chase.soft = this.world.softGround ? this.world.softGround(o.x, o.z) : 0;
     this.chase.update(o, Math.max(dt, 1e-4), this.camGround, this.camPush);
     this.world.update(o.x, o.z);
+    this.world.bird?.(o.x, o.y, o.z, o.yaw, o.speed);
     this.world.frame(dt, this.time, this.day);
     this.updateVeil(o);
     const cam = this.chase.camera;

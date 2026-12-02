@@ -3,6 +3,7 @@ import { angleDelta, clamp, lerp } from '../../core/math';
 import type { WispCursor, WispPlanner } from '../Wisps';
 import { GoalLean } from '../goal';
 import { ROOF_TOP, type DuneLayout, type Oasis, type StarDune } from './DuneLayout';
+import { ENVELOPE, type Balloon, type DuneLife } from './life';
 
 type Spawn = (x: number, y: number, z: number) => void;
 
@@ -10,8 +11,16 @@ type Spawn = (x: number, y: number, z: number) => void;
 const MARGIN = 9;
 /** How high (m) a path keeps over the soft ground under it (sand, palms, roofs). */
 const LIFT = 4.5;
-/** Most metres a path drops per wisp (down a slip face it falls fast, but followably). */
+/**
+ * Most metres a path drops per wisp: the steepest descent the bird can follow (~19 degrees,
+ * `flight.maxDive`), so down a slip face the ribbon carves across it low, where the bird surfs.
+ */
 const DROP = 5;
+/**
+ * Metres a path keeps from a balloon's envelope middle: its radius, the bird's clearance, and
+ * room for the half minute it drifts (~0.35 m/s) before the bird gets there.
+ */
+const BALLOON_CLEAR = ENVELOPE + 16;
 /** Headings to try, relative to the trend (radians). */
 const TURNS = [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.15, -1.15];
 
@@ -35,9 +44,17 @@ export class DunePlanner implements WispPlanner {
   private readonly expect = { x: NaN, z: NaN };
   private readonly stars: StarDune[] = [];
   private readonly oases: Oasis[] = [];
+  private readonly balloons: Balloon[] = [];
+  private lastBalloon: Balloon | null = null;
+  private readonly at = { x: 0, y: 0, z: 0 };
+  /** The level's clock (s), set each frame: where the balloons are now. */
+  time = 0;
   private lean = new GoalLean();
 
-  constructor(private readonly L: DuneLayout) {}
+  constructor(
+    private readonly L: DuneLayout,
+    private readonly life: DuneLife,
+  ) {}
 
   setGoal(lean: GoalLean): void {
     this.lean = lean;
@@ -86,6 +103,15 @@ export class DunePlanner implements WispPlanner {
     const onWay = goal !== null;
     if (this.oasisAhead(c, base) && this.commit(c, spawn)) return true;
     if (!onWay && this.starAhead(c, base) && this.commit(c, spawn)) return true;
+    if (!onWay && rand() < 0.7 && this.balloonAhead(c, base) && this.commit(c, spawn)) return true;
+    // Off a crest (just run, or now and then from anywhere high on the sand), carve down across
+    // the slip face low, where the bird surfs.
+    if (
+      (this.sinceCrest === 1 || rand() < 0.15) &&
+      this.carve(c, base, onWay) &&
+      this.commit(c, spawn)
+    )
+      return true;
     if (this.sinceCrest > 2 && rand() < 0.45) {
       this.pts.length = 0;
       if (this.crest(c, base, onWay) && this.commit(c, spawn)) {
@@ -97,7 +123,7 @@ export class DunePlanner implements WispPlanner {
     // way is too steep to climb at a wisp's rise (low in a corridor, a ridge ahead), a steeper
     // pull-up over it: giving up there handed the ribbon to the generic patterns, which climbed
     // off and left it behind the bird, and it started over again and again.
-    const alt = 7 + rand() * 4;
+    const alt = 6 + rand() * 4;
     const bend = (rand() - 0.5) * (onWay ? 0.03 : 0.08);
     for (const steep of [1, 2])
       for (const turn of TURNS) {
@@ -189,6 +215,31 @@ export class DunePlanner implements WispPlanner {
     return this.drape(c);
   }
 
+  /**
+   * Down across the steepest sand face ahead, angled as a surfer carves a wave, a few metres
+   * over it (the bird rides it and gathers speed). Only where there is a face to ride: the
+   * cursor high on the sand and the ground falling away steeply to one side of the trend.
+   */
+  private carve(c: WispCursor, base: number, onWay: boolean): boolean {
+    const L = this.L;
+    const g0 = L.height(c.x, c.z);
+    if (c.y - g0 > 30 || L.hDune < 12) return false;
+    let best = 0;
+    let bestTurn = 0;
+    for (const turn of onWay ? [0.35, -0.35] : [0.5, -0.5, 0.8, -0.8]) {
+      const h = base + turn;
+      const drop = g0 - L.height(c.x + Math.sin(h) * 60, c.z + Math.cos(h) * 60);
+      if (drop > best) {
+        best = drop;
+        bestTurn = turn;
+      }
+    }
+    // A face worth riding falls at least ~15 degrees over those 60 m.
+    if (best < 16) return false;
+    this.pts.length = 0;
+    return this.surf(c, base + bestTurn, 12, 4.5);
+  }
+
   /** A star dune ahead (and not the last one): swing round it among its arms. */
   private starAhead(c: WispCursor, base: number): boolean {
     const st = this.stars;
@@ -272,9 +323,80 @@ export class DunePlanner implements WispPlanner {
     return false;
   }
 
-  /** Whether the whole planned polyline keeps clear of the sand. */
+  /**
+   * A balloon ahead (and not the last one), at a height the ribbon can reach: round it, about
+   * half a turn level with its basket, close enough to see the burner's flame.
+   */
+  private balloonAhead(c: WispCursor, base: number): boolean {
+    const bs = this.balloons;
+    bs.length = 0;
+    this.life.balloonsNear(c.x + Math.sin(base) * 250, c.z + Math.cos(base) * 250, 230, bs);
+    for (const b of bs) {
+      if (b === this.lastBalloon) continue;
+      this.life.balloonAt(b, this.time, this.at);
+      const d = Math.hypot(this.at.x - c.x, this.at.z - c.z);
+      const h = Math.atan2(this.at.x - c.x, this.at.z - c.z);
+      if (d < 90 || d > 480 || Math.abs(angleDelta(base, h)) > 0.6) continue;
+      // Level with the basket's rim, a little under the envelope: reachable from the cursor?
+      const Y = this.at.y - ENVELOPE - 2;
+      if (Y - c.y > (d / Config.wisps.spacing) * Config.wisps.maxRise * 0.8) continue;
+      this.pts.length = 0;
+      const side = angleDelta(base, h) > 0 ? -1 : 1;
+      if (!this.round(c, this.at.x, this.at.z, Y, BALLOON_CLEAR + 8, side)) continue;
+      this.lastBalloon = b;
+      return true;
+    }
+    return false;
+  }
+
+  /** Half a turn round (cx, cz) at radius R0 and height Y (or over the sand), on the tangent. */
+  private round(c: WispCursor, cx: number, cz: number, Y: number, R0: number, side: number) {
+    const sp = Config.wisps.spacing;
+    let x = c.x;
+    let z = c.z;
+    let h = c.heading;
+    let turned = 0;
+    for (let i = 0; i < 30 && turned < Math.PI * 0.95; i++) {
+      const dx = x - cx;
+      const dz = z - cz;
+      const d = Math.hypot(dx, dz);
+      const tang = Math.atan2(dx, dz) + (side * Math.PI) / 2;
+      const aim = tang + clamp((d - R0) / 60, -0.9, 0.9) * side;
+      const turn = clamp(angleDelta(h, aim), -0.24, 0.24);
+      h += turn;
+      if (d < R0 * 1.6) turned += Math.abs(turn);
+      x += Math.sin(h) * sp;
+      z += Math.cos(h) * sp;
+      this.pts.push(x, Math.max(Y, this.want(x, z, 8)), z);
+    }
+    return turned >= 1.2 && this.drape(c);
+  }
+
+  /** Whether the whole planned polyline keeps clear of the sand and the balloons. */
   private pathClear(c: WispCursor): boolean {
     const P = this.pts;
+    const bs = this.balloons;
+    bs.length = 0;
+    if (P.length >= 3) {
+      const mx = (c.x + P[P.length - 3]) / 2;
+      const mz = (c.z + P[P.length - 1]) / 2;
+      this.life.balloonsNear(
+        mx,
+        mz,
+        Math.hypot(P[P.length - 3] - c.x, P[P.length - 1] - c.z) / 2 + 60,
+        bs,
+      );
+    }
+    for (const b of bs) {
+      this.life.balloonAt(b, this.time, this.at);
+      for (let k = 0; k < P.length; k += 3) {
+        const dx = P[k] - this.at.x;
+        const dz = P[k + 2] - this.at.z;
+        // The envelope and the basket under it: a column from basket to crown.
+        const dy = Math.max(0, Math.abs(P[k + 1] - (this.at.y - 3)) - 12);
+        if (Math.hypot(dx, dy, dz) < BALLOON_CLEAR) return false;
+      }
+    }
     let px = c.x;
     let py = c.y;
     let pz = c.z;

@@ -76,6 +76,9 @@ export class Gameplay {
   private readonly lanternTarget = new THREE.Vector3();
   private readonly tmp = new THREE.Color();
   private contactFx = 0;
+  /** Sand sprays owed (fractions carry over steps) and seconds surfed this flight. */
+  private surfOwed = 0;
+  private surfed = 0;
   /** Seconds until the next puff of the wake churned up over a bird under the cloud. */
   private wakeTimer = 0;
   /** Puffs in the cloud's shade (lilac), mixed in so the churned cloud reads as heaped. */
@@ -186,6 +189,7 @@ export class Gameplay {
 
   /** A new flight: the old journey ends; the first beacon of this one rises shortly. */
   newFlight(): void {
+    this.surfed = 0;
     this.destinations.restart();
     this.wisps.planner?.newFlight?.();
     this.endFlight();
@@ -251,6 +255,7 @@ export class Gameplay {
       if (lantern) this.lightLantern();
     });
     if (scoring) this.progress.update(dt);
+    if (s.surf > 0.05) this.surf(dt, scoring);
     const tr = s.trick;
     if (tr.started) g.events.emit('trickStart', { kind: tr.started, x: s.x, y: s.y, z: s.z });
     // Live multiplier through the stoop and the pull-out (stoop freezes once pulling).
@@ -273,6 +278,44 @@ export class Gameplay {
     } else {
       g.autopilotTarget = this.wisps.nextTarget(s.x, s.z, s.yaw);
     }
+  }
+
+  /**
+   * Surfing a dune: sand sprays up off the face behind the bird (more the harder it rides),
+   * flow builds as it would from a run of wisps, and the first long ride of a flight is named.
+   */
+  private surf(dt: number, scoring: boolean): void {
+    const g = this.game;
+    const s = g.flight;
+    const k = s.surf;
+    const col = g.world.skimColor ?? DUST;
+    this.surfOwed += k * Config.flight.surfSpray * this.soft.density * dt;
+    const fx = Math.sin(s.yaw);
+    const fz = Math.cos(s.yaw);
+    for (; this.surfOwed >= 1; this.surfOwed--) {
+      // A plume off each side of the bird's wake, thrown out and up, falling back.
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = s.x - fx * 2 + fz * side * (0.5 + Math.random());
+      const z = s.z - fz * 2 - fx * side * (0.5 + Math.random());
+      const y = g.field.height(x, z) + 0.3;
+      this.soft.emit(
+        x,
+        y,
+        z,
+        fz * side * (2 + Math.random() * 4) - fx * 3,
+        3 + Math.random() * 5 * k,
+        -fx * side * (2 + Math.random() * 4) - fz * 3,
+        1.1,
+        1.1 + Math.random() * 0.8,
+        col,
+        5,
+        1.4,
+      );
+    }
+    if (!scoring) return;
+    this.progress.ride(dt, k);
+    this.surfed += dt * k;
+    if (this.surfed > 0.9 && this.surfed - dt * k <= 0.9) this.hud.toast('The dune sings', 2.5);
   }
 
   /** A thermal caught the bird: motes sweep up round it as it is launched. */

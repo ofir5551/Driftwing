@@ -221,17 +221,23 @@ you back to choose again).
   and the Milky Way rises over the dunes. The music is a bowed one-string fiddle over a drone,
   with the tende drum's swaying 3+3+2. Wisps are draped over the dunes, rising over each crest
   and pouring down each slip face, now and then running along a ridge's knife edge or swinging
-  round a star dune.
+  round a star dune or a balloon. The dunes run from low fields to mountains of sand, and you
+  can surf them: skim low across a steep face, angled down, and you pick up speed, sand sprays
+  off behind you and the dune sings. Hot-air balloons hang over the sand (glowing like lanterns
+  after dark), gazelles bound across the corridors, fennec foxes sit by the tents, and now and
+  then a falcon comes to fly alongside you for a while.
 
 ![Dune Sea title screen](docs/screenshots/dunes-title.jpg)
 
-| The swell at golden hour                          | The home oasis                             |
-| ------------------------------------------------- | ------------------------------------------ |
-| ![Swell](docs/screenshots/dunes-swell.jpg)        | ![Oasis](docs/screenshots/dunes-oasis.jpg) |
-| **A caravan walking the corridor**                | **A buried city**                          |
-| ![Caravan](docs/screenshots/dunes-caravan.jpg)    | ![Ruins](docs/screenshots/dunes-ruins.jpg) |
-| **The Mother Dune over the palms**                | **The Milky Way over the sand**            |
-| ![Mother Dune](docs/screenshots/dunes-mother.jpg) | ![Night](docs/screenshots/dunes-night.jpg) |
+| The swell at golden hour                          | The home oasis                                 |
+| ------------------------------------------------- | ---------------------------------------------- |
+| ![Swell](docs/screenshots/dunes-swell.jpg)        | ![Oasis](docs/screenshots/dunes-oasis.jpg)     |
+| **A caravan walking the corridor**                | **A buried city**                              |
+| ![Caravan](docs/screenshots/dunes-caravan.jpg)    | ![Ruins](docs/screenshots/dunes-ruins.jpg)     |
+| **The Mother Dune over the palms**                | **The Milky Way over the sand**                |
+| ![Mother Dune](docs/screenshots/dunes-mother.jpg) | ![Night](docs/screenshots/dunes-night.jpg)     |
+| **A balloon over the swell**                      | **And after dark, a lantern**                  |
+| ![Balloon](docs/screenshots/dunes-balloon.jpg)    | ![Lantern](docs/screenshots/dunes-lantern.jpg) |
 
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
@@ -358,7 +364,8 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   (`src/fx/Mirror.ts`). The crust's hexagons are painted per pixel; the volcanoes are the
   `volcanoes` backdrop.
 - **Dune Sea**: dune ridges, transverse dunes, star dunes, oases, buried cities and caravan
-  routes, all pure functions of position (`src/world/dunes/`). The wind's ripples are painted
+  routes, and the balloons and gazelle herds as functions of position and time, all pure
+  (`src/world/dunes/`). Surfing is a term in the flight model behind an optional `surfAt`. The wind's ripples are painted
   per pixel; camels are placed each frame and walk in the vertex shader; the far ridges and the
   Milky Way are the `dunes` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.

@@ -19,6 +19,7 @@ import {
   fenceGeometry,
   flameGeometry,
   gateGeometry,
+  foxGeometry,
   hearthGeometry,
   houseGeometry,
   paneGeometry,
@@ -34,13 +35,13 @@ import {
  * How far each prop kind is drawn: 0 always (the tower, the gates), 1 within propDistance,
  * 2 within smallPropDistance.
  */
-const RANGE = [2, 1, 1, 0, 1, 2, 2, 1, 1, 0, 1, 2, 2];
+const RANGE = [2, 1, 1, 0, 1, 2, 2, 1, 1, 0, 1, 2, 2, 2];
 /** Per kind: instance capacity. */
-const CAP = [6000, 1500, 1200, 2, 120, 40, 300, 600, 600, 12, 400, 600, 60];
+const CAP = [6000, 1500, 1200, 2, 120, 40, 300, 600, 600, 12, 400, 600, 60, 120];
 /** Per kind: casts a sun shadow (high) through near-only proxies. */
-const CASTS = [0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0];
+const CASTS = [0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0];
 /** Per kind: contact-shadow radius at scale 1 (0 = none). */
-const BLOB = [0, 1.3, 0, 0, 0, 0, 0, 0.9, 0.9, 0, 0, 0, 0];
+const BLOB = [0, 1.3, 0, 0, 0, 0, 0, 0.9, 0.9, 0, 0, 0, 0, 0.35];
 
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -108,6 +109,7 @@ export class DuneDecor implements ChunkDecor<DuneChunk> {
       wallGeometry(),
       drumGeometry(),
       hearthGeometry(),
+      foxGeometry(),
     ];
     const names = [
       'tussock',
@@ -123,6 +125,7 @@ export class DuneDecor implements ChunkDecor<DuneChunk> {
       'wall',
       'drum',
       'hearth',
+      'fennec',
     ];
     for (let k = 0; k < KINDS; k++) {
       this.meshes.push(this.make(geos[k], CAP[k], names[k], this.material));

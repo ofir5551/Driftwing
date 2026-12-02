@@ -309,7 +309,8 @@ const shots = [
     place: { x: 0, y: 5, z: 60, yaw: 0, pitch: 0.05, phase: 0.88 },
   },
   // Dune Sea (default seed): the swell at golden hour, the home oasis and its village, the
-  // caravan, the buried city, the Mother Dune, the Milky Way by night.
+  // caravan, the buried city, the Mother Dune, the Milky Way by night, a balloon by day and
+  // glowing after dark.
   { name: 'dunes-title', query: '?level=dunes', wait: 4500 },
   {
     name: 'dunes-swell',
@@ -345,7 +346,19 @@ const shots = [
     name: 'dunes-night',
     query: '?level=dunes&autopilot',
     wait: 3000,
-    place: { x: -31, y: 20, z: 0, yaw: 0.3, pitch: 0.35, phase: 0.88 },
+    place: { x: -75, y: 20, z: 0, yaw: 0.3, pitch: 0.35, phase: 0.88 },
+  },
+  {
+    name: 'dunes-balloon',
+    query: '?level=dunes&autopilot',
+    wait: 3000,
+    place: { x: 115, y: 90, z: 322, yaw: 0.33, pitch: 0.06, phase: 0.52 },
+  },
+  {
+    name: 'dunes-lantern',
+    query: '?level=dunes&autopilot',
+    wait: 3000,
+    place: { x: 115, y: 90, z: 322, yaw: 0.33, pitch: 0.06, phase: 0.9 },
   },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },

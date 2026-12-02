@@ -7,9 +7,11 @@ import type { DuneLayout } from './DuneLayout';
  * The Dune Sea's ground: the vertex colour (orange sand, paler and pinker up toward the crests,
  * deeper in the troughs and on the slip faces; the corridors' grey-brown gravel; the oases'
  * mud, wet banks and green gardens; a buried city's pale swept floor) and, in the terrain
- * shader, the wind's ripples: fine asymmetric stripes across the wind (bright on their backs,
- * shaded in their lee) on the windward sand and the floors, none on the slip faces, where the
- * sand pours down in faint streaks instead; gravel speckles; the gardens' rows. Read from a
+ * shader, the sand itself: a fine grain and a coarser soft one (each fading once a pixel is
+ * wider than its grains), a glint here and there, broad drifts of paler and redder sand, and
+ * the wind's ripples only in patches, broken into short wavy runs on the windward sand (long
+ * parallel ripples read as stripes, not sand); soft tongues poured down the slip faces; gravel
+ * pebbles; the gardens' rows. Read from a
  * per-vertex `aDune` (ripple share, gravel share, oasis share) and `aSlip` (slip-face share).
  */
 
@@ -156,22 +158,33 @@ const FRAG = /* glsl */ `
   float dGrav = clamp(vDune.y, 0.0, 1.0);
   float dOasis = clamp(vDune.z, 0.0, 1.0);
   float dSlip = clamp(vDune.w, 0.0, 1.0);
-  // The wind's ripples: across the wind (it blows along +z), wandering, a gentle back and a
-  // short shaded lee. Two scales: fine ones near the bird, broader ones that hold from altitude.
   vec2 dp = vGPos.xz;
-  float dWarp = gNoise(dp * 0.045) * 3.0 + gNoise(dp * 0.17 + 4.0) * 0.6;
-  float dS1 = fract((dp.y + dp.x * 0.18 + dWarp) / 1.3);
-  float dS2 = fract((dp.y - dp.x * 0.12 + dWarp * 2.2) / 4.2);
-  float dR1 = smoothstep(0.0, 0.78, dS1) - smoothstep(0.78, 1.0, dS1) * 1.4;
-  float dR2 = smoothstep(0.0, 0.78, dS2) - smoothstep(0.78, 1.0, dS2) * 1.4;
-  float dNear1 = 1.0 - smoothstep(25.0, 120.0, dDist);
-  float dNear2 = 1.0 - smoothstep(90.0, 420.0, dDist);
-  float dRipple = (dR1 * 0.09 * dNear1 + dR2 * 0.07 * dNear2) * dRip;
-  diffuseColor.rgb *= 1.0 + dRipple;
-  // Slip faces: sand poured down in faint streaks straight down the slope.
+  // How much ground one pixel covers: detail finer than that would shimmer, so it fades.
+  float dFoot = max(length(dFdx(vGPos)), length(dFdy(vGPos)));
+  // Grain: sand is a speckle of a thousand tones, not a flat fill. Fine grains near the bird,
+  // a coarser soft grain a little further, each fading once a pixel is wider than it.
+  float dG1 = gHash(floor(dp * 14.0)) - 0.5;
+  float dG2 = gNoise(dp * 2.3) + gNoise(dp * 5.1 + 7.7) * 0.5 - 0.75;
+  float dGrain = dG1 * 0.07 * (1.0 - smoothstep(0.03, 0.12, dFoot))
+    + dG2 * 0.06 * (1.0 - smoothstep(0.25, 0.9, dFoot));
+  // Now and then a grain catches the light.
+  float dSpark = step(0.993, gHash(floor(dp * 9.0) + 11.3)) * (1.0 - smoothstep(0.04, 0.14, dFoot));
+  // Ripples, but only in patches and broken into short wavy runs (never long stripes): across
+  // the wind, wandering strongly, faint, near the bird, and only on the windward sand.
+  float dWarp = gNoise(dp * 0.11) * 2.6 + gNoise(dp * 0.37 + 4.0) * 0.9;
+  float dPh = fract((dp.y + dp.x * 0.25 + dWarp) / 0.95);
+  float dRip1 = smoothstep(0.0, 0.7, dPh) - smoothstep(0.7, 1.0, dPh) * 1.3;
+  float dPatch = smoothstep(0.42, 0.72, gNoise(dp * 0.035 + 2.0));
+  float dRun = smoothstep(0.3, 0.65, gNoise(vec2(dp.x * 0.45, dp.y * 0.12) + 5.0));
+  float dRipple = dRip1 * 0.045 * dPatch * dRun * dRip * (1.0 - smoothstep(0.08, 0.3, dFoot));
+  diffuseColor.rgb *= 1.0 + dGrain + dRipple + dSpark * 0.3;
+  // Broad drifts of tone: paler, finer sand blown into lighter washes, redder sand in the lee.
+  float dTone = gNoise(dp * 0.012 + 3.3) - 0.5;
+  diffuseColor.rgb *= 1.0 + vec3(0.05, 0.02, -0.03) * dTone * 2.0;
+  // Slip faces: sand poured down in soft, broad tongues straight down the slope.
   if (dSlip > 0.01) {
-    float dSt = gNoise(vec2(dp.y * 0.9, dp.x * 0.05)) + gNoise(vec2(dp.x * 0.9, dp.y * 0.05));
-    diffuseColor.rgb *= 1.0 + (dSt - 1.0) * 0.08 * dSlip * (1.0 - smoothstep(60.0, 260.0, dDist));
+    float dSt = gNoise(vec2(dp.y * 0.35, dp.x * 0.04)) + gNoise(vec2(dp.x * 0.35, dp.y * 0.04));
+    diffuseColor.rgb *= 1.0 + (dSt - 1.0) * 0.05 * dSlip * (1.0 - smoothstep(60.0, 260.0, dDist));
   }
   // Gravel: dark pebbles and paler grit.
   if (dGrav > 0.01) {

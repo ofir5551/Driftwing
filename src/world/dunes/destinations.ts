@@ -20,6 +20,8 @@ const RUIN_FIRST = ['Sunken', 'Sand', 'Old', 'Silent', 'Lost', 'Winged', 'Amber'
 const RUIN_KIND = ['Gate', 'Columns', 'City', 'Temple'];
 const STAR_FIRST = ['Great', 'Singing', 'Red', 'Whirling', 'Lone', 'Wind', 'Copper', 'Star'];
 const STAR_KIND = ['Dune', 'Erg', 'Peak'];
+/** Most metres a journey's straight way may climb over its ends' ground (see `flyable`). */
+const MAX_CLIMB = 75;
 
 /**
  * The Dune Sea's journeys lead down the corridors to the next oasis (the beacon over its pool,
@@ -35,8 +37,23 @@ export function dunesDestinations(L: DuneLayout): DestinationSource {
     `dunes-${kind}:${Math.round(x)},${Math.round(z)}`;
   const name = (x: number, z: number, salt: number, first: string[], kind: string[]) =>
     landmarkName(hash2(Math.round(x), Math.round(z), salt), first, kind);
+  /**
+   * Whether the straight way from (x, z) to (tx, tz) stays under a mountain of sand: a route
+   * over the tallest ridges climbs further than a gliding bird can follow the ribbon up, so the
+   * journeys keep to landmarks the bird can reach down the corridors and over the lesser dunes.
+   */
+  const flyable = (x: number, z: number, tx: number, tz: number): boolean => {
+    const d = Math.hypot(tx - x, tz - z);
+    const top = Math.max(L.height(x, z), L.height(tx, tz)) + MAX_CLIMB;
+    for (let s = 40; s < d - 40; s += 40) {
+      const f = s / d;
+      if (L.height(x + (tx - x) * f, z + (tz - z) * f) > top) return false;
+    }
+    return true;
+  };
   return landmarkDestinations(
     (x: number, z: number, R: number, out: Landmark[]) => {
+      const n0 = out.length;
       oases.length = 0;
       L.oasesNear(x, z, R, oases);
       for (const o of oases) {
@@ -82,6 +99,15 @@ export function dunesDestinations(L: DuneLayout): DestinationSource {
           roost: { x: rx, y: L.height(rx, rz), z: rz, yaw: a },
         });
       }
+      // Only those the bird can reach (the query is asked from where the journey starts).
+      let w = n0;
+      for (let k = n0; k < out.length; k++) {
+        const m = out[k];
+        const ex = m.end?.x ?? m.x;
+        const ez = m.end?.z ?? m.z;
+        if (flyable(x, z, ex, ez)) out[w++] = m;
+      }
+      out.length = w;
     },
     (x, z) => L.height(x, z),
   );

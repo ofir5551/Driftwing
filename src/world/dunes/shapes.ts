@@ -175,9 +175,7 @@ export function camelGeometry(rider: boolean): THREE.BufferGeometry {
       const bag = new THREE.IcosahedronGeometry(1, 0)
         .scale(0.2, 0.32, 0.4)
         .translate(s * 0.5, 1.5, -0.1);
-      parts.push(
-        still(painted(bag, (_x, y, _z, o) => o.set(y > 0.05 ? '#9c3c2a' : '#caa56c'))),
-      );
+      parts.push(still(painted(bag, (_x, y, _z, o) => o.set(y > 0.05 ? '#9c3c2a' : '#caa56c'))));
     }
     parts.push(
       still(
@@ -447,6 +445,39 @@ export function hearthGeometry(): THREE.BufferGeometry {
       .rotateY(a)
       .translate(0, 0.15, 0);
     parts.push(colored(log, '#4a3324'));
+  }
+  return merge(parts);
+}
+
+/**
+ * A fennec fox sitting up (~0.45 m to the ear tips): a cream body on its haunches, a small head
+ * with the great ears that make it, a black-tipped brush of a tail curled round its feet.
+ */
+export function foxGeometry(): THREE.BufferGeometry {
+  const fur = '#e6cfa4';
+  const parts: THREE.BufferGeometry[] = [
+    colored(new THREE.IcosahedronGeometry(1, 0).scale(0.09, 0.13, 0.11).translate(0, 0.13, 0), fur),
+    colored(
+      new THREE.IcosahedronGeometry(1, 0).scale(0.07, 0.065, 0.075).translate(0, 0.28, 0.04),
+      fur,
+    ),
+    colored(
+      new THREE.ConeGeometry(0.025, 0.07, 4).rotateX(Math.PI / 2).translate(0, 0.27, 0.12),
+      '#3a2a20',
+    ),
+    colored(
+      new THREE.CylinderGeometry(0.035, 0.05, 0.22, 5)
+        .rotateZ(Math.PI / 2)
+        .translate(0.05, 0.03, 0.08),
+      '#d9bd8c',
+    ),
+    colored(new THREE.IcosahedronGeometry(0.03, 0).translate(0.17, 0.03, 0.08), '#2a1e16'),
+  ];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.ConeGeometry(0.045, 0.16, 4)
+      .rotateZ(-s * 0.45)
+      .translate(s * 0.07, 0.38, 0.02);
+    parts.push(colored(ear, '#efd9b3'));
   }
   return merge(parts);
 }

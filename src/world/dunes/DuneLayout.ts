@@ -68,6 +68,8 @@ export interface Caravan {
 export const CARAVAN_STEP = 20;
 /** A caravan route's length (m): ~45 minutes of walking, so nobody sees it start over. */
 export const CARAVAN_LEN = 3000;
+/** Most metres a caravan's route turns sideways per point. */
+const STEER = 7;
 /** Metres between camels in a line. */
 export const CAMEL_GAP = 4.4;
 /** A village roof's height over the oasis floor (m), and the home oasis' tower's. */
@@ -85,6 +87,27 @@ function foot(t: number): number {
   return (t < 0.2 ? (t * t) / 0.4 : t - 0.1) / 0.9;
 }
 
+/**
+ * A polyline (x, z pairs) re-laid with its points `step` metres apart along it, so walking it
+ * at a steady pace is steady along the ground, bends included.
+ */
+function resample(P: Float32Array, step: number): Float32Array {
+  const out: number[] = [P[0], P[1]];
+  let carry = 0;
+  for (let k = 2; k < P.length; k += 2) {
+    const x0 = P[k - 2];
+    const z0 = P[k - 1];
+    const d = Math.hypot(P[k] - x0, P[k + 1] - z0);
+    let t = step - carry;
+    while (t <= d) {
+      out.push(x0 + ((P[k] - x0) * t) / d, z0 + ((P[k + 1] - z0) * t) / d);
+      t += step;
+    }
+    carry = d - (t - step);
+  }
+  return new Float32Array(out);
+}
+
 export class DuneLayout {
   readonly seed: number;
   readonly spawn = { x: 0, y: 20, z: 0, yaw: 0 };
@@ -96,6 +119,7 @@ export class DuneLayout {
   private readonly nTrans2: Noise2D;
   private readonly nFloor: Noise2D;
   private readonly nPalm: Noise2D;
+  private readonly nErg: Noise2D;
   private readonly stars = new Map<number, StarDune | null>();
   private readonly oases = new Map<number, Oasis | null>();
   private readonly ruins = new Map<number, Ruin | null>();
@@ -129,6 +153,7 @@ export class DuneLayout {
     this.nTrans2 = createNoise2D(seed + 706);
     this.nFloor = createNoise2D(seed + 707);
     this.nPalm = createNoise2D(seed + 708);
+    this.nErg = createNoise2D(seed + 709);
     const D = Config.dunes;
     // The home oasis: straight down the spawn's corridor.
     const oz = D.homeAhead;
@@ -200,12 +225,34 @@ export class DuneLayout {
     return this.ridgeCentre(i, z) + 24 * this.nCrest(i * 4.9 + 1.7, z * 0.006);
   }
 
-  /** Ridge i's crest height over the floor at z: it swells and sags strongly along its length. */
+  /**
+   * The erg's scale at x,z (0.35..1.7 of the usual): the sand sea runs in regions, fields of
+   * low dunes giving way over a few kilometres to mountains of sand. About 1 at the spawn.
+   */
+  erg(x: number, z: number): number {
+    const D = Config.dunes;
+    const n =
+      this.nErg(x * D.ergScale, z * D.ergScale) +
+      0.35 * this.nErg(x * D.ergScale * 2.7 + 9, z * D.ergScale * 2.7);
+    const e = lerp(D.ergMin, D.ergMax, smoothstep(-0.6, 0.6, n));
+    // Middling round the opening, so the first corridor is open and its ridges in proportion.
+    const home = Math.hypot(x, z - D.homeAhead * 0.6);
+    return lerp(0.9, e, smoothstep(700, 1900, home));
+  }
+
+  /**
+   * Ridge i's crest height over the floor at z: its own size, the erg's around it, a slow swell
+   * and sag along its length, and peaks rising out of its crest every few hundred metres (a
+   * draa's summits), so no two stretches of ridge are alike. Past 100 m it grows half as fast.
+   */
   ridgeHeight(i: number, z: number): number {
     const D = Config.dunes;
     const base = lerp(D.ridgeMin, D.ridgeMax, Math.pow(hash2(i + 211, 17, this.seed), 0.8));
-    const swell = 0.62 + 0.38 * (0.5 + 0.5 * this.nHeight(i * 5.1 + 0.4, z * 0.0009));
-    return base * swell * (0.86 + 0.14 * this.nHeight(i * 2.3 - 4.4, z * 0.004));
+    const swell = 0.55 + 0.45 * (0.5 + 0.5 * this.nHeight(i * 5.1 + 0.4, z * 0.0009));
+    const detail = 0.86 + 0.14 * this.nHeight(i * 2.3 - 4.4, z * 0.004);
+    const peak = 1 + D.peaks * smoothstep(0.2, 0.85, this.nHeight(i * 7.7 + 13, z * 0.0032));
+    const H = base * swell * detail * peak * this.erg((i + 0.5) * D.ridgeSpacing, z);
+    return H > 100 ? 100 + (H - 100) * 0.5 : H;
   }
 
   /** 0 (slip face toward +x) .. 1 (slip face toward -x) for ridge i at z: swaps along it. */
@@ -233,7 +280,7 @@ export class DuneLayout {
     this.rI = i0;
     this.rD = Infinity;
     this.rSlip = 0;
-    const reach = D.ridgeMax * D.windward + D.meander * 1.4 + 30;
+    const reach = 160 * D.windward + D.meander * 1.4 + 30;
     for (let i = i0 - 1; i <= i0 + 2; i++) {
       const c = this.ridgeCentre(i, z);
       if (Math.abs(x - c) > reach) continue;
@@ -311,7 +358,8 @@ export class DuneLayout {
       const C = D.starCell;
       const x = (i + 0.5 + (this.cellHash(i, j, 2) - 0.5) * 0.6) * C;
       const z = (j + 0.5 + (this.cellHash(i, j, 3) - 0.5) * 0.6) * C;
-      const h = lerp(70, 120, this.cellHash(i, j, 4));
+      // Mostly middling, now and then a giant; bigger where the erg is.
+      const h = lerp(55, 165, Math.pow(this.cellHash(i, j, 4), 1.6)) * Math.sqrt(this.erg(x, z));
       const R = h * 3.1;
       // Clear of the opening's corridor, the home dune and the oases.
       const home = this.homeStar;
@@ -576,26 +624,39 @@ export class DuneLayout {
       const corridor = this.corridorOf(x, z);
       const n = Math.floor(CARAVAN_LEN / CARAVAN_STEP) + 1;
       const pts = new Float32Array(n * 2);
+      const sg = side >= 0 ? 1 : -1;
+      // The line: the corridor's middle (plus the caravan's side), turning at most STEER m a
+      // point: where two ridges merge the middle snaps across, and the camels would teleport.
+      let base = this.corridorX(corridor, z) + side;
       for (let p = 0; p < n; p++) {
         const pz = z + dir * p * CARAVAN_STEP;
-        let px = this.corridorX(corridor, pz) + side;
-        // Round an oasis' pool, always on the caravan's own side of the corridor (deciding
-        // by the nearer side flipped it halfway past and walked the line through the water).
-        const o = this.oasisAt(px, pz);
-        if (o) {
-          const clear = o.r * 1.5 + 10;
-          const need = Math.sqrt(Math.max(0, clear * clear - (pz - o.z) ** 2));
-          const dx = px - o.x;
-          if (side >= 0 ? dx < need : dx > -need) px = o.x + (side >= 0 ? need : -need);
-        }
-        pts[p * 2] = px;
+        const want = this.corridorX(corridor, pz) + side;
+        base = p === 0 ? want : base + Math.max(-STEER, Math.min(STEER, want - base));
+        pts[p * 2] = base;
         pts[p * 2 + 1] = pz;
       }
+      // Round an oasis' pool, always on the caravan's own side (deciding by the nearer side
+      // flipped it halfway past and walked the line through the water): how far out each point
+      // must swing, then eased in and out at STEER a point both ways.
+      const swing = new Float32Array(n);
+      for (let p = 0; p < n; p++) {
+        const px = pts[p * 2];
+        const pz = pts[p * 2 + 1];
+        const o = this.oasisAt(px, pz);
+        if (!o) continue;
+        const clear = o.r * 1.5 + 10;
+        const need = Math.sqrt(Math.max(0, clear * clear - (pz - o.z) ** 2));
+        swing[p] = Math.max(0, sg * (o.x - px) + need);
+      }
+      for (let p = 1; p < n; p++) swing[p] = Math.max(swing[p], swing[p - 1] - STEER);
+      for (let p = n - 2; p >= 0; p--) swing[p] = Math.max(swing[p], swing[p + 1] - STEER);
+      for (let p = 0; p < n; p++) pts[p * 2] += sg * swing[p];
+      const route = resample(pts, CARAVAN_STEP);
       cv = {
-        pts,
+        pts: route,
         camels,
         start: home ? 140 : this.cellHash(i, j, 45) * CARAVAN_LEN * 0.5,
-        len: (n - 1) * CARAVAN_STEP,
+        len: (route.length / 2 - 1) * CARAVAN_STEP,
         home,
         id: k,
       };
@@ -649,6 +710,7 @@ export class DuneLayout {
     const flank = smoothstep(0.02, 0.22, share) * (1 - smoothstep(0.72, 0.98, share));
     const amp =
       D.rippleHeight *
+      Math.sqrt(this.erg(x, z)) *
       (0.5 + 0.5 * flank) *
       (0.55 + 0.45 * this.nTrans2(x * 0.0021 + 5, z * 0.0021));
     let trans = this.transverse(x, z) * amp;

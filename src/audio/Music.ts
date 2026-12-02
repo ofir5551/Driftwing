@@ -44,6 +44,13 @@ export class Music {
   private style: MusicStyle = HIGHLANDS_MUSIC;
   private pending: MusicStyle | null = null;
   private root = HIGHLANDS_MUSIC.keys[0].root;
+
+  /** The current key's root two octaves down (Hz): a drone in tune with the music. */
+  get droneHz(): number {
+    let m = this.root + this.shift - 24;
+    while (m > 47) m -= 12; // keep it a low boom, under ~100 Hz
+    return midiToFreq(m);
+  }
   private mode: ModeName = HIGHLANDS_MUSIC.keys[0].mode;
   private shift = 0; // semitones added by lanterns ("modulation")
   private chordIndex = 0;

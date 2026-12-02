@@ -6,6 +6,7 @@ import { LEVEL_LIST } from '../src/levels';
 import { CAMEL_GAP, DuneLayout } from '../src/world/dunes/DuneLayout';
 import { DuneScatter, P, PROP_STRIDE, T } from '../src/world/dunes/DuneScatter';
 import { DuneWorld } from '../src/world/dunes/DuneWorld';
+import { BASKET_DROP, DuneLife, ENVELOPE, type Balloon, type Herd } from '../src/world/dunes/life';
 import { flyBot } from './helpers';
 
 const L = new DuneLayout(1337);
@@ -44,7 +45,7 @@ describe('dune layout', () => {
     }
   });
 
-  it('raises great ridges with sharp crests over gravel corridors', () => {
+  it('raises great ridges over gravel corridors, low fields and mountains of sand', () => {
     let floor = 0;
     let high = 0;
     let n = 0;
@@ -58,10 +59,10 @@ describe('dune layout', () => {
         top = Math.max(top, y);
       }
     expect(floor / n).toBeGreaterThan(0.12);
-    expect(floor / n).toBeLessThan(0.5);
-    expect(high / n).toBeGreaterThan(0.15);
+    expect(floor / n).toBeLessThan(0.75);
+    expect(high / n).toBeGreaterThan(0.1);
     expect(top).toBeGreaterThan(90);
-    expect(top).toBeLessThan(160);
+    expect(top).toBeLessThan(240);
     // No water out on the sand: only the oases' pools dip below it.
     for (let z = -3000; z <= 3000; z += 41)
       for (let x = -3000; x <= 3000; x += 43)
@@ -146,11 +147,66 @@ describe('dune scatter', () => {
   });
 });
 
+describe('dune life', () => {
+  it('hangs balloons well over the sand, two in sight of the opening', () => {
+    const life = new DuneLife(L);
+    const near: Balloon[] = [];
+    life.balloonsNear(0, 0, 5000, near);
+    expect(near.length).toBeGreaterThan(10);
+    expect(near.filter((b) => b.home)).toHaveLength(2);
+    const at = { x: 0, y: 0, z: 0 };
+    for (const b of near)
+      for (let t = 0; t < 600; t += 37) {
+        life.balloonAt(b, t, at);
+        expect(at.y - BASKET_DROP - 2).toBeGreaterThan(L.skyline(at.x, at.z, 20) + 15);
+      }
+  });
+
+  it('runs gazelles round loops on the open floor, never jumping', () => {
+    const life = new DuneLife(L);
+    const herds: Herd[] = [];
+    life.herdsNear(0, 0, 6000, herds);
+    expect(herds.length).toBeGreaterThan(5);
+    const g = { x: 0, z: 0, yaw: 0, bound: 0, run: 0 };
+    for (const hd of herds) {
+      let px = NaN;
+      let pz = NaN;
+      for (let t = 0; t < 120; t += 0.1) {
+        life.gazelleAt(hd, 2, t, g);
+        expect(L.height(g.x, g.z)).toBeGreaterThan(0.5);
+        if (!Number.isNaN(px)) expect(Math.hypot(g.x - px, g.z - pz)).toBeLessThan(2);
+        px = g.x;
+        pz = g.z;
+      }
+    }
+  });
+});
+
 describe('dune flight', () => {
   it('the bot surfs the ribbons over the dunes without touching sand', () => {
     for (const seed of [1337, 42]) {
       const w = new DuneWorld(seed);
-      const r = flyBot(w, w.layout.spawn, seed, 120, (x, y, z) => y < w.layout.height(x, z));
+      // The balloons stand still in a headless flight (the world's clock runs on frames).
+      const near: Balloon[] = [];
+      const at = { x: 0, y: 0, z: 0 };
+      let closest = Infinity;
+      const r = flyBot(
+        w,
+        w.layout.spawn,
+        seed,
+        120,
+        (x, y, z) => y < w.layout.height(x, z),
+        undefined,
+        (x, y, z) => {
+          near.length = 0;
+          w.life.balloonsNear(x, z, 40, near);
+          for (const b of near) {
+            w.life.balloonAt(b, 0, at);
+            closest = Math.min(closest, Math.hypot(x - at.x, y - at.y, z - at.z));
+          }
+        },
+      );
+      expect(closest).toBeGreaterThan(ENVELOPE);
       expect(r.inside).toBe(0);
       expect(r.got).toBeGreaterThan(150);
       expect(r.glances).toBeLessThanOrEqual(2);

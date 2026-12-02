@@ -1170,7 +1170,12 @@ left, clear of the moon.
 
 Plan (`DuneLayout`, pure): great ridges (draa) every 500 m run along z, each wandering in a slow
 meander, its crest swinging sinuously off its centre line and its height swelling and sagging
-strongly along it (30-86 m before the swell). A ridge's cross-section is two straight flanks
+strongly along it (30-86 m before the swell), with summits rising out of its crest every few
+hundred metres (`peaks`). The erg runs in regions a few kilometres across (`erg`, 0.35-1.55x):
+fields of low dunes give way to mountains of sand, the tallest ridges growing half as fast past
+100 m (crests from ~10 m to ~150 m, the highest sand near 200 m); round the opening it is held
+middling, so the first corridor is open. (Players found the first version's dunes too alike in
+height: every ridge 30-86 m.) A ridge's cross-section is two straight flanks
 over a concave foot (`foot`): a gentle windward flank (5x its height wide, ~11 degrees) and a
 steep slip face (1.7x, ~30 degrees), the two swapping sides along its length as a seif's do (a
 smooth blend, so the height never jumps). The crest is rounded over three metres: a knife edge
@@ -1193,10 +1198,14 @@ spawn.
 
 Ground (`land.ts`): vertex colour (deeper orange in the troughs and on the slip faces, paler up
 toward the crests, the tall dunes redder; grey-brown gravel where the sand thins out; the oases'
-mud, green gardens and dark wet banks) and per pixel the wind's ripples (asymmetric stripes
-across the wind at 1.3 m near the bird and 4.2 m out to 420 m, bright on their backs, shaded in
-their lee) on the windward sand and the floors, streaks of poured sand down the slip faces, round
-pebbles on the gravel (square cells read as pixels from a low bird), furrows among the palms.
+mud, green gardens and dark wet banks) and per pixel the sand itself: a fine grain and a coarser
+soft one, each fading once a pixel is wider than its grains, a glint here and there, broad
+drifts of paler and redder sand, and ripples only in patches, broken into short wavy runs and
+faint, on the windward sand near the bird; soft tongues of poured sand down the slip faces;
+round pebbles on the gravel (square cells read as pixels from a low bird), furrows among the
+palms. The shared ground detail's brush strokes are off here and its bumps softer
+(`withGroundDetail`'s options). (The first version's ripples were long parallel stripes out
+to 420 m, and with the strokes players said the sand "looks like it has lines".)
 Each quad is split along the diagonal whose ends are nearer in height (as the canyons'), so a
 crest is not sawn into teeth by the alternating diagonal.
 
@@ -1208,6 +1217,42 @@ and the campfires glow, the fires flicker. Far dune ridges in three washes ring 
 `dunes` backdrop), mostly haze: seen through the V between two near dunes, a darker ridge read
 as a solid shape floating at the corridor's end.
 
+More life (asked for after the first version felt "too simple and boring"; the player picked
+balloons and animals over a sandstorm, mirages or rock towers), all pure functions of position
+and time (`life.ts`) drawn per frame:
+
+- Hot-air balloons (`Balloons`) on an 1100 m grid (40 %), two in sight of the opening, hanging
+  45-160 m over the highest sand round them, drifting slowly round their spot (22 m, a round
+  every 5-8 minutes) and rising and sinking 7 m. Three designs of coloured gores, a band, ropes
+  and a basket; the burner roars for a second every few seconds (its flame jumps). After dark
+  the envelope glows warm from inside, brighter in each roar, so each is a lantern in the sky
+  (a per-instance `aGlow` in the toon material's emission). The one thing here the bird can
+  bump: it glances softly off an envelope (`collide`, the city's `glanceOffWall`); ribbons keep
+  25 m from one (the drift in the half minute before the bird gets there included) and now and
+  then swing half round one level with its basket.
+- Gazelles (`Wildlife`): herds of 4-9 on a 1600 m grid (45 %) bound round long loops on the
+  open floors, the herd's pace swelling and fading (`herdSpeed`, almost stopping every
+  `herdRest` s; the distance run is the pace's integral, so nothing jumps), each pronking
+  (stiff-legged hops, higher the faster it runs). The home herd runs across the opening
+  corridor from the caravan. Drawn 1.4x life: from a glide they were specks.
+- A falcon (now and then a pair) comes up from behind every 30-90 s of flight, holds station
+  a little ahead and to one side for 14 s (in sight of the camera behind the bird), beating in
+  bursts and gliding, then banks away and climbs off. 3x life for the same reason. Placed from
+  the bird's drawn pose (`World.bird`, a new optional hook).
+- Fennec foxes sit up by each oasis' tents.
+
+Surfing (`FlightEnv.surfAt`, a new optional hook; `World.surfAt`; the Dune Sea's: steep sand,
+never an oasis): low over a sand face (within `surfHeight` of the floor) and heading down it,
+the bird gathers speed (`surfAccel`, up to the usual top speed), sand sprays off the face
+behind it, flow builds as from a run of wisps (`Progress.ride`) and the dune sings: a low hum
+two octaves under the music's key (real booming dunes hum at 70-105 Hz), three partials pulsing
+as the grains avalanche, over a sandy rumble. The first long ride of a flight says "The dune
+sings". A slip face (~30 degrees) is steeper than the bird can dive (~19), so it is ridden as a
+surfer carves a wave, across it angled down; on surfable ground the ground cushion judges the
+bird's sink against the sand falling away ahead (it lifted the nose off the slope it was meant
+to ride). A carve ribbon follows a crest run now and then: down across the steepest face ahead,
+4.5 m over it.
+
 Flight: nothing is hard. Palms (`canopy`), roofs, the tower and the ruins' columns are soft
 ground; the dunes are land the bird glides over. A skim throws orange sand. Music: a bowed
 one-string fiddle (`imzad`: two sawtooths a hair apart through a gourd's two resonances, sliding
@@ -1216,7 +1261,7 @@ strong open-fifth drone, the tende's 3+3+2 (a camel's gait) under it with hand c
 flow, 58 BPM, a wide room. Suspended at dawn, the minor pentatonic by day, dorian in the golden
 hour, kurd's dark phrygian at dusk (a new five-note mode), hijaz under the stars.
 
-Wisps (`DuneWisps`): the swell is the spine. Ribbons are draped 7-11 m over the sand: each
+Wisps (`DuneWisps`): the swell is the spine. Ribbons are draped 6-10 m over the sand: each
 point wants its height over the soft ground, then the heights are set back to front (no climb
 steeper than a wisp's rise, so a dune ahead is climbed in time) and front to back (no drop
 steeper than 5 m a wisp), so following them rises over each crest and pours down each slip face.
@@ -1234,13 +1279,16 @@ the home oasis' campfire by the tents (the ribbons cross the oasis, never circle
 
 Journeys (`destinations`): to the next oasis (beacon over the pool, cairn by its campfire), a
 buried city (beacon before its gate, cairn among the columns) or a star dune (beacon beside its
-foot, cairn up an arm); never the home three. The bot arrives 10 times over four seeds in six
-minutes, the first within 96 s.
+foot, cairn up an arm); never the home three. Only landmarks whose straight way climbs no more
+than 75 m over its ends (`flyable`): across a mountain of sand the ribbon climbs further than a
+gliding bird can follow, and the bot circled at its foot for minutes. The bot arrives 8 times
+over four seeds in six minutes, the first within 130 s (10 and 96 s before the mountains).
 
 - Code: `world/dunes/`: `DuneLayout` (pure: ridges, transverse dunes, star dunes, oases,
   buried cities, caravan routes, the flight floor), `DuneScatter` (pure: palms, villages, tents,
-  fires, ruins, acacias, rocks; dry grass lazily), `DuneDecor`, `Caravans` (camels placed per
-  frame), `land`, `materials` (the camels' walk), `shapes`, `DuneWisps`, `finds`,
+  fires, ruins, acacias, rocks; dry grass and fennecs lazily), `DuneDecor`, `Caravans` (camels
+  placed per frame), `life` (pure: balloons, gazelle herds), `Balloons`, `Wildlife` (gazelles,
+  falcons), `land`, `materials` (the camels' walk), `shapes`, `DuneWisps`, `finds`,
   `destinations`, `DuneWorld`.
 - Cost at the review's viewpoints (whole frame): 60-170k triangles, 120-165 draw calls.
 
@@ -2479,6 +2527,12 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   the golden hour with the sun on the right, so the ridges are lit from the side; with the sun
   ahead they read as soft orange hills. Its night is the payoff (the Milky Way, a new backdrop
   feature), and its oases, caravans and buried cities give the empty sand places to go.
+- The Dune Sea felt "too simple and boring" and its dunes too alike. Rather than more scenery,
+  it got things to do and things alive: surfing the dunes (a move no other level has: the
+  ground itself is the toy), balloons to swing round that glow at night, gazelles and a falcon
+  that comes to fly with you; and regions from low dune fields to mountains of sand. Surfing is
+  carved across a face, not straight down it: a slip face is steeper than any dive, and making
+  the bird dive steeper there would have changed the feel of the flight model everywhere.
 - The Dune Sea's wisps drape over the sand rather than ride at a fixed clearance: a ribbon
   planned front to back met each dune too late to climb. Heights are set back to front against
   a wisp's rise, and where even that cannot climb from a low cursor a steeper pull-up is laid

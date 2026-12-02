@@ -27,7 +27,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     items: [
       'A new place to fly, the last on the journey before the Phoenix: the Dune Sea, an endless ocean of sand in the last of the golden hour. Surf the swell: the wisps rise over every crest and pour down every slip face, and great ridges run to the horizon.',
       'Oases wait in the corridors between the dunes, with palms round a pool, villages of mud brick and fires by the tents. Caravans of camels walk between them, a lantern swinging at the head of each line, and the columns of buried cities stand half drowned in the sand. Star dunes tower over it all.',
-      'Stay for the night: the moon silvers the sand and the Milky Way rises over the dunes.',
+      'Surf the dunes: skim low across a steep face of sand, angled down, and you pick up speed, sand sprays off behind you and the dune sings.',
+      'Hot-air balloons hang over the sand to swing round, gazelles bound across the corridors, fennec foxes sit by the tents, and now and then a falcon comes to fly alongside you.',
+      'The dunes rise and fall from low fields to mountains of sand, and the sand itself looks like sand.',
+      'Stay for the night: the moon silvers the sand, the balloons glow like lanterns and the Milky Way rises over the dunes.',
       'The Phoenix now waits a little further along the journey, after the Dune Sea.',
     ],
   },

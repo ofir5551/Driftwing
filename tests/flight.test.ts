@@ -423,3 +423,42 @@ describe('deep water', () => {
     expect(s.cloud).toBe(0);
   });
 });
+
+describe('surfing', () => {
+  // A slip face ridden across, angled down: the sand falls 0.3 m per metre along the path (the
+  // face itself is steeper than the bird can dive).
+  const slope = (surf: number): FlightEnv => ({
+    groundAt: (_x, z) => Math.max(5, 300 - z * 0.3),
+    thermalAt: () => 0,
+    surfAt: () => surf,
+  });
+  const down = (env: FlightEnv) => {
+    const g = env.groundAt(0, 0);
+    const s = createFlightState(0, g + floorMargin(g) + 2, 0, 0);
+    let most = 0;
+    for (let t = 0; t < 6; t += DT) {
+      stepFlight(s, input(0, -1), env, DT);
+      most = Math.max(most, s.surf);
+    }
+    return { speed: s.speed, most };
+  };
+
+  it('gathers speed low down a sand face, and only there', () => {
+    const ride = down(slope(1));
+    const none = down(slope(0));
+    expect(ride.most).toBeGreaterThan(0.5);
+    expect(none.most).toBe(0);
+    expect(ride.speed).toBeGreaterThan(none.speed + 8);
+    expect(ride.speed).toBeLessThanOrEqual(Config.flight.maxSpeed + 0.5);
+  });
+
+  it('does not surf high above the sand or climbing up it', () => {
+    const env = slope(1);
+    const high = createFlightState(0, env.groundAt(0, 0) + 40, 0, 0);
+    stepFlight(high, input(), env, DT);
+    expect(high.surf).toBe(0);
+    const up = createFlightState(0, env.groundAt(0, 0) + floorMargin(0) + 1, 0, Math.PI);
+    stepFlight(up, input(), env, DT);
+    expect(up.surf).toBe(0);
+  });
+});

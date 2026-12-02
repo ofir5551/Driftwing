@@ -76,11 +76,24 @@ float gBumpAt(vec3 p, float steep, float wx) {
   return mix(ground, mix(wallZ, wallX, wx), steep);
 }`;
 
+/** A level's own weights on the shared detail (multipliers on `Config.ground`, default 1). */
+export interface GroundDetailOptions {
+  /** The brush strokes: noise stretched along a wandering direction (on sand they read as lines). */
+  strokes?: number;
+  /** The small surface bumps. */
+  bump?: number;
+}
+
 /**
  * Adds the painted detail to a terrain material (toon, vertex-coloured). Composes with an
  * existing onBeforeCompile (e.g. withMist), so apply it last. Returns the same material.
  */
-export function withGroundDetail<T extends THREE.Material>(m: T): T {
+export function withGroundDetail<T extends THREE.Material>(
+  m: T,
+  opts: GroundDetailOptions = {},
+): T {
+  const strokes = (opts.strokes ?? 1).toFixed(3);
+  const bump = (opts.bump ?? 1).toFixed(3);
   const prev = m.onBeforeCompile.bind(m);
   const prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
@@ -116,7 +129,7 @@ float gAng = gNoise(vGPos.xz * 0.006) * 6.2832;
 vec2 gDir = vec2(cos(gAng), sin(gAng));
 vec2 gSp = vec2(dot(vGPos.xz, gDir), dot(vGPos.xz, vec2(-gDir.y, gDir.x)));
 float gStroke = gNoise(gSp * vec2(0.09, 0.55)) - 0.5;
-gShade += gStroke * uGStrokes * (1.0 - gSteep) * gNear;
+gShade += gStroke * uGStrokes * ${strokes} * (1.0 - gSteep) * gNear;
 // Rock strata on steep ground: wobbly horizontal bands, darker in the seams.
 float gBand = sin(vGPos.y * 0.9 + gNoise(vGPos.xz * 0.04) * 7.0 + gNoise(vec2(vGPos.x + vGPos.z, vGPos.y) * 0.12) * 2.0);
 gShade -= smoothstep(0.55, 1.0, gBand) * uGStrata * gSteep;
@@ -143,11 +156,11 @@ if (gNear > 0.0) {
   // A pixel wider than the dabs can't resolve them: its slope is noise, so it fades out.
   float gFoot = max(length(gPx), length(gPy));
   gT *= 1.0 - smoothstep(0.5, 1.5, gFoot);
-  vec3 gWorldN = normalize(gN - gT * uGBump * gNear * 2.0);
+  vec3 gWorldN = normalize(gN - gT * uGBump * ${bump} * gNear * 2.0);
   normal = normalize((viewMatrix * vec4(gWorldN, 0.0)).xyz);
 }`,
       );
   };
-  m.customProgramCacheKey = () => `${prevKey()}|ground`;
+  m.customProgramCacheKey = () => `${prevKey()}|ground${strokes},${bump}`;
   return m;
 }

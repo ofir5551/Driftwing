@@ -17,8 +17,9 @@ export const P = {
   Wall: 10,
   Drum: 11,
   Hearth: 12,
+  Fox: 13,
 } as const;
-export const KINDS = 13;
+export const KINDS = 14;
 /** A prop record: kind, x, y, z, yaw, scale, height scale, tint 0..1. */
 export const PROP_STRIDE = 8;
 /** A glow record (a window, a fire): x, y, z, yaw, size. */
@@ -214,8 +215,7 @@ export class DuneScatter {
         if (!this.inChunk(c, size, x, z)) continue;
         // Half drowned: each sunk to its own depth.
         const y = L.height(x, z) - hash2(seed, k, 252) * 2.6;
-        if (h < 0.55)
-          this.prop(c.props, P.Column, x, y, z, hash2(seed, k, 253) * 6.28, 1.35, 1, h);
+        if (h < 0.55) this.prop(c.props, P.Column, x, y, z, hash2(seed, k, 253) * 6.28, 1.35, 1, h);
         else
           this.prop(
             c.props,
@@ -350,6 +350,21 @@ export class DuneScatter {
           hash2(gx, gz, 296),
         );
       }
+    // Fennec foxes by the tents of each oasis, sitting up with their great ears, watching.
+    for (const o of L.oasesNear(c.ox + size / 2, c.oz + size / 2, size * 0.75)) {
+      const seed = Math.round(o.x) * 5 + Math.round(o.z);
+      const n = 2 + Math.floor(hash2(seed, 3, 301) * 3);
+      for (let k = 0; k < n; k++) {
+        const a = o.yaw + Math.PI + (hash2(seed, k, 302) - 0.5) * 1.6;
+        const d = o.grove * (1.05 + hash2(seed, k, 303) * 0.25);
+        const x = o.x + Math.sin(a) * d;
+        const z = o.z + Math.cos(a) * d;
+        if (x < c.ox || x >= c.ox + size || z < c.oz || z >= c.oz + size) continue;
+        // Facing the pool, or off to one side.
+        const yaw = a + Math.PI + (hash2(seed, k, 304) - 0.5) * 2;
+        this.prop(list, P.Fox, x, L.height(x, z), z, yaw, 0.9 + hash2(seed, k, 305) * 0.25, 1, 0.5);
+      }
+    }
     c.small = list;
   }
 

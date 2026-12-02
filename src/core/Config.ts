@@ -63,6 +63,10 @@ export const Config = {
     bounce: 0.55, // fraction of downward speed returned as upward speed on contact
     skimSlowdown: 0.18, // fraction of speed lost per second while skimming
     skimHeight: 5, // m above the water within which a skimming bird (species.waterSkim) gains speed
+    // Surfing (a level's surfAt, the Dune Sea): low down a steep sand face the bird gathers speed.
+    surfHeight: 9, // m over its floor within which the bird surfs (fading out toward it)
+    surfAccel: 16, // m/s^2 at full surf (low, straight down a slip face)
+    surfSpray: 70, // sand puffs a second thrown up at full surf
   },
   tricks: {
     cooldown: 0.25, // s after a trick before the next can start
@@ -771,6 +775,10 @@ export const Config = {
     slip: 1.7, // its slip face: width over height (~30 degrees)
     ripple: 95, // m between the small transverse dunes across the ridges' flanks
     rippleHeight: 9, // m, their tallest
+    ergScale: 0.00028, // frequency of the erg's regions (low dune fields to mountains of sand)
+    ergMin: 0.35, // the low fields' ridges, as a share of the usual
+    ergMax: 1.55, // the mountains'
+    peaks: 0.45, // how far a ridge's summits rise out of its crest (share of its height)
     starCell: 2600, // m, grid cell that may hold one star dune
     starChance: 0.4, // share of the cells with one
     homeStar: 112, // m, the Mother Dune's summit over the floor
@@ -783,6 +791,13 @@ export const Config = {
     caravanChance: 0.5, // share of the cells with one
     caravanSpeed: 1.15, // m/s, a camel's walk
     palms: 1, // palms round the oases (density multiplier)
+    balloonCell: 1100, // m, grid cell that may hold a hot-air balloon
+    balloonChance: 0.4, // share of the cells with one
+    herdCell: 1600, // m, grid cell that may hold a herd of gazelles
+    herdChance: 0.45, // share of the cells with one
+    herdSpeed: 6, // m/s, a herd's average pace round its loop (bounding)
+    herdRest: 36, // s between the herd's near stops
+    falcons: 1, // how often a falcon comes to fly alongside (multiplier)
     canopy: 7, // m, a palm grove counts as soft ground this high where it stands thickest
     // Look.
     ridgeDistance: 9000, // m, how far the painted dune ridges pretend to be
@@ -857,6 +872,7 @@ export const Config = {
   flow: {
     gain: 0.03, // flow per pickup
     chainBonus: 0.003, // extra flow per link in the current chain (capped)
+    surf: 0.12, // flow per second of full surfing (a dune ridden fills it like a run of wisps)
     chainWindow: 2.6, // s between pickups that still counts as a chain
     grace: 2.0, // s after a pickup before flow starts draining
     decay: 0.05, // flow lost per second while draining (full meter drains in ~20 s)

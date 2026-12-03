@@ -161,6 +161,7 @@ export class Game {
           : this.defaultQuality();
     this.autoQuality = !q && initialQuality === 'auto';
     this.setQuality(chosen);
+    this.bird.setSpeciesGlow(this.species.glow ?? 0);
     this.setLevel(levelId);
 
     addEventListener('resize', () => this.resize());
@@ -227,6 +228,7 @@ export class Game {
   setSpecies(def: SpeciesDef): void {
     this.species = def;
     this.bird.setShape(def.shape);
+    this.bird.setSpeciesGlow(def.glow ?? 0);
     this.flight.tune = def.tuning;
     this.chase.distanceScale = def.tuning.camera;
     this.bird.beatTempo = def.tuning.beat;

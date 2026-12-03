@@ -1,6 +1,16 @@
 import { Config } from '../core/Config';
 import type { UnlockId } from '../core/Journey';
-import { CRANE_SHAPE, PHOENIX_SHAPE, SWALLOW_SHAPE, TERN_SHAPE, type BirdShape } from './BirdShape';
+import {
+  CRANE_SHAPE,
+  FALCON_SHAPE,
+  KESTREL_SHAPE,
+  KINGFISHER_SHAPE,
+  OWL_SHAPE,
+  PHOENIX_SHAPE,
+  SWALLOW_SHAPE,
+  TERN_SHAPE,
+  type BirdShape,
+} from './BirdShape';
 import type { PlumageId } from './Plumage';
 
 /**
@@ -9,7 +19,8 @@ import type { PlumageId } from './Plumage';
  * when the bird is picked. A bird's signature is passive or its own version of an existing
  * trick, never a new gesture (phone first: see DESIGN's Species).
  */
-export type SpeciesId = 'tern' | 'swallow' | 'crane' | 'phoenix';
+export type SpeciesId =
+  'tern' | 'swallow' | 'crane' | 'falcon' | 'kingfisher' | 'owl' | 'kestrel' | 'phoenix';
 
 export interface SpeciesDef {
   readonly id: SpeciesId;
@@ -22,13 +33,15 @@ export interface SpeciesDef {
   readonly plumage: PlumageId;
   readonly shape: BirdShape;
   readonly tuning: (typeof Config.species)[SpeciesId];
+  /** Self-lit glow inherent to the species (the Phoenix stays aglow even in another plumage). */
+  readonly glow?: number;
 }
 
 export const SPECIES: readonly SpeciesDef[] = [
   {
     id: 'tern',
     name: 'Tern',
-    blurb: 'The all-rounder. Long glides and a deep dive-bomb.',
+    blurb: 'The all-rounder. Balanced turns, steady glides, and effortless flight.',
     unlock: null,
     plumage: 'sea',
     shape: TERN_SHAPE,
@@ -53,6 +66,42 @@ export const SPECIES: readonly SpeciesDef[] = [
     tuning: Config.species.crane,
   },
   {
+    id: 'falcon',
+    name: 'Falcon',
+    blurb: 'Built to stoop. Its dive-bomb builds fierce speed and pulls out into a long climb.',
+    unlock: 'falcon',
+    plumage: 'falcon',
+    shape: FALCON_SHAPE,
+    tuning: Config.species.falcon,
+  },
+  {
+    id: 'kingfisher',
+    name: 'Kingfisher',
+    blurb: 'Born to plunge. Glides deep under clouds and water, bursting out with speed.',
+    unlock: 'kingfisher',
+    plumage: 'kingfisher',
+    shape: KINGFISHER_SHAPE,
+    tuning: Config.species.kingfisher,
+  },
+  {
+    id: 'owl',
+    name: 'Owl',
+    blurb: 'Calm, unhurried, and silent. Draws wisps from wider out and holds flow longer.',
+    unlock: 'owl',
+    plumage: 'owl',
+    shape: OWL_SHAPE,
+    tuning: Config.species.owl,
+  },
+  {
+    id: 'kestrel',
+    name: 'Kestrel',
+    blurb: 'Nimble hoverer. Crisp, rapid wingbeats and barrel rolls that corkscrew upward.',
+    unlock: 'kestrel',
+    plumage: 'kestrel',
+    shape: KESTREL_SHAPE,
+    tuning: Config.species.kestrel,
+  },
+  {
     id: 'phoenix',
     name: 'Phoenix',
     blurb: 'The last bird. Blazing fast, trailing embers, aglow even at night.',
@@ -60,6 +109,7 @@ export const SPECIES: readonly SpeciesDef[] = [
     plumage: 'phoenix',
     shape: PHOENIX_SHAPE,
     tuning: Config.species.phoenix,
+    glow: 0.45,
   },
 ];
 

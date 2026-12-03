@@ -102,6 +102,8 @@ audio.setStyle(game.level.music);
 function dress(): void {
   const b = speciesDef(settings.species);
   game.setSpecies(journey.isOpen(b.unlock) ? b : speciesDef(DEFAULT_SPECIES));
+  audio.setSpecies(game.species.id);
+  gameplay.syncSpecies();
   const p = plumageDef(settings.plumage);
   const t = trailDef(settings.trail);
   const worn = journey.isOpen(p.unlock) ? p : plumageDef(DEFAULT_PLUMAGE);

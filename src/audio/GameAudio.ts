@@ -2,6 +2,7 @@ import { Config } from '../core/Config';
 import type { Game } from '../core/Game';
 import type { Progress } from '../core/Progress';
 import { clamp } from '../core/math';
+import type { SpeciesId } from '../player/Species';
 import { AudioEngine } from './AudioEngine';
 import { Music, type MusicParams } from './Music';
 import { Sfx } from './Sfx';
@@ -12,6 +13,7 @@ export class GameAudio {
   readonly engine = new AudioEngine();
   private readonly music = new Music(this.engine);
   private readonly sfx = new Sfx(this.engine);
+  private speciesId: SpeciesId;
   private readonly params: MusicParams = {
     speed: 0,
     altitude: 0,
@@ -21,6 +23,8 @@ export class GameAudio {
   };
 
   constructor(game: Game, progress: Progress) {
+    this.speciesId = game.species.id;
+    this.sfx.setSpecies(this.speciesId);
     this.engine.onReady(() => {
       this.music.start();
       this.sfx.start();
@@ -44,10 +48,15 @@ export class GameAudio {
     game.events.on('cloud', (e) =>
       e.water ? this.sfx.waterDive(e.inside, e.strength) : this.sfx.cloud(e.inside, e.strength),
     );
+    game.onStep(() => {
+      const s = game.flight;
+      if (s.emerged) this.sfx.emerge(game.world.flightGround(s.x, s.z) < Config.world.waterLevel);
+    });
     // Audio params are smoothed with setTargetAtTime, so ~10 updates/s is plenty and keeps
     // AudioParam automation lists short.
     let last = 0;
     game.onFrame(() => {
+      if (this.speciesId !== game.species.id) this.setSpecies(game.species.id);
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;
@@ -76,6 +85,12 @@ export class GameAudio {
   /** Level change: the music takes on the level's style. */
   setStyle(style: MusicStyle): void {
     this.music.setStyle(style);
+  }
+
+  /** Species change: SFX takes on the bird's own acoustic voice. */
+  setSpecies(id: SpeciesId): void {
+    this.speciesId = id;
+    this.sfx.setSpecies(id);
   }
 
   /** Call from a user gesture. */

@@ -19,6 +19,8 @@ export class Progress {
   /** Tricks landed. */
   tricks = 0;
   best = 0;
+  /** Multiplier on `Config.flow.grace` (e.g. the Owl holds flow longer between pickups). */
+  graceScale = 1;
   private sincePickup = 99;
   /** The last two tricks, newest first (variety scoring). */
   private readonly recent = ['', ''];
@@ -79,7 +81,7 @@ export class Progress {
   update(dt: number): void {
     this.sincePickup += dt;
     if (this.sincePickup > Config.flow.chainWindow) this.chain = 0;
-    if (this.sincePickup > Config.flow.grace)
+    if (this.sincePickup > Config.flow.grace * this.graceScale)
       this.flow = Math.max(0, this.flow - Config.flow.decay * dt);
   }
 

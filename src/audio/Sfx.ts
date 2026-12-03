@@ -1,14 +1,216 @@
+import type { SpeciesId } from '../player/Species';
 import type { AudioEngine } from './AudioEngine';
+
+/** Per-bird acoustic voice profile: scales the procedural bursts without adding assets. */
+interface SpeciesVoice {
+  flapPitch: number;
+  flapDur: number;
+  flapLevel: number;
+  flapQ: number;
+  /** Use a lowpass instead of bandpass for hushed, muffled wingbeats (Owl). */
+  muffledFlap?: boolean;
+  /** Soft low chest thump layered onto flaps (Crane). */
+  deepThump?: boolean;
+  /** Subtle bright crackling/airy shimmer layered onto flaps and rolls (Phoenix). */
+  emberShimmer?: boolean;
+  /** Quick hummingbird-like follow-up flutter pulse (Kestrel). */
+  flutter?: boolean;
+  rollPitch: number;
+  rollDur: number;
+  rollLevel: number;
+  rollQ: number;
+  /** Airy rising highpass swirl layered onto corkscrew rolls (Kestrel). */
+  risingSwirl?: boolean;
+  divePitch: number;
+  diveDur: number;
+  diveLevel: number;
+  /** Deeper lowpass air-roar body underneath the stoop (Falcon). */
+  diveRoar?: boolean;
+  updraftPitch: number;
+  updraftDur: number;
+  updraftLevel: number;
+  windLevel: number;
+  windPitch: number;
+}
+
+const VOICES: Record<SpeciesId, SpeciesVoice> = {
+  // Baseline: exact neutral 1.0x voice.
+  tern: {
+    flapPitch: 1,
+    flapDur: 1,
+    flapLevel: 1,
+    flapQ: 1.4,
+    rollPitch: 1,
+    rollDur: 1,
+    rollLevel: 1,
+    rollQ: 1.6,
+    divePitch: 1,
+    diveDur: 1,
+    diveLevel: 1,
+    updraftPitch: 1,
+    updraftDur: 1,
+    updraftLevel: 1,
+    windLevel: 1,
+    windPitch: 1,
+  },
+  // Brisk, higher-pitched crisp flaps; sharper, snappier dart-roll swish.
+  swallow: {
+    flapPitch: 1.32,
+    flapDur: 0.76,
+    flapLevel: 0.92,
+    flapQ: 1.7,
+    rollPitch: 1.35,
+    rollDur: 0.72,
+    rollLevel: 1.25,
+    rollQ: 2.1,
+    divePitch: 1.05,
+    diveDur: 0.95,
+    diveLevel: 0.95,
+    updraftPitch: 1.05,
+    updraftDur: 1,
+    updraftLevel: 1,
+    windLevel: 1,
+    windPitch: 1.08,
+  },
+  // Deeper, heavier, slower wing-thump; fuller, richer thermal updraft rush.
+  crane: {
+    flapPitch: 0.62,
+    flapDur: 1.38,
+    flapLevel: 1.25,
+    flapQ: 1,
+    deepThump: true,
+    rollPitch: 0.78,
+    rollDur: 1.15,
+    rollLevel: 1,
+    rollQ: 1.3,
+    divePitch: 0.9,
+    diveDur: 1,
+    diveLevel: 1,
+    updraftPitch: 0.88,
+    updraftDur: 1.2,
+    updraftLevel: 1.38,
+    windLevel: 0.95,
+    windPitch: 0.9,
+  },
+  // Taut, fast wingbeat; deeper, dramatic dive-bomb air roar.
+  falcon: {
+    flapPitch: 1.18,
+    flapDur: 0.8,
+    flapLevel: 1.05,
+    flapQ: 1.7,
+    rollPitch: 1.15,
+    rollDur: 0.85,
+    rollLevel: 1.1,
+    rollQ: 1.8,
+    divePitch: 0.72,
+    diveDur: 1.25,
+    diveLevel: 1.48,
+    diveRoar: true,
+    updraftPitch: 1,
+    updraftDur: 1,
+    updraftLevel: 1,
+    windLevel: 1.1,
+    windPitch: 0.95,
+  },
+  // Very quick, light fluttering flaps; crisp splash/emerge accent via emerge().
+  kingfisher: {
+    flapPitch: 1.5,
+    flapDur: 0.62,
+    flapLevel: 0.78,
+    flapQ: 1.8,
+    rollPitch: 1.3,
+    rollDur: 0.75,
+    rollLevel: 0.95,
+    rollQ: 1.7,
+    divePitch: 1.15,
+    diveDur: 0.95,
+    diveLevel: 0.95,
+    updraftPitch: 1.1,
+    updraftDur: 1,
+    updraftLevel: 1,
+    windLevel: 0.95,
+    windPitch: 1.06,
+  },
+  // Whisper-quiet, ultra-soft muffled flaps & wingbeats; hushed wind.
+  owl: {
+    flapPitch: 0.45,
+    flapDur: 1.25,
+    flapLevel: 0.2,
+    flapQ: 0.7,
+    muffledFlap: true,
+    rollPitch: 0.55,
+    rollDur: 1.1,
+    rollLevel: 0.35,
+    rollQ: 0.9,
+    divePitch: 0.75,
+    diveDur: 1,
+    diveLevel: 0.65,
+    updraftPitch: 0.85,
+    updraftDur: 1,
+    updraftLevel: 0.85,
+    windLevel: 0.72,
+    windPitch: 0.82,
+  },
+  // Rapid, light hummingbird-like flutter flaps; airy rising swirl on corkscrew rolls.
+  kestrel: {
+    flapPitch: 1.68,
+    flapDur: 0.52,
+    flapLevel: 0.72,
+    flapQ: 1.9,
+    flutter: true,
+    rollPitch: 1.28,
+    rollDur: 1.1,
+    rollLevel: 1.15,
+    rollQ: 2,
+    risingSwirl: true,
+    divePitch: 1.1,
+    diveDur: 0.95,
+    diveLevel: 0.9,
+    updraftPitch: 1.12,
+    updraftDur: 1,
+    updraftLevel: 1,
+    windLevel: 0.92,
+    windPitch: 1.08,
+  },
+  // Warm, slightly bright flap with subtle crackling/airy shimmer; bold wind rush.
+  phoenix: {
+    flapPitch: 1.12,
+    flapDur: 1.05,
+    flapLevel: 1.1,
+    flapQ: 1.2,
+    emberShimmer: true,
+    rollPitch: 1.1,
+    rollDur: 0.95,
+    rollLevel: 1.15,
+    rollQ: 1.5,
+    divePitch: 1.05,
+    diveDur: 1.05,
+    diveLevel: 1.15,
+    updraftPitch: 1.05,
+    updraftDur: 1.05,
+    updraftLevel: 1.1,
+    windLevel: 1.22,
+    windPitch: 1.12,
+  },
+};
 
 /** Soft procedural SFX: everything is filtered noise or a sine, shaped by envelopes. */
 export class Sfx {
   private windGain!: GainNode;
   private windFilter!: BiquadFilterNode;
+  private voice: SpeciesVoice = VOICES.tern;
   private lastSplash = 0;
   private lastLevel = -1;
   private lastFreq = -1;
 
   constructor(private readonly engine: AudioEngine) {}
+
+  /** Switches the active acoustic character for flaps, tricks, updrafts, and flight wind. */
+  setSpecies(id: SpeciesId): void {
+    this.voice = VOICES[id] ?? VOICES.tern;
+    this.lastLevel = -1;
+    this.lastFreq = -1;
+  }
 
   start(): void {
     const ctx = this.engine.ctx!;
@@ -47,8 +249,9 @@ export class Sfx {
     const ctx = this.engine.ctx;
     if (!ctx || !this.windGain) return;
     const t = ctx.currentTime;
-    const level = paused ? 0 : 0.025 + Math.pow(speed, 1.5) * 0.16;
-    const freq = 320 + speed * 1100;
+    const v = this.voice;
+    const level = paused ? 0 : (0.025 + Math.pow(speed, 1.5) * 0.16) * v.windLevel;
+    const freq = (320 + speed * 1100) * v.windPitch;
     if (Math.abs(level - this.lastLevel) > 0.001) {
       this.lastLevel = level;
       this.windGain.gain.setTargetAtTime(level, t, 0.3);
@@ -68,10 +271,11 @@ export class Sfx {
     level: number,
     dur: number,
     attack = 0.02,
+    delay = 0,
   ): void {
     const ctx = this.engine.ctx;
     if (!ctx) return;
-    const t = ctx.currentTime + 0.005;
+    const t = ctx.currentTime + 0.005 + delay;
     const src = ctx.createBufferSource();
     src.buffer = this.engine.noise;
     const flt = ctx.createBiquadFilter();
@@ -90,22 +294,92 @@ export class Sfx {
   }
 
   flap(): void {
-    this.burst('bandpass', 380, 1500, 1.4, 0.22, 0.32, 0.04);
+    const v = this.voice;
+    const type: BiquadFilterType = v.muffledFlap ? 'lowpass' : 'bandpass';
+    this.burst(
+      type,
+      380 * v.flapPitch,
+      1500 * v.flapPitch,
+      v.flapQ,
+      0.22 * v.flapLevel,
+      0.32 * v.flapDur,
+      0.04 * v.flapDur,
+    );
+    if (v.deepThump)
+      // Heavy wing downstroke: a warm lowpass air thump underneath the Crane's wingbeat.
+      this.burst('lowpass', 240, 110, 0.9, 0.16, 0.36, 0.03);
+    if (v.emberShimmer)
+      // Subtle crackling/airy shimmer riding over the Phoenix's warm wingbeat.
+      this.burst('highpass', 2800, 4800, 0.8, 0.055, 0.28, 0.025, 0.02);
+    if (v.flutter)
+      // Hummingbird-like double flutter: a quick, lighter follow-up pulse.
+      this.burst('bandpass', 720, 2600, 2, 0.09, 0.14, 0.015, 0.055);
   }
 
   /** Climb wingbeat: a quieter, shorter, lower cousin of the flap. */
   wingbeat(): void {
-    this.burst('bandpass', 320, 1100, 1.4, 0.07, 0.2, 0.03);
+    const v = this.voice;
+    const type: BiquadFilterType = v.muffledFlap ? 'lowpass' : 'bandpass';
+    this.burst(
+      type,
+      320 * v.flapPitch,
+      1100 * v.flapPitch,
+      v.flapQ,
+      0.07 * v.flapLevel,
+      0.2 * v.flapDur,
+      0.03 * v.flapDur,
+    );
+    if (v.flutter) this.burst('bandpass', 620, 2100, 1.9, 0.035, 0.1, 0.012, 0.05);
   }
 
   /** Dive-bomb: the wings fold and the air roars, falling in pitch as the stoop steepens. */
   dive(): void {
-    this.burst('bandpass', 700, 260, 1.1, 0.2, 1.1, 0.12);
+    const v = this.voice;
+    this.burst(
+      'bandpass',
+      700 * v.divePitch,
+      260 * v.divePitch,
+      1.1,
+      0.2 * v.diveLevel,
+      1.1 * v.diveDur,
+      0.12,
+    );
+    if (v.diveRoar)
+      // Falcon's stoop: a deeper lowpass air-roar body underneath the plunging wind.
+      this.burst('lowpass', 480, 150, 0.9, 0.24, 1.35, 0.14);
   }
 
-  /** Barrel roll: a quick swish. */
+  /** Barrel roll: a quick swish, shaped per bird (Swallow's dart, Kestrel's rising swirl). */
   roll(): void {
-    this.burst('bandpass', 600, 1600, 1.6, 0.1, 0.4, 0.05);
+    const v = this.voice;
+    this.burst(
+      'bandpass',
+      600 * v.rollPitch,
+      1600 * v.rollPitch,
+      v.rollQ,
+      0.1 * v.rollLevel,
+      0.4 * v.rollDur,
+      0.05 * v.rollDur,
+    );
+    if (v.risingSwirl)
+      // Kestrel's corkscrew: an airy rising highpass swirl carrying the upward lift.
+      this.burst('highpass', 1200, 3800, 1.1, 0.065, 0.52, 0.06, 0.03);
+    if (v.emberShimmer) this.burst('highpass', 2600, 5200, 0.8, 0.045, 0.34, 0.03, 0.02);
+  }
+
+  /**
+   * Bursting out of cloud or deep water with an emerge boost (Kingfisher): a crisp splash or
+   * airy surge accent with bright droplet blips.
+   */
+  emerge(water: boolean): void {
+    if (water) {
+      this.burst('highpass', 2400, 1200, 0.9, 0.15, 0.36, 0.008);
+      for (let i = 0; i < 4; i++)
+        this.blip(1100 + Math.random() * 1200, 0.55, 0.04, 0.08, 0.04 + Math.random() * 0.22);
+    } else {
+      this.burst('bandpass', 420, 2400, 1.4, 0.16, 0.45, 0.025);
+      this.burst('highpass', 1800, 4400, 0.8, 0.055, 0.32, 0.03, 0.02);
+    }
   }
 
   /**
@@ -166,8 +440,28 @@ export class Sfx {
 
   /** An updraft catches the bird: a rush of air sweeping up, and a lighter breath over it. */
   updraft(): void {
-    this.burst('bandpass', 220, 1800, 1.6, 0.26, 2.2, 0.25);
-    this.burst('highpass', 1400, 4200, 0.7, 0.07, 1.6, 0.4);
+    const v = this.voice;
+    this.burst(
+      'bandpass',
+      220 * v.updraftPitch,
+      1800 * v.updraftPitch,
+      1.6,
+      0.26 * v.updraftLevel,
+      2.2 * v.updraftDur,
+      0.25,
+    );
+    this.burst(
+      'highpass',
+      1400 * v.updraftPitch,
+      4200 * v.updraftPitch,
+      0.7,
+      0.07 * v.updraftLevel,
+      1.6 * v.updraftDur,
+      0.4,
+    );
+    if (v.updraftLevel > 1.2)
+      // Crane's fuller thermal swell: a warm deep rush underneath the rising air.
+      this.burst('lowpass', 180, 720, 0.8, 0.16, 2.4, 0.22);
   }
 
   contact(kind: 'ground' | 'water', strength: number): void {

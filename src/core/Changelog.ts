@@ -21,10 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    version: '0.11.1',
+    version: '0.12.0',
     date: '2026-12-03',
-    title: 'Lighter wings',
+    title: 'Four new wings',
     items: [
+      'Four new birds join the journey, each with its own plumage and way of flying: the Falcon, the Kingfisher, the Owl and the Kestrel.',
+      'The Falcon owns the stoop, diving steeper and faster with a roaring pull-out; the Kingfisher glides deeper and longer under clouds and water before bursting free in a plume of spray.',
+      'The Owl glides slow and whisper-quiet, drawing wisps from afar and holding its flow longer; the Kestrel beats with a rapid flutter and corkscrews upward on every barrel roll.',
+      'Every bird now carries its own voice and air: a mist wake when the Swallow skims water, taller swirling updrafts for the Crane, ember flares when the Phoenix flaps or rolls, and a steady flame glow on the Phoenix in any plumage.',
       'Smoother, cooler flight on iPhones and older Android phones, with lighter audio and quieter menus.',
     ],
   },

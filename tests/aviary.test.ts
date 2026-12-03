@@ -71,4 +71,20 @@ describe('Plumages and trails', () => {
     expect(j.isOpen(ember)).toBe(true);
     expect(j.isOpen(plumageDef('gilded').unlock)).toBe(false);
   });
+
+  it('includes all eight birds and keeps Phoenix inherently glowing', () => {
+    expect(SPECIES.map((s) => s.id)).toEqual([
+      'tern',
+      'swallow',
+      'crane',
+      'falcon',
+      'kingfisher',
+      'owl',
+      'kestrel',
+      'phoenix',
+    ]);
+    const phoenix = SPECIES.find((s) => s.id === 'phoenix');
+    expect(phoenix?.glow).toBeGreaterThan(0);
+    for (const s of SPECIES) if (s.id !== 'phoenix') expect(s.glow ?? 0).toBe(0);
+  });
 });

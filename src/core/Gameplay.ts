@@ -5,6 +5,7 @@ import { Progress } from './Progress';
 import { clamp, smoothstep } from './math';
 import { BlobShadow } from '../fx/BlobShadow';
 import { trickFamily, trickName, trickScale, type TrickKind } from '../player/Tricks';
+import type { SpeciesDef } from '../player/Species';
 import { Particles } from '../fx/Particles';
 import { gust } from '../player/FlightModel';
 import { Trails } from '../fx/Trails';
@@ -82,6 +83,13 @@ export class Gameplay {
   private readonly cloudShade = new THREE.Color();
   /** Embers owed but not yet shed (a fractional count carried between frames). */
   private emberDebt = 0;
+  /** Swallow water-skim spray owed (a fractional count carried between frames). */
+  private skimWakeDebt = 0;
+  private skimSide = 1;
+  /** Tracks dive-bomb pull-out edge so Phoenix emits an ember flare once per pull-out. */
+  private wasPulling = false;
+  /** Last species synced to wisps.magnetScale / progress.graceScale. */
+  private syncedSpecies: SpeciesDef | null = null;
   /** Lowest trail opacity, so the Aviary can show the trail on a lazy glide (0 in play). */
   trailPreview = 0;
   /** Rising sparks round a lantern still to reach (bound once: no per-frame closure). */
@@ -124,12 +132,16 @@ export class Gameplay {
     this.thermals.update(game.flight.x, game.flight.z);
     this.discoveries.setLevel(game.world.discoveries);
     this.destinations.setSource(game.world.destinations ?? null);
+    this.syncSpecies();
 
     game.onStep((dt) => this.step(dt));
     game.onFrame((dt, time) => this.frame(dt, time));
     game.events.on('contact', (e) => this.onContact(e.kind, e.x, e.y, e.z, e.strength));
     game.events.on('level', () => this.onLevel());
-    game.events.on('flap', () => this.flock.flap());
+    game.events.on('flap', () => {
+      this.flock.flap();
+      if (this.game.species.tuning.embers > 0) this.emitEmberBurst(14, 1.4, 4.5);
+    });
     game.events.on('cloud', (e) =>
       e.water
         ? this.onWaterDive(e.inside, e.x, e.z, e.strength)
@@ -184,6 +196,201 @@ export class Gameplay {
     this.trails.setStyle(style);
   }
 
+  /** Sync species-specific gameplay tuning (magnet reach, flow grace) with the active bird. */
+  syncSpecies(): void {
+    const sp = this.game.species;
+    this.syncedSpecies = sp;
+    this.wisps.magnetScale = sp.tuning.magnet;
+    this.progress.graceScale = sp.tuning.flowGrace;
+  }
+
+  /**
+   * A flare of embers kicked off by a Phoenix flap, barrel roll, or dive pull-out. Carries most
+   * of the bird's velocity (like `shedEmbers`) so embers frame the bird instead of flying into
+   * the chase camera's lens.
+   */
+  private emitEmberBurst(count: number, spread: number, speed: number): void {
+    const s = this.game.flight;
+    const n = Math.max(1, Math.round(count * this.glow.density));
+    const cp = Math.cos(s.pitch);
+    const carry = Config.species.phoenix.emberCarry * 0.88;
+    const vx = Math.sin(s.yaw) * cp * s.speed * carry;
+    const vy = Math.sin(s.pitch) * s.speed * carry;
+    const vz = Math.cos(s.yaw) * cp * s.speed * carry;
+    const bx = -Math.sin(s.yaw);
+    const bz = -Math.cos(s.yaw);
+    for (let i = 0; i < n; i++) {
+      let dx = Math.random() * 2 - 1;
+      let dy = Math.random() * 2 - 1;
+      let dz = Math.random() * 2 - 1;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      const sp = speed * (0.45 + Math.random() * 0.65);
+      dx = (dx / l) * sp;
+      dy = (dy / l) * sp;
+      dz = (dz / l) * sp;
+      this.tmp.copy(EMBER).lerp(EMBER_HOT, Math.random());
+      this.glow.emit(
+        s.x + bx * (0.6 + Math.random() * 0.9) + (Math.random() - 0.5) * spread,
+        s.y + (Math.random() - 0.5) * (spread * 0.5),
+        s.z + bz * (0.6 + Math.random() * 0.9) + (Math.random() - 0.5) * spread,
+        vx + dx,
+        vy + dy + 1.2,
+        vz + dz,
+        0.55 + Math.random() * 0.45,
+        0.5 + Math.random() * 0.45,
+        this.tmp,
+        -1.4,
+        0.35,
+      );
+    }
+  }
+
+  /**
+   * Kingfisher bursting out of soft cloud or deep water with its emerge boost: an energetic
+   * plume of droplets or mist streaming forward and skyward.
+   */
+  private onEmerge(): void {
+    const g = this.game;
+    const s = g.flight;
+    const sea = Config.world.waterLevel;
+    const water = g.flightGround(s.x, s.z) < sea;
+    const col = water ? SPLASH : (g.world.softColor ?? WHITE);
+    const fx = Math.sin(s.yaw);
+    const fz = Math.cos(s.yaw);
+    const n = Math.max(1, Math.round(28 * this.soft.density));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const out = 2.5 + Math.random() * 5;
+      const carry = 0.28 + Math.random() * 0.32;
+      this.soft.emit(
+        s.x + ca * 1.1,
+        water ? Math.max(sea + 0.3, s.y - 0.5) : s.y - 0.6,
+        s.z + sa * 1.1,
+        fx * s.speed * carry + ca * out,
+        (water ? 5.5 : 4.5) + Math.random() * 6,
+        fz * s.speed * carry + sa * out,
+        water ? 0.7 + Math.random() * 0.45 : 1 + Math.random() * 0.6,
+        water ? 0.4 + Math.random() * 0.45 : 1.4 + Math.random() * 1.4,
+        col,
+        water ? 11 : -0.6,
+        water ? 0.45 : 1.3,
+      );
+    }
+    const gn = Math.max(1, Math.round(14 * this.glow.density));
+    for (let i = 0; i < gn; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const out = 2 + Math.random() * 4;
+      this.glow.emit(
+        s.x + Math.cos(a) * 0.9,
+        s.y,
+        s.z + Math.sin(a) * 0.9,
+        fx * s.speed * 0.4 + Math.cos(a) * out,
+        4 + Math.random() * 5,
+        fz * s.speed * 0.4 + Math.sin(a) * out,
+        0.55 + Math.random() * 0.35,
+        0.35 + Math.random() * 0.25,
+        water ? SPLASH : AIR,
+        water ? 7 : -1.5,
+        0.6,
+      );
+    }
+  }
+
+  /**
+   * Kestrel's rising corkscrew barrel roll: an upward ring of airy motes spinning in the roll's
+   * direction as the bird climbs.
+   */
+  private onRollLift(dir: 1 | -1): void {
+    const s = this.game.flight;
+    const cp = Math.cos(s.pitch);
+    const carry = 0.5;
+    const vx = Math.sin(s.yaw) * cp * s.speed * carry;
+    const vy = Math.sin(s.pitch) * s.speed * carry;
+    const vz = Math.cos(s.yaw) * cp * s.speed * carry;
+    const n = Math.max(1, Math.round(20 * this.soft.density));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const r = 1.1 + Math.random() * 0.7;
+      this.soft.emit(
+        s.x + ca * r,
+        s.y - 0.5 + (Math.random() - 0.5) * 0.4,
+        s.z + sa * r,
+        vx + (-sa * dir * 3.8 + ca * 2.4),
+        vy + 4.5 + Math.random() * 3.5,
+        vz + (ca * dir * 3.8 + sa * 2.4),
+        0.85 + Math.random() * 0.4,
+        0.55 + Math.random() * 0.4,
+        AIR,
+        -5,
+        0.9,
+      );
+    }
+    const gn = Math.max(1, Math.round(10 * this.glow.density));
+    for (let i = 0; i < gn; i++) {
+      const a = (i / gn) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      this.glow.emit(
+        s.x + ca * 1.2,
+        s.y - 0.2,
+        s.z + sa * 1.2,
+        vx + (-sa * dir * 3 + ca * 1.6),
+        vy + 5.5 + Math.random() * 3,
+        vz + (ca * dir * 3 + sa * 1.6),
+        0.7 + Math.random() * 0.35,
+        0.35 + Math.random() * 0.2,
+        AIR,
+        -4,
+        0.8,
+      );
+    }
+  }
+
+  /**
+   * Swallow water-skim wake: light mist and spray trailing off the wings across the water
+   * surface while the speed cushion is accelerating the bird.
+   */
+  private frameSkimWake(dt: number, density: number): void {
+    const g = this.game;
+    const skim = g.flight.waterSkimming;
+    if (skim <= 0.05 || dt <= 0) {
+      this.skimWakeDebt = 0;
+      return;
+    }
+    this.skimWakeDebt = Math.min(16, this.skimWakeDebt + (22 + 34 * skim) * density * dt);
+    const pose = g.pose;
+    const sea = Config.world.waterLevel;
+    const fx = Math.sin(pose.yaw);
+    const fz = Math.cos(pose.yaw);
+    const rx = -fz;
+    const rz = fx;
+    while (this.skimWakeDebt >= 1) {
+      this.skimWakeDebt -= 1;
+      this.skimSide = -this.skimSide;
+      const side = this.skimSide * (0.85 + Math.random() * 1.1);
+      const back = 0.6 + Math.random() * 1.3;
+      const spray = Math.random() < 0.55;
+      const out = (1.2 + skim * 1.8) * (spray ? 1 : 0.7);
+      this.soft.emit(
+        pose.x - fx * back + rx * side,
+        sea + 0.18 + Math.random() * 0.3,
+        pose.z - fz * back + rz * side,
+        rx * this.skimSide * out + fx * pose.speed * 0.18 + (Math.random() - 0.5) * 1.2,
+        spray ? 2.2 + Math.random() * (2.6 + skim * 1.8) : 0.9 + Math.random() * 1.4,
+        rz * this.skimSide * out + fz * pose.speed * 0.18 + (Math.random() - 0.5) * 1.2,
+        spray ? 0.55 + Math.random() * 0.35 : 0.8 + Math.random() * 0.5,
+        spray ? 0.32 + Math.random() * 0.3 : 0.75 + Math.random() * 0.55,
+        SPLASH,
+        spray ? 9.5 : 0.6,
+        spray ? 0.55 : 1.1,
+      );
+    }
+  }
+
   /** A new flight: the old journey ends; the first beacon of this one rises shortly. */
   newFlight(): void {
     this.destinations.restart();
@@ -230,8 +437,10 @@ export class Gameplay {
   private step(dt: number): void {
     const g = this.game;
     const s = g.flight;
+    if (this.syncedSpecies !== g.species) this.syncSpecies();
     this.thermals.update(s.x, s.z);
     if (s.updrafted) this.updraft();
+    if (s.emerged) this.onEmerge();
     // In the menu the bot keeps collecting for the backdrop, but it doesn't score.
     const scoring = g.mode === 'playing';
     this.wisps.update(dt, s.x, s.y, s.z, s.yaw, (w) => {
@@ -252,7 +461,17 @@ export class Gameplay {
     });
     if (scoring) this.progress.update(dt);
     const tr = s.trick;
-    if (tr.started) g.events.emit('trickStart', { kind: tr.started, x: s.x, y: s.y, z: s.z });
+    if (tr.started) {
+      g.events.emit('trickStart', { kind: tr.started, x: s.x, y: s.y, z: s.z });
+      if (tr.started === 'rollL' || tr.started === 'rollR') {
+        if (s.tune.rollLift > 0) this.onRollLift(tr.started === 'rollR' ? 1 : -1);
+        if (g.species.tuning.embers > 0) this.emitEmberBurst(20, 1.6, 6.5);
+      }
+    }
+    const pulling = tr.kind === 'dive' && tr.pulling;
+    if (pulling && !this.wasPulling && g.species.tuning.embers > 0)
+      this.emitEmberBurst(24, 1.8, 7.5);
+    this.wasPulling = pulling;
     // Live multiplier through the stoop and the pull-out (stoop freezes once pulling).
     if (scoring && tr.kind === 'dive') this.hud.stoop(trickScale('dive', tr.stoop));
     if (tr.finished) this.landTrick(tr.finished, tr.size, scoring);
@@ -279,8 +498,70 @@ export class Gameplay {
   private updraft(): void {
     const g = this.game;
     const s = g.flight;
-    this.soft.burst(26, s.x, s.y - 4, s.z, 9, 1.6, 0.7, AIR, -14, 12);
-    this.glow.burst(18, s.x, s.y, s.z, 6, 1.2, 0.45, AIR, -10, 8);
+    const big = s.tune.thermal > 1.2;
+    this.soft.burst(
+      big ? 40 : 26,
+      s.x,
+      s.y - 4,
+      s.z,
+      big ? 12 : 9,
+      big ? 2.1 : 1.6,
+      big ? 0.9 : 0.7,
+      AIR,
+      big ? -18 : -14,
+      big ? 18 : 12,
+    );
+    this.glow.burst(
+      big ? 28 : 18,
+      s.x,
+      s.y,
+      s.z,
+      big ? 8 : 6,
+      big ? 1.6 : 1.2,
+      big ? 0.55 : 0.45,
+      AIR,
+      big ? -14 : -10,
+      big ? 13 : 8,
+    );
+    if (big) {
+      // Taller swirling air helix so the Crane's 1.8x thermal launch reads unmistakably.
+      const n = Math.max(1, Math.round(28 * this.soft.density));
+      for (let i = 0; i < n; i++) {
+        const u = i / n;
+        const a = u * Math.PI * 4;
+        const r = 2.4 + u * 3.8;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const swirl = 7 + u * 5;
+        this.soft.emit(
+          s.x + ca * r,
+          s.y - 5 + u * 10,
+          s.z + sa * r,
+          -sa * swirl + ca * 2,
+          14 + u * 12,
+          ca * swirl + sa * 2,
+          1.7 + Math.random() * 0.7,
+          0.85 + Math.random() * 0.6,
+          AIR,
+          -16,
+          0.6,
+        );
+        if (i % 2 === 0)
+          this.glow.emit(
+            s.x + ca * (r * 0.75),
+            s.y - 3 + u * 8,
+            s.z + sa * (r * 0.75),
+            -sa * (swirl * 0.8),
+            12 + u * 10,
+            ca * (swirl * 0.8),
+            1.4 + Math.random() * 0.5,
+            0.45 + Math.random() * 0.3,
+            AIR,
+            -12,
+            0.5,
+          );
+      }
+    }
     g.events.emit('updraft', { x: s.x, y: s.y, z: s.z });
   }
 
@@ -367,6 +648,7 @@ export class Gameplay {
     const g = this.game;
     const s = g.flight;
     this.glow.burst(16, s.x, s.y, s.z, 6, 0.9, 0.7, this.wispColor);
+    if (g.species.tuning.embers > 0) this.emitEmberBurst(22, 1.8, 7);
     if (!scoring) return;
     const { points } = this.progress.trick(trickFamily(kind), trickScale(kind, size));
     this.hud.trick(trickName(kind, size), points);
@@ -647,6 +929,7 @@ export class Gameplay {
     const density = QUALITY[g.quality].particles;
     this.glow.density = this.soft.density = density;
     this.frameWake(dt);
+    this.frameSkimWake(dt, density);
 
     // Wisps glow gold by day (or the level's own colour) and turn moonlit cyan as the stars
     // come out.

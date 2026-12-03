@@ -237,7 +237,7 @@ if (veilK > 0.0) {
  * toon shadow tone and read as dull khaki against a bright sky.
  */
 function skyLift(shader: THREE.WebGLProgramParametersWithUniforms, glow: { value: number }): void {
-  // A burning plumage (the Phoenix's) also lights itself: uGlow is 0 for every other.
+  // A glowing bird or plumage (the Phoenix) also lights itself: uGlow is 0 for every other.
   shader.uniforms.uGlow = glow;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float uGlow;')
@@ -286,9 +286,11 @@ export class Bird {
   private c: PlumageColors = plumageDef(DEFAULT_PLUMAGE).colors;
   private readonly repaints: (() => void)[] = [];
   private readonly under = new THREE.Color();
-  /** The plumage's self-lit glow (a shader uniform, shared by both feather materials), which
+  /** The bird's self-lit glow (a shader uniform, shared by both feather materials), which
    *  flickers a little around `glowBase` like a flame. */
   private readonly glow = { value: 0 };
+  private speciesGlow = 0;
+  private plumageGlow = 0;
   private glowBase = 0;
   private feetMat!: THREE.MeshToonMaterial;
   /** Materials made by the last build, disposed with it. */
@@ -324,10 +326,22 @@ export class Bird {
     };
   }
 
+  /** Recomputes the combined self-lit glow from the species and the worn plumage. */
+  private syncGlow(): void {
+    this.glowBase = Math.max(this.speciesGlow, this.plumageGlow);
+    this.glow.value = this.glowBase;
+  }
+
+  /** Sets the species' innate glow so burning birds (Phoenix) stay aglow in any plumage. */
+  setSpeciesGlow(glow: number): void {
+    this.speciesGlow = glow;
+    this.syncGlow();
+  }
+
   /** Dresses the bird in a plumage (the Aviary: menu time, not a hot path). */
   setPlumage(colors: PlumageColors, glow = 0): void {
-    this.glowBase = glow;
-    this.glow.value = glow;
+    this.plumageGlow = glow;
+    this.syncGlow();
     this.c = colors;
     for (const r of this.repaints) r();
     this.under.set(colors.underwing);

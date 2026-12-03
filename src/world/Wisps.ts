@@ -146,6 +146,8 @@ export class Wisps {
   private readonly rand: () => number;
   private readonly cursor: WispCursor = { x: 0, y: 40, z: 0, heading: 0, clear: 22, valid: false };
   planner: WispPlanner | null = null;
+  /** Multiplier on `Config.wisps.magnetRadius` (e.g. the Owl draws wisps from wider out). */
+  magnetScale = 1;
   // Planner wisps are placed exactly: the planner has already cleared them of scenery.
   private readonly spawnAt = (x: number, y: number, z: number): void => {
     this.spawn(x, y, z, true);
@@ -437,9 +439,10 @@ export class Wisps {
         nearAhead = Math.min(nearAhead, d);
       }
       w.grow = Math.min(1, w.grow + dt * 1.5);
-      if (d < T.magnetRadius) {
+      const magnet = T.magnetRadius * this.magnetScale;
+      if (d < magnet && d > 1e-6) {
         // Gentle magnet: drift toward the bird so near-misses still count.
-        const pull = Math.min(d, T.magnetSpeed * dt * (1 - d / T.magnetRadius + 0.3));
+        const pull = Math.min(d, T.magnetSpeed * dt * (1 - d / magnet + 0.3));
         w.x -= (dx / d) * pull;
         w.y -= (dy / d) * pull;
         w.z -= (dz / d) * pull;
@@ -532,12 +535,13 @@ export class Wisps {
   render(time: number, color: THREE.Color, px: number, py: number, pz: number): void {
     this.u.uTime.value = time;
     this.u.uColor.value.copy(color);
+    const magnet = Config.wisps.magnetRadius * this.magnetScale;
     let k = 0;
     for (const w of this.list) {
       if (!w.alive) continue;
       // Shrink while being absorbed by the magnet so a pickup never flashes the whole screen.
       const d = Math.hypot(w.x - px, w.y - py, w.z - pz);
-      const absorb = 0.25 + 0.75 * Math.min(1, d / Config.wisps.magnetRadius);
+      const absorb = 0.25 + 0.75 * Math.min(1, d / magnet);
       const s = 4.4 * absorb * (w.grow * w.grow * (3 - 2 * w.grow));
       // Lazy bob so the ribbon breathes.
       const bob = Math.sin(time * 1.3 + w.phase * 6.28) * 0.35;

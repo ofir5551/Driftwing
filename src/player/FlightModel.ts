@@ -61,11 +61,35 @@ export interface FlightTuning {
   rollHop: number;
   /** m/s added as a roll starts. */
   rollBoost: number;
+  /** m/s of upward lift added across each barrel-roll turn (the Kestrel corkscrews up). */
+  rollLift: number;
   /** m/s^2 gained flying low over water (full at the surface, none at `flight.skimHeight`);
    *  such a bird also loses no speed touching water. 0: neither. */
   waterSkim: number;
+  /** Multiplier on the upward bounce off regular water (the Kingfisher rebounds punchier). */
+  waterBounce: number;
   /** How strongly a thermal's updraft launches it (the Crane rides them). */
   thermal: number;
+  /** Multiplier on dive gravity (the Falcon accelerates harder nose-down). */
+  diveGravity: number;
+  /** Multiplier on `tricks.diveExtraSpeed` (the Falcon stoops deeper past maxSpeed). */
+  diveExtraSpeed: number;
+  /** Multiplier on `tricks.pullPitch` (stronger zoom-climb pull-out after a stoop). */
+  pullPitch: number;
+  /** Multiplier on `flight.cloudHold` (longer breath under soft cloud or deep water). */
+  cloudHold: number;
+  /** Multiplier on `flight.cloudDepth` (glides deeper under soft cloud or deep water). */
+  cloudDepth: number;
+  /** Multiplier on `flight.cloudDrag` (less drag inside soft cloud or deep water). */
+  cloudDrag: number;
+  /** m/s forward burst (+ modest upward pop) when emerging from cloud or deep water. */
+  emergeBoost: number;
+  /** Multiplier on climb wingbeat lift and boost (the Kestrel climbs briskly). */
+  climbBeat: number;
+  /** Multiplier on `wisps.magnetRadius` (the Owl draws wisps from wider out). */
+  magnet: number;
+  /** Multiplier on `flow.grace` (the Owl holds flow longer between pickups). */
+  flowGrace: number;
   /** Cruise and minimum speed (the Phoenix is far faster than the rest). */
   speed: number;
   /** Top speed. */
@@ -80,8 +104,20 @@ export const NEUTRAL_TUNING: Readonly<FlightTuning> = Object.freeze({
   bleed: 1,
   rollHop: 1,
   rollBoost: 0,
+  rollLift: 0,
   waterSkim: 0,
+  waterBounce: 1,
   thermal: 1,
+  diveGravity: 1,
+  diveExtraSpeed: 1,
+  pullPitch: 1,
+  cloudHold: 1,
+  cloudDepth: 1,
+  cloudDrag: 1,
+  emergeBoost: 0,
+  climbBeat: 1,
+  magnet: 1,
+  flowGrace: 1,
   speed: 1,
   topSpeed: 1,
 });
@@ -129,6 +165,12 @@ export interface FlightState {
   inThermal: boolean;
   /** True only on the step an updraft caught the bird. */
   updrafted: boolean;
+  /** 0..1 strength while `waterSkim` is actively accelerating the bird low over water. */
+  waterSkimming: number;
+  /** True while plunged past `cloudIn` under a soft surface (hysteresis for emergence). */
+  inCloud: boolean;
+  /** True only on the step the bird emerges from cloud or deep water with `emergeBoost > 0`. */
+  emerged: boolean;
 }
 
 export function createFlightState(
@@ -167,6 +209,9 @@ export function createFlightState(
     sinceUpdraft: 99,
     inThermal: false,
     updrafted: false,
+    waterSkimming: 0,
+    inCloud: false,
+    emerged: false,
   };
 }
 
@@ -212,6 +257,8 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   s.flapped = false;
   s.climbBeat = false;
   s.updrafted = false;
+  s.waterSkimming = 0;
+  s.emerged = false;
   s.contact = 'none';
   s.contactStrength = 0;
   s.sinceFlap += dt;
@@ -223,19 +270,22 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
 
   // --- Pitch -------------------------------------------------------------------------------
   // Climb authority fades out as speed approaches minSpeed, so holding "up" can never stall the
-  // bird: it simply levels off and the nose drifts down until speed recovers.
-  const climbAuthority = smoothstep(minSpeed, minSpeed + 7, s.speed);
+  // bird: it simply levels off and the nose drifts down until speed recovers. Slower birds keep a
+  // proportionally forgiving fade band so calm glides still climb easily.
+  const climbAuthority = smoothstep(minSpeed, minSpeed + 7 * Math.min(1, m.speed), s.speed);
   const steerY = clamp(input.steerY, -1, 1);
   let targetPitch = steerY > 0 ? steerY * c.maxClimb * climbAuthority : steerY * c.maxDive;
   if (s.speed < minSpeed) targetPitch -= (minSpeed - s.speed) * 0.04;
   // A dive-bomb holds the nose down, then pulls out firmly (terrain assist still applies).
   if (diving)
     targetPitch = tr.pulling
-      ? Config.tricks.pullPitch * (1 - tr.t / Config.tricks.pullTime)
+      ? Config.tricks.pullPitch * m.pullPitch * (1 - tr.t / Config.tricks.pullTime)
       : -Config.tricks.divePitch;
 
   // The stick asking for a descent (or a dive-bomb): that is what opens a soft surface.
   const descend = diving ? 1 : smoothstep(0.05, 0.25, -steerY);
+  const cloudDepth = c.cloudDepth * m.cloudDepth;
+  const cloudHold = c.cloudHold * m.cloudHold;
 
   // Terrain assist: sample the surface where we will be shortly and lift the nose if it would
   // put us underground. Forgiving by design; the player should rarely notice it working.
@@ -252,7 +302,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     const g = env.groundAt(ax, az);
     let margin = c.clearance * 3 + (c.groundHeight * 1.5 - c.clearance * 3) * landWeight(g);
     if (env.softAt)
-      margin += (-c.cloudDepth - margin) * env.softAt(ax, az) * (g >= water ? 1 : descend);
+      margin += (-cloudDepth - margin) * env.softAt(ax, az) * (g >= water ? 1 : descend);
     needed = Math.max(needed, Math.max(g, water) + margin);
   }
   const shortfall = needed - s.y;
@@ -275,14 +325,14 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // bird a breath (`cloudHold` s under); then, or as soon as the stick is let go, that floor rises
   // back to the skim and the bird is eased up through it, a shallow climb that levels at the top.
   const softTop = Math.max(here, water);
-  const breath = descend * (1 - smoothstep(c.cloudHold * 0.5, c.cloudHold, s.cloudTime));
+  const breath = descend * (1 - smoothstep(cloudHold * 0.5, cloudHold, s.cloudTime));
   // Soft water is soft only while the bird goes in or is coming back out: otherwise level flight
   // over it skims and splashes off it as over any water. Cloud is soft wherever it is.
   const soft = (env.softAt ? env.softAt(s.x, s.z) : 0) * softOpen(here, breath, s);
   const skim = floorMargin(here);
   const rest = skim + (c.cloudSkim - skim) * soft * land;
   // The cushion's floor over the top here, m above it (under it in the soft surface).
-  const cushion = rest - (rest + c.cloudDepth) * breath * soft;
+  const cushion = rest - (rest + cloudDepth) * breath * soft;
   // Full strength wherever the surface is soft at all: softness already sets how deep it lets
   // the bird (a shallower lagoon, a shallower dive), so a half-soft cushion would only half level.
   const opened = smoothstep(0, 0.15, soft);
@@ -339,8 +389,8 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // A dive-bomb pulls harder and may run past the usual top speed.
   const g =
     c.gravityAlongPath *
-    (s.pitch < 0 ? c.diveGravity * (diving ? Config.tricks.diveGravity : 1) : 1);
-  const top = maxSpeed + (diving ? Config.tricks.diveExtraSpeed : 0);
+    (s.pitch < 0 ? c.diveGravity * m.diveGravity * (diving ? Config.tricks.diveGravity : 1) : 1);
+  const top = maxSpeed + (diving ? Config.tricks.diveExtraSpeed * m.diveExtraSpeed : 0);
   const relax = s.speed > cruise ? c.speedRelaxFast * m.bleed : c.speedRelax;
   let accel = -g * Math.sin(s.pitch) + (cruise - s.speed) * relax;
   if (s.speed > top) accel -= (s.speed - top) * 1.5;
@@ -350,7 +400,11 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // rather than runs away; it never pushes past the usual top speed.
   if (m.waterSkim > 0 && s.speed < maxSpeed && s.y >= water && env.groundAt(s.x, s.z) < water) {
     const h = s.y - water - c.clearance;
-    if (h < c.skimHeight) accel += m.waterSkim * (1 - Math.max(0, h) / c.skimHeight);
+    if (h < c.skimHeight) {
+      const k = 1 - Math.max(0, h) / c.skimHeight;
+      accel += m.waterSkim * k;
+      s.waterSkimming = k;
+    }
   }
   s.speed = Math.max(minSpeed * 0.6, s.speed + accel * dt);
 
@@ -390,10 +444,10 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.climbBeat = true;
     const steep = smoothstep(c.climbBeatPitch, c.maxClimb, s.pitch);
     s.liftVy = Math.min(
-      s.liftVy + c.climbBeatLift * (0.5 + 0.5 * steep) * ceilingFade,
+      s.liftVy + c.climbBeatLift * m.climbBeat * (0.5 + 0.5 * steep) * ceilingFade,
       flapLift * 1.6,
     );
-    s.speed += c.climbBeatBoost;
+    s.speed += c.climbBeatBoost * m.climbBeat;
   }
 
   // --- Vertical extras: updrafts and soft bounds ---------------------------------------------
@@ -416,6 +470,13 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.liftVy += T.surge * m.thermal * swell * ceilingFade * dt;
   }
   s.sinceUpdraft += dt;
+  // A hovering climber (the Kestrel) corkscrews upward as it barrel-rolls: `rollLift` m/s of
+  // upward lift spread smoothly across each full turn (proportional to spin progress).
+  if ((tr.kind === 'rollL' || tr.kind === 'rollR') && m.rollLift > 0)
+    s.liftVy = Math.min(
+      s.liftVy + ((m.rollLift * tr.rate) / (Math.PI * 2)) * ceilingFade * dt,
+      flapLift * 1.6,
+    );
   const minY = water + c.minAltitude;
   // (Not while a soft surface is open: under deep water it would build up and fling the bird out.)
   if (s.y < minY) s.liftVy += (minY - s.y) * c.boundsPush * 20 * dt * (1 - opened);
@@ -423,9 +484,10 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   if (soft > 0 && s.y < softTop) {
     // Inside, cloud and water are thick: they soak up the bird's sinking, so a dive slows into a
     // glide rather than plunging, and damp any extra lift (a flap's) so nothing throws it out.
-    s.liftVy -= s.liftVy * soft * expDecay(c.cloudDrag, dt);
+    const drag = c.cloudDrag * m.cloudDrag;
+    s.liftVy -= s.liftVy * soft * expDecay(drag, dt);
     const sinking = Math.sin(s.pitch) * s.speed + s.liftVy;
-    if (sinking < 0) s.liftVy -= sinking * soft * expDecay(c.cloudDrag, dt);
+    if (sinking < 0) s.liftVy -= sinking * soft * expDecay(drag, dt);
   }
   s.liftVy -= s.liftVy * expDecay(c.liftDecay, dt);
 
@@ -459,6 +521,18 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   let floor = surface + margin - (margin + c.cloudDip) * softNow;
   if (ground < water) floor = Math.max(floor, ground + c.clearance);
   s.cloud = softNow > 0 ? Math.max(0, surface - s.y) : 0;
+  // Hysteresis matches Game.stepCloud: a real plunge crosses `cloudIn`, and surfacing clears it.
+  // A plunger (the Kingfisher) bursts out with forward speed and a modest upward pop.
+  if (s.cloud > c.cloudIn) {
+    s.inCloud = true;
+  } else if (s.inCloud && s.cloud <= 0) {
+    s.inCloud = false;
+    if (m.emergeBoost > 0) {
+      s.emerged = true;
+      s.speed = Math.min(s.speed + m.emergeBoost, maxSpeed + m.emergeBoost);
+      s.liftVy = Math.min(s.liftVy + m.emergeBoost * 0.45 * ceilingFade, flapLift * 1.6);
+    }
+  }
   // The breath is spent under the surface and comes back out of it.
   if (s.cloud > 0) s.cloudTime += dt;
   else s.cloudTime = Math.max(0, s.cloudTime - dt * c.cloudRecover);
@@ -480,7 +554,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
       s.pitchSpring.v = Math.max(s.pitchSpring.v, 0.8);
     }
     if (!onLand) {
-      s.liftVy = Math.max(s.liftVy, s.contactStrength * c.bounce + 1.5);
+      s.liftVy = Math.max(s.liftVy, (s.contactStrength * c.bounce + 1.5) * m.waterBounce);
       // A skimming bird touches water without losing speed.
       if (m.waterSkim <= 0) s.speed -= s.speed * c.skimSlowdown * dt;
     }

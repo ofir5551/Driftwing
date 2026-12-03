@@ -638,6 +638,9 @@ export class Menu {
     }
     for (const row of this.aviary.querySelectorAll<HTMLElement>('.aviary-row'))
       row.hidden = row.dataset.row !== this.tab;
+    this.aviary
+      .querySelector<HTMLElement>('.aviary-row:not([hidden]) .pick.selected')
+      ?.scrollIntoView({ block: 'nearest' });
   }
 
   /** Locked picks keep their name and swatch but say when they open; the worn one is marked. */
@@ -664,6 +667,9 @@ export class Menu {
     this.markPicks();
     this.showJourney(this.journeyBars[3], false);
     this.only(this.aviary);
+    this.aviary
+      .querySelector<HTMLElement>('.aviary-row:not([hidden]) .pick.selected')
+      ?.scrollIntoView({ block: 'nearest' });
   }
 
   private markTime(t: TimeOfDay): void {

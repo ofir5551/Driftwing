@@ -272,6 +272,10 @@ describe('parseJourney', () => {
             ![
               'swallow',
               'crane',
+              'falcon',
+              'kingfisher',
+              'owl',
+              'kestrel',
               'phoenix',
               'peaks',
               'atoll',

@@ -1660,88 +1660,125 @@ birds, feathers and trails point to the Aviary.
 
 ### Species
 
-The heart of the progression: each bird is a new way to fly. Planned: the **Tern** (today's
-bird, the all-rounder), the **Swallow**, the **Crane**, then the **Falcon** and the
-**Albatross**. Each is a trade-off, none is strictly better, and every stat change stays within
-±15 % so the wisp planner's assumptions (15 m spacing, ≤6 m rise per wisp) hold for all of them.
+The heart of the progression: each bird is a new way to fly. Eight birds are built on the shared
+rig: the **Tern** (starting all-rounder), **Swallow**, **Crane**, **Falcon**, **Kingfisher**,
+**Owl**, **Kestrel**, and **Phoenix** (the final bird). Each is a trade-off, none is strictly
+better, and every bird's turning circle (`speed / turn`) stays near the Tern's so the wisp
+planner's assumptions (15 m spacing, ≤6 m rise per wisp) hold for all of them.
 
-Revised: stat multipliers alone read as "a little different", so each bird also gets one
-**signature move** that changes how a level is played. No move is ever required: every wisp
-path still works for every bird; a move only makes some lines easier or more fun. Phone first
-means no new input: a signature is either **passive** (it happens when the bird does something it
-already does) or a bird's own version of an **existing trick** (same gesture, different move).
+Stat multipliers alone read as "a little different", so each bird also gets a **signature move**
+that changes how a level is played, along with its own procedural SFX voice (`Sfx.setSpecies`) and
+signature visual feedback. No move is ever required: every wisp path still works for every bird; a
+move only makes some lines easier or more fun. Phone first means no new input: a signature is either
+**passive** (it happens when the bird does something it already does) or a bird's own version of an
+**existing trick** (same gesture, different move).
 
-| Bird      | Feel             | Signature                                                                                                                                 | Shines in                  |
-| --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Tern      | All-rounder      | The dive-bomb stoop (already in)                                                                                                          | Everywhere                 |
-| Swallow   | Quick, darting   | **Flick**: its roll is a sharp sideways dart with a little speed (the roll gesture); **skim**: flying low over water speeds it up (built) | Neon Bay, Jade River       |
-| Crane     | Slow, stately    | **Thermal rider**: updrafts launch it 1.8×; dive speed carries further (built)                                                            | Highlands, City of Gold    |
-| Falcon    | Fast, heavy      | **Stoop master**: its dive-bomb (the dive gesture) builds speed faster and deeper; weaker climbs                                          | Red Canyons, Aurora Fjords |
-| Albatross | Long, lazy wings | **Updraft rider**: lift along cliff faces and over waves, rarely needs to flap; turns poorly                                              | Aurora Fjords, coasts      |
-| Phoenix   | Blazing fast     | **Speed**: cruises at 1.6× everyone's speed; glows and sheds embers (built; the final bird)                                               | Open country, night        |
+| Bird       | Unlock | Feel             | Signature                                                                                                                              | Shines in                       |
+| ---------- | -----: | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Tern       |      0 | All-rounder      | Pure neutral baseline (`1.0×` everything): balanced turns, steady glides, effortless flight                                            | Everywhere                      |
+| Swallow    |    480 | Quick, darting   | **Flick**: its roll darts aside (+4 m/s); **skim**: flying low over water speeds it up and trails spray                                | Neon Bay, Jade River, Salt      |
+| Crane      |   1650 | Slow, stately    | **Thermal rider**: updrafts launch it 1.8× with a taller swirling vortex; dive speed carries further                                   | Highlands, City of Gold         |
+| Falcon     |   2175 | Fast, fierce     | **Stoop master**: dive-bomb accelerates 1.55× harder past normal top speed with a roaring stoop and 1.45× zoom pull-out; weaker flaps  | Red Canyons, Aurora Fjords      |
+| Kingfisher |   2925 | Brisk, plunging  | **Deep plunger**: 2× breath and 1.45× depth under clouds/water, bursts out with +10 m/s surge and spray plume; punchier water bounce   | Sea of Clouds, Coral Atolls     |
+| Owl        |   3425 | Calm, hushed     | **Silent glider**: unhurried cruise (~22 m/s), whisper-quiet muffled flaps, 1.5× wisp magnet reach, and 1.6× longer flow grace         | Aurora Fjords, Maple, night     |
+| Kestrel    |   3925 | Nimble, hovering | **Rising roll**: rapid flutter flaps (`0.68×` cooldown), stronger climb beats, and tight barrel rolls that corkscrew upward (+12 m/s)  | City of Gold, Jade River, Peaks |
+| Phoenix    |   4300 | Blazing fast     | **Speed & fire**: cruises at 1.6×, stays aglow in any plumage (`SpeciesDef.glow`), and sheds steady embers plus flares on flaps/tricks | Open country, Dune Sea, night   |
 
 - The first new bird comes early: the Swallow is at 480 ✧ (about flight 3), with Dusk Rose and
   Jade Mist moved on to 950 and 1100. Players who already had them keep them.
 - A bird joining the track after players have passed its threshold still gets its Rest card:
   saves record the track they have `seen`, and a milestone opened on load is revealed quietly
   only if it was on that track (a retune lowered it), not if it is new (saves from before the
-  list count as having seen everything but the Swallow).
+  list count as having seen everything but `ADDED_LATER`).
 
-- **Swallow** (built): quick and darting. Small and compact, a round head with a tiny bill, a
+- **Tern** (0 ✧): the pure neutral all-rounder (`1.0×` every factor, `0` every addition) and
+  baseline acoustic voice. Balanced turns, steady glides, and effortless flight everywhere.
+- **Swallow** (480 ✧): quick and darting. Small and compact, a round head with a tiny bill, a
   short arm and a long hand of close-packed primaries swept back into a sickle (held swept in a
   glide), a deep forked tail with streamers; its plumage is a steel-blue back (a mid blue, so
   it reads against a night sea), rust face and throat, cream belly. Flight: turn rate and
   response ×1.2, flap cooldown ×0.85, flap lift ×0.9, speed above cruise bleeds ×1.15 faster
   (agile, but a dive doesn't carry as far); quicker wingbeats (×0.78); camera ×0.9. Its roll is
-  a dart: ×2.4 the sideways hop (~12 m a turn) and +4 m/s as it starts. **Skim**: within 5 m of
-  water it gains up to 8 m/s² (full at the surface), and touching water costs it nothing. The
-  first idea, a gain only on contact, did nothing: the soft altitude floor and terrain assist
-  keep any bird off the water but for a few frames a bounce, so the cushion is a height band
-  instead. Cruise relaxation balances it: a long skim settles near 50 m/s, never runs away.
-- **Crane** (built, 1650 ✧): slow and stately. A long neck held straight out (the torso lathe
-  drawn out, painted from `torso.neck` in the throat colour, so it flows from the breast without
-  a seam), a small head with a long horn bill, long legs trailing past a short square tail, long
-  broad wings whose five primaries spread like fingers. Its plumage is pale ash grey with a
-  black neck and face, black fingertips and a red crown patch: the cap edge is part of the
-  shape (`head.cap`), since the Tern's dark cap runs down the nape and the Crane's red must not
-  (from behind it read as a red ball). Flight: turn rate and response ×0.85, flap lift ×1.15,
-  flap cooldown ×1.2, speed above cruise bleeds ×0.8 (after a dive it keeps ~2 m/s more than the
-  Tern 3 s later), wingbeats ×1.35 slower, camera ×1.12. **Thermal rider** (passive): an updraft
-  pushes it 1.8× as hard (`FlightTuning.thermal`): ~90 m up where the Tern gets ~50.
-- **Phoenix** (built, 3300 ✧, the final bird): a creature of fire, our own design (a fiery
-  phoenix in general, not any game's character). A slim body under a tall crest, a short hooked
-  bill, long wings whose primaries fan like flames and a fan of eight long tail plumes. Its
-  plumage runs gold, flame orange and crimson to rose tips and is self-lit (`PlumageDef.glow`,
-  a shader uniform 0 for every other plumage; it flickers gently), so it blooms and reads at
-  night. It sheds embers (`species.embers` per second) that leave with 90 % of its velocity and
-  light drag: first they were left standing in the world, and the camera (6 m back at 40 m/s)
-  flew through them, so they ballooned into blurs at the lens. Flight: `speed` ×1.6 (cruise and
-  minimum, ~42 m/s), `topSpeed` ×1.3 (~88 m/s), and turn ×1.45 so its turning circle (speed /
-  turn) stays near the Tern's: the rule for every bird is now that circle, not the factors
-  alone. Its roll hops ×1.5. In 90 s of the bot it gathers ~50 % more wisps than the Tern in
-  Neon Bay and the canyons (it covers more ground) and never glances a wall there.
+  a dart: ×2.4 the sideways hop (~12 m a turn) and +4 m/s as it starts, with a sharper swish.
+  **Skim**: within 5 m of water it gains up to 8 m/s² (full at the surface), touching water costs
+  it nothing, and light mist/spray trails off its wings while `waterSkimming > 0.05`. The first
+  idea, a gain only on contact, did nothing: the soft altitude floor and terrain assist keep any
+  bird off the water but for a few frames a bounce, so the cushion is a height band instead.
+  Cruise relaxation balances it: a long skim settles near 50 m/s, never runs away.
+- **Crane** (1650 ✧): slow and stately. A long neck held straight out (the torso lathe drawn out,
+  painted from `torso.neck` in the throat colour, so it flows from the breast without a seam), a
+  small head with a long horn bill, long legs trailing past a short square tail, long broad wings
+  whose five primaries spread like fingers. Its plumage is pale ash grey with a black neck and
+  face, black fingertips and a red crown patch: the cap edge is part of the shape (`head.cap`),
+  since the Tern's dark cap runs down the nape and the Crane's red must not (from behind it read
+  as a red ball). Flight: turn rate and response ×0.85, flap lift ×1.15, flap cooldown ×1.2,
+  speed above cruise bleeds ×0.8 (after a dive it keeps ~2 m/s more than the Tern 3 s later),
+  wingbeats ×1.35 slower with a deeper wing-thump, camera ×1.12. **Thermal rider** (passive): an
+  updraft pushes it 1.8× as hard (`FlightTuning.thermal`, ~90 m up where the Tern gets ~50),
+  accompanied by a fuller thermal rush and a taller swirling vortex of rising air motes.
+- **Falcon** (2175 ✧): fast, fierce stoop specialist. Compact torpedo torso, fierce hooked bill,
+  broad-shouldered swept pointed wings (`glideSweep` 0.12), medium-short stiff narrow tail
+  (`FALCON_SHAPE`, scale 1.32); peregrine slate-blue mantle, dark hood, pale cream belly, warm
+  buff feet. Flight: cruise ×1.1, top speed ×1.12, turn ×1.05, slower speed bleed (×0.85), traded
+  for weaker, slower flaps (`flapLift` ×0.88, `flapCooldown` ×1.1); taut, fast wingbeats (×0.9).
+  **Stoop master**: its dive-bomb accelerates ×1.55 harder (`diveGravity`), pushes ×1.8 further
+  past top speed (`diveExtraSpeed`) with a deep roaring stoop, and pulls out ×1.45 steeper
+  (`pullPitch`) into a long zoom climb.
+- **Kingfisher** (2925 ✧): brisk, compact plunger. Plump torso, oversized straight dagger bill,
+  short stubby wings, very short rounded tail (`KINGFISHER_SHAPE`, scale 1.2); iridescent
+  turquoise/cobalt back and cap, burnt-orange breast and belly, pale throat. Flight: agile turns
+  (×1.1), quick light fluttering flaps (`flapCooldown` ×0.9, `flapLift` ×0.95, beat ×0.72),
+  punchier bounce off regular water (`waterBounce` ×1.35). **Deep plunger** (passive): doubles
+  breath under clouds and deep water (`cloudHold` ×2.0), glides deeper (`cloudDepth` ×1.45) with
+  less drag (`cloudDrag` ×0.65), and bursts free on emergence with +10 m/s forward speed, a
+  modest upward pop, a crisp splash/emerge sound accent, and an energetic plume of spray or mist.
+- **Owl** (3425 ✧): calm, unhurried, whisper-quiet night glider. Stout body, large round
+  crestless head with forward-set eyes and tiny hooked bill, broad rounded arched wings with wide
+  primaries, short wide 8-feather fan tail (`OWL_SHAPE`, scale 1.38); snowy/barn-owl warm ivory
+  face and belly with soft tawny-ochre and umber mantle. Flight: relaxed cruise (~22 m/s, `speed`
+  ×0.84, `topSpeed` ×0.9) and tight turning circle (`turn` ×0.95), slow soft wingbeats (×1.25)
+  with ultra-soft muffled lowpass audio and hushed wind. **Silent glider** (passive): draws wisps
+  from ×1.5 farther (`magnet`, wired to `Wisps.magnetScale`) and holds flow ×1.6 longer before
+  draining (`flowGrace`, wired to `Progress.graceScale`).
+- **Kestrel** (3925 ✧): small, nimble hoverer and climber. Slim compact body, slender pointed
+  bill, long narrow tapered wings (`glideSweep` 0.1) and a long 7-feather fanned tail
+  (`KESTREL_SHAPE`, scale 1.18); rufous-chestnut back, slate-blue cap and banded tail, warm cream
+  belly with crisp golden accents. Flight: snappy turns (×1.22), rapid hummingbird-like flutter
+  flaps (`flapCooldown` ×0.68, `flapLift` ×1.05, beat ×0.62) and stronger climb wingbeats
+  (`climbBeat` ×1.35). **Rising roll**: tighter sideways roll hop (×0.6) paired with +12 m/s of
+  upward lift (`rollLift`), turning every barrel roll into an upward corkscrew with an airy
+  rising swirl and a ring of lifting air motes.
+- **Phoenix** (4300 ✧, the final bird): a creature of fire, our own design (a fiery phoenix in
+  general, not any game's character). A slim body under a tall crest, a short hooked bill, long
+  wings whose primaries fan like flames and a fan of eight long tail plumes. Its plumage runs
+  gold, flame orange and crimson to rose tips and is self-lit (`PlumageDef.glow`); the species
+  itself also carries `SpeciesDef.glow` (0.45, passed via `Bird.setSpeciesGlow`), so the Phoenix
+  stays aglow even when wearing another plumage. It sheds steady embers (`species.embers` per
+  second) that leave with 90 % of its velocity and light drag, plus extra ember flares on flaps,
+  barrel rolls, and dive pull-outs/landings, with a warm shimmering flap voice and bold wind
+  rush. Flight: `speed` ×1.6 (cruise and minimum, ~42 m/s), `topSpeed` ×1.3 (~88 m/s), and turn
+  ×1.45 so its turning circle (`speed / turn`) stays near the Tern's. Its roll hops ×1.5.
 - Jade River's pillar slaloms are the hard case for the slow-turning and the very fast: the bot
   gets 72 % (Crane) and 79 % (Phoenix, three soft glances) of the Tern's wisps there. That is
   each bird's trade-off, as designed; if players find it frustrating, the Crane's turn is the
   first number to raise.
-- **Falcon** and **Albatross**: shapes and numbers to design on the rig.
 - A species is a `SpeciesDef` (`player/Species.ts`): a `BirdShape` (`player/BirdShape.ts`: torso
   profile, head, bill, crest, feet, tail, wing arm / hand outlines, arch, primaries, glide
-  sweep), its own plumage, and its `Config.species` entry: `FlightTuning` multipliers over
-  `Config.flight` and `Config.tricks` (the Tern's are all 1 and 0, so its arithmetic is the bare
-  model's), chase distance and wingbeat tempo. All species share one rig, so the pose and
-  wingbeat code drives every bird; `Bird.setShape` rebuilds in place, so the scene node and
-  wingtip anchors stay the same objects. The Tern on the rig was checked identical to the bird
-  before it: every mesh's geometry, colours and transform match exactly.
+  sweep), its own plumage, optional inherent `glow`, and its `Config.species` entry: `FlightTuning`
+  multipliers over `Config.flight` and `Config.tricks` (the Tern's are all 1 and 0, so its
+  arithmetic is the bare model's), chase distance and wingbeat tempo. All species share one rig,
+  so the pose and wingbeat code drives every bird; `Bird.setShape` rebuilds in place, so the scene
+  node and wingtip anchors stay the same objects. The Tern on the rig was checked identical to the
+  bird before it: every mesh's geometry, colours and transform match exactly.
 - Tests fly each bird's tuning through the bot over Neon Bay and the canyons, each on a fresh
   world (a world's wisp planner keeps state between flights, which once made the Tern score 116
   against its own 153): every bird must gather at least 90 % of the Tern's wisps.
 - Saves from before `seen` existed count as having seen everything but the birds added since
   (`ADDED_LATER` in `Journey.ts`), so a bird new to the track always gets its card.
-- The Aviary's picks are `border-box` and, on a phone, 59 px: four to a row on an iPhone SE
-  (its row is 254 px), so four birds or seven plumages stay within two rows and the card ends
-  well above the bird. The portrait card rule is `.menu.aviary .card`: the general rule comes
-  later in the sheet and silently won with `.aviary .card`.
+- The Aviary's `.picks` grid sits four across (`repeat(4, minmax(0, 1fr))`), putting all 8 birds
+  in two rows, 11 plumages in three rows, and 4 trails in one row. In portrait, `.menu.aviary
+.card` caps height (`min(43dvh, 340px)`) with an internally scrolling `.picks` list so the bird
+  stays uncovered even on an iPhone SE (320×568).
 
 ### Discoveries (built) and bird mastery (proposed)
 

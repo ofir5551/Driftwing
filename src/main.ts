@@ -197,17 +197,20 @@ function switchLevel(id: LevelId): void {
   persist();
   veil.classList.add('show');
   setTimeout(() => {
-    game.setLevel(id);
-    audio.setStyle(game.level.music);
-    gameplay.progress.best = loadBest(id);
-    // Each level keeps its own flock: the birds gathered here wait here.
-    if (testFlock === null) gameplay.flock.setBirds(journey.flockOf(id));
-    settings.level = id;
-    saveSettings(settings);
-    track('level_pick', { level: id });
-    menu.showStart(gameplay.progress.best, id);
-    veil.classList.remove('show');
-    switching = false;
+    try {
+      game.setLevel(id);
+      audio.setStyle(game.level.music);
+      gameplay.progress.best = loadBest(id);
+      // Each level keeps its own flock: the birds gathered here wait here.
+      if (testFlock === null) gameplay.flock.setBirds(journey.flockOf(id));
+      settings.level = id;
+      saveSettings(settings);
+      track('level_pick', { level: id });
+      menu.showStart(gameplay.progress.best, id);
+    } finally {
+      veil.classList.remove('show');
+      switching = false;
+    }
   }, VEIL_MS);
 }
 
@@ -278,6 +281,7 @@ const flapHint = () =>
 
 const handlers: MenuHandlers = {
   play() {
+    if (switching) return;
     audio.unlock(); // Play is the user gesture that lets the browser start audio
     endFlight('restart');
     applySettings(settings);
@@ -402,17 +406,20 @@ const handlers: MenuHandlers = {
     // Veil the cut: the frozen pause (or the Rest card's glide) would otherwise snap to the title.
     veil.classList.add('show');
     setTimeout(() => {
-      // Resumed (or restarted) behind the veil: the title is no longer wanted.
-      if (game.mode !== 'playing') {
-        game.setMode('menu');
-        document.body.classList.remove('paused');
-        gameplay.hud.visible = false;
-        gameplay.endFlight();
-        menu.showStart(gameplay.progress.best, game.level.id);
+      try {
+        // Resumed (or restarted) behind the veil: the title is no longer wanted.
+        if (game.mode !== 'playing') {
+          game.setMode('menu');
+          document.body.classList.remove('paused');
+          gameplay.hud.visible = false;
+          gameplay.endFlight();
+          menu.showStart(gameplay.progress.best, game.level.id);
+        }
+      } finally {
+        veil.classList.remove('show');
+        switching = false;
+        updateIfCalm();
       }
-      veil.classList.remove('show');
-      switching = false;
-      updateIfCalm();
     }, VEIL_MS);
   },
 };

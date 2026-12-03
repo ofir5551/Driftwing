@@ -697,6 +697,7 @@ export class Menu {
   /** Shows only `panel` (or none), with the pause button only while flying. */
   private only(panel: HTMLDivElement | null): void {
     this.restToken++;
+    clearTimeout(this.swipeTimer);
     for (const p of this.panels()) p.classList.toggle('show', p === panel);
     this.pauseBtn.classList.toggle('show', panel === null);
     // Not over the Aviary or Settings: on a phone their cards reach the top corner.
@@ -917,10 +918,10 @@ export class Menu {
   showStart(_best: number, level: LevelId): void {
     this.markLevels();
     this.markFocus(level);
-    // Glide to a new pick while the title is up; jump straight there when it first appears.
-    const shown = this.onTitle;
     this.only(this.start);
-    this.centreLevel(level, shown);
+    // Jump straight there (startup or behind the opaque veil): a smooth scroll here would leave
+    // scrollLeft on a previous card until later frames and let a pending settle() ping-pong levels.
+    this.centreLevel(level, false);
   }
 
   /** Bring a card to the middle of the row (swiping does the same; `settle` then picks it). */

@@ -7,6 +7,7 @@
  * version is unreleased on `main`; once it has shipped, start a new entry above it and bump
  * package.json (minor for something new to fly or see, patch for fixes and small tweaks).
  * Write for players, in the game's voice: what they will notice, not how it was built.
+ * Prefix every item with one of `Feature: `, `Design: `, `Performance: `, or `Bug fix: `.
  */
 
 export interface ChangelogEntry {
@@ -25,9 +26,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-03',
     title: 'Four new wings',
     items: [
-      'Four new birds: Falcon (fast stoops), Kingfisher (deep dives), Owl (quiet glides) and Kestrel (rising rolls).',
-      'Unique wing effects and calls for every bird, from Swallow mist wakes to Phoenix ember flares.',
-      'Smoother flight on phones, with lighter audio and quieter menus.',
+      'Feature: Four new birds — Falcon (fast stoops), Kingfisher (deep dives), Owl (quiet glides) and Kestrel (rising rolls).',
+      'Design: Unique wing effects and calls for every bird, from Swallow mist wakes to Phoenix ember flares.',
+      'Performance: Smoother flight on phones, with lighter audio and quieter menus.',
+      'Bug fix: Switching places quickly on the title no longer gets stuck on a blank screen.',
     ],
   },
   {
@@ -35,11 +37,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-02',
     title: 'Dune Sea',
     items: [
-      'New level: Dune Sea — golden-hour sand ridges, oases, caravans and buried ruins.',
-      'Hot-air balloons to swing round, bounding gazelles, fennec foxes and passing falcons.',
-      'Night falls with a silvered desert and the Milky Way overhead.',
-      'Phoenix now unlocks after Dune Sea.',
-      'Gentler off-screen beacon glow with a single arrow.',
+      'Feature: New level — Dune Sea, with golden-hour sand ridges, oases, caravans and buried ruins.',
+      'Design: Hot-air balloons to swing round, bounding gazelles, fennec foxes and passing falcons.',
+      'Design: Night falls with a silvered desert and the Milky Way overhead.',
+      'Design: Phoenix now unlocks after Dune Sea.',
+      'Design: Gentler off-screen beacon glow with a single arrow.',
     ],
   },
   {
@@ -47,9 +49,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-01',
     title: 'Salt Mirror',
     items: [
-      'New level: Salt Mirror — a vast salt flat reflecting the sky and stars.',
-      'Fly past cactus islands, flamingos, salt heaps, a salt lodge and a rusting train.',
-      'Phoenix now unlocks after Salt Mirror.',
+      'Feature: New level — Salt Mirror, a vast salt flat reflecting the sky and stars.',
+      'Design: Fly past cactus islands, flamingos, salt heaps, a salt lodge and a rusting train.',
+      'Design: Phoenix now unlocks after Salt Mirror.',
     ],
   },
   {
@@ -57,24 +59,24 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'Straight to the heart',
     items: [
-      'Swirling wind updrafts appear much more often.',
-      'In Eden, wisps now lead straight from stop to stop.',
-      'Stronger off-screen beacon glow with an earlier double arrow.',
+      'Design: Swirling wind updrafts appear much more often.',
+      'Design: In Eden, wisps now lead straight from stop to stop.',
+      'Design: Stronger off-screen beacon glow with an earlier double arrow.',
     ],
   },
   {
     version: '0.9.2',
     date: '2026-11-29',
     title: 'This way',
-    items: ['A warm edge glow points toward off-screen beacons.'],
+    items: ['Feature: A warm edge glow points toward off-screen beacons.'],
   },
   {
     version: '0.9.1',
     date: '2026-11-29',
     title: 'Updrafts',
     items: [
-      'Fly into swirling wind columns to launch skyward (higher still as the Crane).',
-      'Updrafts are rarer and clearly shaped as rising wind spirals.',
+      'Feature: Fly into swirling wind columns to launch skyward (higher still as the Crane).',
+      'Design: Updrafts are rarer and clearly shaped as rising wind spirals.',
     ],
   },
   {
@@ -82,10 +84,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-28',
     title: 'Maple Valley',
     items: [
-      'New level: Maple Valley — autumn hills, red torii gates, pagodas and lantern-lit lakes.',
-      'Geese in V-lines, wheeling crows, poled riverboats and hovering dragonflies.',
-      'Riverside towns and thatched hamlets among harvested rice fields.',
-      'Phoenix now unlocks after Maple Valley.',
+      'Feature: New level — Maple Valley, with autumn hills, red torii gates, pagodas and lantern-lit lakes.',
+      'Design: Geese in V-lines, wheeling crows, poled riverboats and hovering dragonflies.',
+      'Design: Riverside towns and thatched hamlets among harvested rice fields.',
+      'Design: Phoenix now unlocks after Maple Valley.',
     ],
   },
   {
@@ -93,11 +95,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-27',
     title: 'A quieter title',
     items: [
-      'Redesigned title screen: your bird stays centered with controls at the bottom.',
-      'Swipe level cards to pick where to fly.',
-      'Settings and What’s new now open from the title too.',
-      'Compact bottom cards for Pause and Birds.',
-      'Separate Music and Sound Effects toggles in Settings.',
+      'Design: Redesigned title screen — your bird stays centered with controls at the bottom.',
+      'Feature: Swipe level cards to pick where to fly.',
+      'Design: Settings and What’s new now open from the title too.',
+      'Design: Compact bottom cards for Pause and Birds.',
+      'Feature: Separate Music and Sound Effects toggles in Settings.',
     ],
   },
   {
@@ -105,8 +107,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-27',
     title: 'A flock for every land',
     items: [
-      'Each level keeps its own flock of birds you’ve met there.',
-      'Cleaner app-install prompt that stops asking once installed.',
+      'Feature: Each level keeps its own flock of birds you’ve met there.',
+      'Design: Cleaner app-install prompt that stops asking once installed.',
     ],
   },
   {
@@ -114,11 +116,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-26',
     title: 'Journeys and a flock',
     items: [
-      'Every level now has a beacon journey to a landmark.',
-      'Meet a stray bird at journey’s end to grow your persistent flock.',
-      'Glide inside the clouds in Sea of Clouds and underwater in Coral Atolls.',
-      'Fly through lanterns to read hidden notes.',
-      'Fullscreen at launch, offline app install and What’s new.',
+      'Feature: Every level now has a beacon journey to a landmark.',
+      'Feature: Meet a stray bird at journey’s end to grow your persistent flock.',
+      'Feature: Glide inside the clouds in Sea of Clouds and underwater in Coral Atolls.',
+      'Feature: Fly through lanterns to read hidden notes.',
+      'Feature: Fullscreen at launch, offline app install and What’s new.',
     ],
   },
   {
@@ -126,10 +128,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-18',
     title: 'Lived-in worlds',
     items: [
-      'Every level now features villages, farms, boats, flocks and wildlife.',
-      'Sun shadows, drifting cloud shadows, light shafts and grass.',
-      'Tap to boost (loop removed) and smoother phone performance.',
-      'New bridges and bayside road in Neon Bay; shifting clouds in Sea of Clouds.',
+      'Design: Every level now features villages, farms, boats, flocks and wildlife.',
+      'Design: Sun shadows, drifting cloud shadows, light shafts and grass.',
+      'Design: Tap to boost (loop removed).',
+      'Performance: Smoother phone performance.',
+      'Design: New bridges and bayside road in Neon Bay; shifting clouds in Sea of Clouds.',
     ],
   },
   {
@@ -137,11 +140,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-13',
     title: 'Lagoons and a ringed moon',
     items: [
-      'New level: Coral Atolls — turquoise lagoons, palm islets and coral reefs.',
-      'New level: Ringmoon Shallows — jade spires beneath a ringed giant.',
-      'Hidden discoveries in every level.',
-      'Calmer title, gentle first-flight hints and quieter HUD.',
-      'Left-handed controls, swipeable levels and compact pause menu.',
+      'Feature: New level — Coral Atolls, with turquoise lagoons, palm islets and coral reefs.',
+      'Feature: New level — Ringmoon Shallows, with jade spires beneath a ringed giant.',
+      'Feature: Hidden discoveries in every level.',
+      'Design: Calmer title, gentle first-flight hints and quieter HUD.',
+      'Feature: Left-handed controls, swipeable levels and compact pause menu.',
     ],
   },
   {
@@ -149,10 +152,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-11',
     title: 'Birds and the Sea of Clouds',
     items: [
-      'New level: Sea of Clouds — granite spires above sunrise clouds.',
-      'Choose your bird, plumage and wingtip trail.',
-      'Three unlockable birds: Swallow, Crane and Phoenix.',
-      'Installable offline app and winding wisp runs in Neon Bay.',
+      'Feature: New level — Sea of Clouds, with granite spires above sunrise clouds.',
+      'Feature: Choose your bird, plumage and wingtip trail.',
+      'Feature: Three unlockable birds — Swallow, Crane and Phoenix.',
+      'Feature: Installable offline app and winding wisp runs in Neon Bay.',
     ],
   },
   {
@@ -160,9 +163,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-31',
     title: 'The journey',
     items: [
-      'New level: Red Canyons — desert arches and mesas.',
-      'Gather light across flights to unlock new places.',
-      'New Rest summary card and painterly world visuals.',
+      'Feature: New level — Red Canyons, with desert arches and mesas.',
+      'Feature: Gather light across flights to unlock new places.',
+      'Design: New Rest summary card and painterly world visuals.',
     ],
   },
   {
@@ -170,8 +173,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-24',
     title: 'City of Gold',
     items: [
-      'New level: City of Gold — Jerusalem’s stone and hills.',
-      'New touch steering options: D-pad, side arrows or split pads.',
+      'Feature: New level — City of Gold, with Jerusalem’s stone and hills.',
+      'Feature: New touch steering options — D-pad, side arrows or split pads.',
     ],
   },
   {
@@ -179,9 +182,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-16',
     title: 'First flight',
     items: [
-      'Fly over the Highlands, Neon Bay, Jade River and Aurora Fjords.',
-      'Barrel rolls, dive-bombs and lit lanterns.',
-      'Fullscreen mode and two-finger boost.',
+      'Feature: Fly over the Highlands, Neon Bay, Jade River and Aurora Fjords.',
+      'Feature: Barrel rolls, dive-bombs and lit lanterns.',
+      'Feature: Fullscreen mode and two-finger boost.',
     ],
   },
 ];

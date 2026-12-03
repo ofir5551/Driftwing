@@ -33,7 +33,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   work that players will notice (a level, bird, feature, visible fix, feel change), add a line in the game's voice to it: to the
   top entry while that version hasn't reached `main` yet, otherwise as a new entry on top with
   `package.json`'s version bumped to match (minor for something new, patch for fixes and tweaks).
-  Date it the day it ships to `main`. Leave out what players can't see (refactors, tests, tooling,
+  Date it the day it ships to `main`. Prefix every item with `Feature: `, `Design: `, `Performance: `, or `Bug fix: `. Leave out what players can't see (refactors, tests, tooling,
   the dev channel). Say which line you added (or why none) when reporting back.
 - Strict TS, no `any`. Small modules. Comment the _why_ for flight and audio-scheduling math.
 - Every tunable number goes in `src/core/Config.ts` (auto-exposed in the debug panel).

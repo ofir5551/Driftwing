@@ -20,6 +20,7 @@ describe('changelog', () => {
       expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(e.title.length).toBeGreaterThan(0);
       expect(e.items.length).toBeGreaterThan(0);
+      for (const item of e.items) expect(item).toMatch(/^(Feature|Design|Performance|Bug fix): /);
     }
     for (let i = 1; i < CHANGELOG.length; i++) {
       expect(compareVersions(CHANGELOG[i - 1].version, CHANGELOG[i].version)).toBeGreaterThan(0);

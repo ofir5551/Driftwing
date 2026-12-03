@@ -1327,7 +1327,8 @@ body.steer-split .boost-btn {
   }
 }
 
-/* Brief veil while a level switch rebuilds the world. */
+/* Brief veil while a level switch rebuilds the world. Blocks clicks and swipes while up so
+   another card or Play cannot fire mid-fade. */
 .veil {
   position: fixed;
   inset: 0;
@@ -1335,11 +1336,13 @@ body.steer-split .boost-btn {
   opacity: 0;
   transition: opacity 0.35s ease;
   pointer-events: none !important;
+  touch-action: none;
   z-index: 2;
 }
 
 .veil.show {
   opacity: 1;
+  pointer-events: auto !important;
 }
 
 .pause-stats {

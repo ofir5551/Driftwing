@@ -25,11 +25,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-03',
     title: 'Four new wings',
     items: [
-      'Four new birds join the journey, each with its own plumage and way of flying: the Falcon, the Kingfisher, the Owl and the Kestrel.',
-      'The Falcon owns the stoop, diving steeper and faster with a roaring pull-out; the Kingfisher glides deeper and longer under clouds and water before bursting free in a plume of spray.',
-      'The Owl glides slow and whisper-quiet, drawing wisps from afar and holding its flow longer; the Kestrel beats with a rapid flutter and corkscrews upward on every barrel roll.',
-      'Every bird now carries its own voice and air: a mist wake when the Swallow skims water, taller swirling updrafts for the Crane, ember flares when the Phoenix flaps or rolls, and a steady flame glow on the Phoenix in any plumage.',
-      'Smoother, cooler flight on iPhones and older Android phones, with lighter audio and quieter menus.',
+      'Four new birds: Falcon (fast stoops), Kingfisher (deep dives), Owl (quiet glides) and Kestrel (rising rolls).',
+      'Unique wing effects and calls for every bird, from Swallow mist wakes to Phoenix ember flares.',
+      'Smoother flight on phones, with lighter audio and quieter menus.',
     ],
   },
   {
@@ -37,13 +35,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-02',
     title: 'Dune Sea',
     items: [
-      'A new place to fly, the last on the journey before the Phoenix: the Dune Sea, an endless ocean of sand in the last of the golden hour. Ride the swell: the wisps rise over every crest and pour down every slip face, and great ridges run to the horizon.',
-      'Oases wait in the corridors between the dunes, with palms round a pool, villages of mud brick and fires by the tents. Caravans of camels walk between them, a lantern swinging at the head of each line, and the columns of buried cities stand half drowned in the sand. Star dunes tower over it all.',
-      'Hot-air balloons hang over the sand to swing round, gazelles bound across the corridors, fennec foxes sit by the tents, and now and then a falcon comes to fly alongside you.',
-      'The dunes rise and fall from low fields to mountains of sand, and the sand itself looks like sand.',
-      'Stay for the night: the moon silvers the sand, the balloons glow like lanterns and the Milky Way rises over the dunes.',
-      'The Phoenix now waits a little further along the journey, after the Dune Sea.',
-      'The way-home light is gentler: a single arrow, and the glow grows warmer the farther you have turned from the beacon.',
+      'New level: Dune Sea — golden-hour sand ridges, oases, caravans and buried ruins.',
+      'Hot-air balloons to swing round, bounding gazelles, fennec foxes and passing falcons.',
+      'Night falls with a silvered desert and the Milky Way overhead.',
+      'Phoenix now unlocks after Dune Sea.',
+      'Gentler off-screen beacon glow with a single arrow.',
     ],
   },
   {
@@ -51,10 +47,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-01',
     title: 'Salt Mirror',
     items: [
-      'A new place to fly, the last on the journey before the Phoenix: Salt Mirror, a vast salt flat under a film of water that mirrors the whole sky. Skim low over your own reflection toward an island of giant cacti, and stay for dusk, when the sky turns pink above and below.',
-      'Flamingos wade in lagoons of red water and fly over them in long skeins, salt is raked into rows of white heaps in the shallows, flags fly before a lodge built of salt, and an old train lies rusting out on the dry crust. Snow-capped volcanoes ring the horizon.',
-      'After dark the mirror fills with stars: fly low enough and you glide between two skies.',
-      'The Phoenix now waits a little further along the journey, after Salt Mirror.',
+      'New level: Salt Mirror — a vast salt flat reflecting the sky and stars.',
+      'Fly past cactus islands, flamingos, salt heaps, a salt lodge and a rusting train.',
+      'Phoenix now unlocks after Salt Mirror.',
     ],
   },
   {
@@ -62,26 +57,24 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-30',
     title: 'Straight to the heart',
     items: [
-      'Rising air is back in plenty: columns of swirling wind turn up far more often to launch you skyward.',
-      'In Eden the wisps now lead straight from stop to stop, from the very first moment, without wandering off between them.',
-      'The glow that points to a beacon out of view is bolder now, with a bright double arrow that shows sooner.',
+      'Swirling wind updrafts appear much more often.',
+      'In Eden, wisps now lead straight from stop to stop.',
+      'Stronger off-screen beacon glow with an earlier double arrow.',
     ],
   },
   {
     version: '0.9.2',
     date: '2026-11-29',
     title: 'This way',
-    items: [
-      'Lost sight of the beacon? A warm glow now gathers at the edge of the screen on the side it lies, and fades once it’s back in view.',
-    ],
+    items: ['A warm edge glow points toward off-screen beacons.'],
   },
   {
     version: '0.9.1',
     date: '2026-11-29',
     title: 'Updrafts',
     items: [
-      'Rising air finally lifts you: fly into a column of swirling wind and it launches you high into the sky, no circling needed. The Crane rides it higher still.',
-      'Columns of rising air are rarer now, and they look like what they are, spirals of wind climbing from the ground, so you’ll never mistake one for a beacon. When the wisps lead you into one, follow them up.',
+      'Fly into swirling wind columns to launch skyward (higher still as the Crane).',
+      'Updrafts are rarer and clearly shaped as rising wind spirals.',
     ],
   },
   {
@@ -89,10 +82,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-28',
     title: 'Maple Valley',
     items: [
-      'A new place to fly, the last on the journey before the Phoenix: Maple Valley, a mountain valley in full autumn colour. Glide through the great gate standing in the temple lake, climb tunnels of red gates up the hillsides, and stay for dusk, when lanterns float out on the water.',
-      'Maple Valley is alive: geese cross high overhead in long V lines, crows wheel round the pagodas, smoke curls from the farms and the temples’ incense, boats are poled along the river and across the lake, and red dragonflies hover over the meadows when you fly low.',
-      'Small villages fill Maple Valley: riverside towns of low wooden townhouses with lanterns at their doors (fly down the street between them) and thatched hamlets among the harvested rice fields.',
-      'The Phoenix now waits a little further along the journey, after Maple Valley.',
+      'New level: Maple Valley — autumn hills, red torii gates, pagodas and lantern-lit lakes.',
+      'Geese in V-lines, wheeling crows, poled riverboats and hovering dragonflies.',
+      'Riverside towns and thatched hamlets among harvested rice fields.',
+      'Phoenix now unlocks after Maple Valley.',
     ],
   },
   {
@@ -100,11 +93,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-27',
     title: 'A quieter title',
     items: [
-      'A calmer title: the sky and your bird in the middle, everything you choose at the bottom under your thumb.',
-      'Swipe the places to choose one: the card that settles in the middle is where you’ll fly. A locked one says how much light it needs.',
-      'Settings opens from the title too and sits at the bottom of the screen, with What’s new under Done. A glow on Settings tells you when there is something new.',
-      'The pause card and Birds rest at the bottom, so your bird stays in view.',
-      'Music and sound effects each have their own button in Settings; your device’s volume sets how loud.',
+      'Redesigned title screen: your bird stays centered with controls at the bottom.',
+      'Swipe level cards to pick where to fly.',
+      'Settings and What’s new now open from the title too.',
+      'Compact bottom cards for Pause and Birds.',
+      'Separate Music and Sound Effects toggles in Settings.',
     ],
   },
   {
@@ -112,8 +105,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-27',
     title: 'A flock for every land',
     items: [
-      'Each level now gathers its own flock: the birds you meet in a land stay and fly with you there.',
-      'Installing Driftwing from the launch card now just says it’s installed, without the how-to steps, and stops asking.',
+      'Each level keeps its own flock of birds you’ve met there.',
+      'Cleaner app-install prompt that stops asking once installed.',
     ],
   },
   {
@@ -121,13 +114,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-26',
     title: 'Journeys and a flock',
     items: [
-      'Journeys in every level: a beacon rises over a landmark ahead. Fly through its light to arrive.',
-      'A stray bird waits on a lit cairn at each journey’s end and joins your flock, which stays with you from flight to flight.',
-      'Sea of Clouds: dive into the cloud sea and glide through it for a breath.',
-      'Coral Atolls: glide under deep water for a breath, the reef in sight.',
-      'Lanterns hold notes: reach one to read its message.',
-      'Fullscreen at launch, with how to install Driftwing as an app on your phone or computer.',
-      'What’s new: this list, and the version on the title. A glow tells you when there is more.',
+      'Every level now has a beacon journey to a landmark.',
+      'Meet a stray bird at journey’s end to grow your persistent flock.',
+      'Glide inside the clouds in Sea of Clouds and underwater in Coral Atolls.',
+      'Fly through lanterns to read hidden notes.',
+      'Fullscreen at launch, offline app install and What’s new.',
     ],
   },
   {
@@ -135,13 +126,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-18',
     title: 'Lived-in worlds',
     items: [
-      'Every level is lived-in: villages, farms, boats, flocks and wildlife along the way.',
-      'Soft sun shadows, drifting cloud shadows, light shafts and grass.',
-      'Smoother on phones.',
-      'Neon Bay: real bridges, a bayside road and a promenade where the city meets the sea.',
-      'Sea of Clouds: the cloud sea heaves and drifts, and its banks change shape.',
-      'Boost with one hand: tap to boost. The loop is gone.',
-      'Pause and Rest fade back to the title.',
+      'Every level now features villages, farms, boats, flocks and wildlife.',
+      'Sun shadows, drifting cloud shadows, light shafts and grass.',
+      'Tap to boost (loop removed) and smoother phone performance.',
+      'New bridges and bayside road in Neon Bay; shifting clouds in Sea of Clouds.',
     ],
   },
   {
@@ -149,11 +137,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-13',
     title: 'Lagoons and a ringed moon',
     items: [
-      'New level: Coral Atolls, turquoise lagoons, palm islets and coral reefs.',
-      'New level: Ringmoon Shallows, a jade sea of leaning spires under a ringed giant.',
-      'Hidden discoveries to find in every level.',
-      'A calmer title, gentle first-flight hints and a quieter HUD.',
-      'A compact pause menu, left-handed controls and a level row you can swipe.',
+      'New level: Coral Atolls — turquoise lagoons, palm islets and coral reefs.',
+      'New level: Ringmoon Shallows — jade spires beneath a ringed giant.',
+      'Hidden discoveries in every level.',
+      'Calmer title, gentle first-flight hints and quieter HUD.',
+      'Left-handed controls, swipeable levels and compact pause menu.',
     ],
   },
   {
@@ -161,11 +149,10 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-11-11',
     title: 'Birds and the Sea of Clouds',
     items: [
-      'Birds: pick your bird, its plumage and its wingtip trail.',
-      'Three new birds to earn: the nimble Swallow, the Crane for long glides and thermals, and the blazing Phoenix.',
-      'New level: Sea of Clouds, granite spires above a sea of cloud at sunrise.',
-      'Install Driftwing as an app and fly offline.',
-      'Neon Bay: wisp runs turn and change lanes, so the city asks for steering.',
+      'New level: Sea of Clouds — granite spires above sunrise clouds.',
+      'Choose your bird, plumage and wingtip trail.',
+      'Three unlockable birds: Swallow, Crane and Phoenix.',
+      'Installable offline app and winding wisp runs in Neon Bay.',
     ],
   },
   {
@@ -173,10 +160,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-31',
     title: 'The journey',
     items: [
-      'New level: Red Canyons, desert canyons, stone arches and mesas.',
-      'Light you gather adds up over every flight and opens new places along the journey.',
-      'Rest: end a flight and see how it went.',
-      'More painterly worlds, and a finer bird with arched wings and tail streamers.',
+      'New level: Red Canyons — desert arches and mesas.',
+      'Gather light across flights to unlock new places.',
+      'New Rest summary card and painterly world visuals.',
     ],
   },
   {
@@ -184,8 +170,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-24',
     title: 'City of Gold',
     items: [
-      'New level: City of Gold, Jerusalem’s stone and hills.',
-      'More ways to steer by touch: a D-pad, side arrows, or split pads under each thumb.',
+      'New level: City of Gold — Jerusalem’s stone and hills.',
+      'New touch steering options: D-pad, side arrows or split pads.',
     ],
   },
   {
@@ -193,10 +179,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-10-16',
     title: 'First flight',
     items: [
-      'Glide over the Highlands, Neon Bay, Jade River and the Aurora Fjords.',
-      'Tricks: barrel rolls and dive-bombs.',
-      'Lit lanterns to fly through.',
-      'Fullscreen, and a second finger to boost.',
+      'Fly over the Highlands, Neon Bay, Jade River and Aurora Fjords.',
+      'Barrel rolls, dive-bombs and lit lanterns.',
+      'Fullscreen mode and two-finger boost.',
     ],
   },
 ];

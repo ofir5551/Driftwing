@@ -845,9 +845,9 @@ export const Config = {
     surf: 1, // the foam breaking at the cliffs' feet
     swell: 2.4, // m from crest to trough of the swell the sea heaves on
     swellLength: 130, // m between crests (deep water: a 9 s swell running in at 14 m/s)
-    crash: 1, // how much spray a crest throws up a cliff it meets (0 none)
-    crashDensity: 1, // spray puffs per metre of wall hit head on by a set's big wave
-    crashHeight: 60, // m, the most spray thrown up the tallest walls
+    crash: 1, // how much white water a crest throws up a cliff it meets (0 none)
+    crashHeight: 60, // m, the highest a wave climbs the tallest walls
+    crashOff: 8.5, // m the climbing water stands off the foot (clear of the face's ribs)
     crashRange: 700, // m from the bird within which crests throw spray
     // The storm (squalls passing over: rain, lightning, gusts).
     wind: 11, // m/s the squalls drift and the rain slants with (along the coast, a little onshore)

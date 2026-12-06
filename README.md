@@ -242,8 +242,9 @@ you back to choose again).
   Moher. The stirring one: big swells, gusts that lift you and shafts of sun through torn cloud.
   Sheer walls of weathered sandstone up to 175 m high run for kilometres along one endless
   coast, ribbed and streaked by the rain, with grass and seabirds on their ledges, above a
-  heaving sea running high with whitecaps. The swell rolls in and bursts in white water up the
-  walls and stacks, the big waves of each set highest. The flight opens low along the wall toward the Old
+  heaving sea running high with whitecaps. The swell rolls in and climbs the walls and stacks in
+  sheets of white water that tear into froth and pour back down the rock, the big waves of each
+  set highest. The flight opens low along the wall toward the Old
   Man, a great stack standing off the cliff, and through the narrow sound inside it. A round stone
   tower watches from the cliff top, with a flagstone fence along the path. Up top lies a green
   plateau of walled fields, sheep and gorse; harbour villages sit where the cliffs come down to a
@@ -400,7 +401,7 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   and out into ribs and gullies, painted per pixel as weathered sandstone and lit with a smooth
   seaward normal turned by the ribs (the lattice's own facets glinted under the toon ramp); one
   swell (`world/swell.ts`) heaves the water (a ring mesh round the eye), times the surf and
-  throws the crashes, puffs placed on the GPU from their birth when a crest meets a wall; the
+  the crashes, a sheet per stretch of shore climbing the face, timed per pixel from the swell; the
   squalls are a pure field drifting with the wind (rain, strikes, gusts) drawn as billboard
   cloud, slanted rain cylinders shaded by the chord through them, and streaks round the eye;
   the far headlands and rainbow are the `storm` backdrop.

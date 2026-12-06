@@ -35,6 +35,7 @@ import {
 } from './shapes';
 import { Surf } from './Surf';
 import { Crashes } from './Crashes';
+import type { Stack } from './CoastLayout';
 
 /** How far each prop kind is drawn: 0 always, 1 within propDistance, 2 within smallPropDistance. */
 const RANGE = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 2];
@@ -68,7 +69,7 @@ const WHITE_BIRD = new THREE.Color(3.6, 3.6, 3.5);
 export class CoastDecor implements ChunkDecor<CoastChunk> {
   readonly group = new THREE.Group();
   readonly surf = new Surf();
-  readonly crashes = new Crashes();
+  readonly crashes: Crashes;
   private time = 0;
   private readonly material = propMaterial();
   private readonly rock = rockMaterial();
@@ -89,6 +90,37 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
 
   constructor(private readonly layout: CoastLayout) {
     this.scatterer = new CoastScatter(layout);
+    const near: Stack[] = [];
+    this.crashes = new Crashes((x, z, out) => {
+      // On a stack's waterline: its own normal (round its ellipse), height and lean.
+      for (const st of layout.stacksNear(x, z, 12, near)) {
+        const R = layout.stackR(st, 0);
+        const a = R * st.sq;
+        const cy = Math.cos(st.yaw);
+        const sy = Math.sin(st.yaw);
+        const dx = x - st.x;
+        const dz = z - st.z;
+        const u = dx * cy - dz * sy;
+        const v = dx * sy + dz * cy;
+        const e = Math.hypot(u / a, v / R);
+        if (e < 0.7 || e > 1.4) continue;
+        const gu = u / (a * a);
+        const gv = v / (R * R);
+        const g = Math.hypot(gu, gv) || 1;
+        out.nx = (gu * cy + gv * sy) / g;
+        out.nz = (-gu * sy + gv * cy) / g;
+        out.cliff = st.top;
+        const up = Math.min(st.top * 0.4, 40);
+        out.lean = Math.min(Math.max(0, (R - layout.stackR(st, up)) / up), 1.2);
+        return;
+      }
+      layout.coast(x, z);
+      const g = Math.hypot(layout.cgx, layout.cgz) || 1;
+      out.nx = -layout.cgx / g;
+      out.nz = -layout.cgz / g;
+      out.cliff = layout.cliffH(x, z);
+      out.lean = Math.min(this.scatterer.lean(x, z, out.nx, out.nz, out.cliff), 1.2);
+    });
     const geos: THREE.BufferGeometry[] = [
       wallGeometry(),
       sheepGeometry(),
@@ -137,7 +169,7 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     }
     this.birds = this.make(flockBirdGeometry(), 3000, 'gannets', this.material);
     this.panes = this.make(glassGeometry(), 1500, 'glow', this.paneMaterial);
-    this.group.add(this.contact.mesh, this.surf.mesh, this.crashes.mesh);
+    this.group.add(this.contact.mesh, this.surf.mesh, this.crashes.group);
   }
 
   private make(
@@ -288,7 +320,12 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     const night = smoothstep(0.08, 0.6, day.palette.stars) * Config.coast.lights;
     this.paneMaterial.color.copy(DAY_PANE).lerp(NIGHT_PANE, night);
     this.surf.frame(time, day);
-    this.crashes.light(this.surf.lit, this.surf.shade);
+    this.crashes.light(
+      this.surf.lit,
+      this.surf.shade,
+      day.palette.water,
+      smoothstep(0.2, 0.85, day.palette.stars),
+    );
     this.time = time;
   }
 

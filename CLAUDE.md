@@ -276,8 +276,9 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   boats, walls (off steep ground), sheep, gorse, rocks, gannets, the tower and the flagstone fence
   by it, glows, and the shoreline traced by marching squares for the surf, stacks' waterlines
   included), `CoastDecor` (instancing, near/far stacks, casters, contact shadows), `Surf` (foam
-  rows on the swell's beat, refilled from the chunks' shoreline), `Crashes` (spray thrown up a
-  wall when a crest meets it: GPU puffs from their birth in a ring), `weather` (pure: squalls
+  rows on the swell's beat, refilled from the chunks' shoreline), `Crashes` (white water climbing
+  a wall when a crest meets it: a sheet per shore segment, joined at shared ends, aged per pixel
+  from the swell; `SURF_STRIDE` carries each segment's face lean), `weather` (pure: squalls
   drifting with the wind, rain, strikes, gusts), `Storm` (squall clouds, slanted rain
   cylinders, streaks round the eye, bolts, thunder's delay; writes `World.weather`), `land` (ground colour,
   `aCoast` and `aSea`: the cliffs lit with a smooth seaward normal turned by the ribs),

@@ -219,8 +219,7 @@ export class CoastWorld implements World {
       .multiplyScalar(1 - 0.3 * rain);
     u.uMistTime.value = time;
     this.decor.frame(day, time);
-    const F = this.storm.field;
-    this.decor.crashes.frame(time, this.bx, this.bz, F.windX * K.wind, F.windZ * K.wind);
+    this.decor.crashes.frame(time, this.bx, this.bz);
     (this.lamps.material as THREE.MeshBasicMaterial).color
       .copy(DAY_LAMP)
       .lerp(NIGHT_LAMP, night * K.lights);

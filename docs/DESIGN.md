@@ -1346,12 +1346,17 @@ off them and a lace of foam trailing behind, gale streaks along the wind. Every 
 is the big one of a set, the sets arriving at different times along the coast. The surf
 (`Surf`) keeps the same beat: each crest comes in as a line of white, breaks at the foot in a
 boil that spreads back out and thins to lace. When a crest reaches a wall that faces it the
-wall throws spray (`Crashes`): white water erupting up the face along the stretch hit (racing
-along it, the swell meeting the coast a little aslant), up to 60 m on the tallest walls for a
-set's big wave, hanging, blowing downwind and falling back, a boil spreading over the water at
-the foot. Stacks are rung by the surf and crash too. Puffs are placed on the GPU from their
-birth; the CPU only watches the shore for crests. The low sheet of spray before it read as a
-row of waterfalls; an upright one too.
+water climbs the face (`Crashes`): a sheet of white along the stretch it hits, standing off the
+foot clear of the ribs and setting back with the rock as it rises, its top torn into rounded
+lobes and froth; it stalls, falls back and parts into streaks pouring down the rock. A set's big
+wave climbs up to 60 m on the tallest walls. Each stretch of shore is one quad; neighbours share
+the height and the coast's normal at their common end (from smooth fields: the coast's own
+gradient and cliff, the wave's size, a wander), and the wave's age is read from the swell per
+pixel, so a crash is one sheet racing along the wall with the crest and tapering where the wall
+turns away. Stacks take their ellipse's normal and their own height. The CPU only watches the
+shore for crests. Before it, round billboard puffs shot up the wall read as smoke or cotton (the
+player disliked them), and a veil of spray blown off the top did too; a low sheet of spray
+leaning out read as a row of waterfalls.
 
 Weather (`weather.ts`, pure; `Storm` draws it): the storm passes rather than sits. Squalls
 drift along the coast with the wind (11 m/s, a little onshore) on a grid that drifts with them,

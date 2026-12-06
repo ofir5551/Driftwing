@@ -31,8 +31,11 @@ export const KINDS = 13;
 export const PROP_STRIDE = 10;
 /** A glow record (a lit window or lamp): x, y, z, yaw, size. */
 export const GLOW_STRIDE = 5;
-/** A shoreline segment for the surf: x0, z0, x1, z1, seaward normal x, z, cliff height. */
-export const SURF_STRIDE = 7;
+/**
+ * A shoreline segment for the surf: x0, z0, x1, z1, seaward normal x, z, cliff height, and the
+ * face's lean (m it sets back inland per m up, low on the face: the crashes climb it).
+ */
+export const SURF_STRIDE = 8;
 /** A flock record (seabirds wheeling round a stack): x, y, z. */
 export const BIRD_STRIDE = 3;
 /** Height of the lighthouse tower's unit geometry (others scale from it). */
@@ -106,6 +109,8 @@ export class CoastScatter {
   private stackSurf(c: CoastChunk, st: Stack): void {
     const R = this.L.stackR(st, 0);
     const a = R * st.sq;
+    const up = Math.min(st.top * 0.4, 40);
+    const lean = Math.max(0, (R - this.L.stackR(st, up)) / up);
     const n = Math.max(12, Math.ceil((Math.PI * (a + R)) / SURF_STEP));
     const cy = Math.cos(st.yaw);
     const sy = Math.sin(st.yaw);
@@ -122,7 +127,7 @@ export class CoastScatter {
         const gu = Math.cos(tm) / a;
         const gv = Math.sin(tm) / R;
         const g = Math.hypot(gu, gv);
-        c.surf.push(px, pz, x, z, (gu * cy + gv * sy) / g, (-gu * sy + gv * cy) / g, st.top);
+        c.surf.push(px, pz, x, z, (gu * cy + gv * sy) / g, (-gu * sy + gv * cy) / g, st.top, lean);
       }
       px = x;
       pz = z;
@@ -305,17 +310,29 @@ export class CoastScatter {
           const mz = (pts[k + 1] + pts[k + 3]) / 2;
           L.coast(mx, mz);
           const g = Math.hypot(L.cgx, L.cgz) || 1;
+          const nx = -L.cgx / g;
+          const nz = -L.cgz / g;
+          const cliff = L.cliffH(mx, mz);
           c.surf.push(
             pts[k],
             pts[k + 1],
             pts[k + 2],
             pts[k + 3],
-            -L.cgx / g,
-            -L.cgz / g,
-            L.cliffH(mx, mz),
+            nx,
+            nz,
+            cliff,
+            this.lean(mx, mz, nx, nz, cliff),
           );
         }
       }
+  }
+
+  /** How far the face sets back per metre up, found by walking inland till the rock is that high. */
+  lean(x: number, z: number, nx: number, nz: number, cliff: number): number {
+    const y = Math.min(cliff * 0.4, 40);
+    if (y < 6) return 0;
+    for (let d = 0; d <= 36; d += 1.5) if (this.L.height(x - nx * d, z - nz * d) >= y) return d / y;
+    return 36 / y;
   }
 
   /** The small things of a chunk (walls, sheep, gorse, sea rocks), on first need. */

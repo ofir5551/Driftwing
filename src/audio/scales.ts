@@ -200,6 +200,20 @@ export const DUNES_KEYS: DayKey[] = [
   { root: 62, mode: 'hijaz' }, // D, twilight
 ];
 
+/**
+ * The Storm Coast: the airs of the Atlantic edge (Ireland, the Faroes). A suspended pentatonic
+ * at the grey first light, the dorian of the old airs by day, mixolydian's bright flat seventh
+ * as the storm breaks into the golden hour, the major pentatonic of a lit harbour at dusk and
+ * the minor under the stars and the lighthouses.
+ */
+export const COAST_KEYS: DayKey[] = [
+  { root: 62, mode: 'susPenta' }, // D, dawn
+  { root: 64, mode: 'dorianPenta' }, // E, day
+  { root: 57, mode: 'dominantPenta' }, // A, golden hour
+  { root: 62, mode: 'majorPenta' }, // D, dusk
+  { root: 59, mode: 'minorPenta' }, // B, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

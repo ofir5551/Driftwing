@@ -398,6 +398,9 @@ export const Config = {
     maple: { shadows: 0.58, clouds: 0.28, shafts: 0.65 },
     salt: { shadows: 0.55, clouds: 0.3, shafts: 0.5 },
     dunes: { shadows: 0.6, clouds: 0.22, shafts: 0.55 },
+    // A breaking storm: heavy cloud shadows (cover: their share of the sky, lower = more)
+    // racing over the sea (drift: times the usual wind), the sun through the gaps in shafts.
+    coast: { shadows: 0.55, clouds: 0.6, shafts: 0.85, cover: 0.42, drift: 2.6 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -801,6 +804,46 @@ export const Config = {
     milkyWay: 1, // brightness of the Milky Way after dark
     lights: 1, // brightness of the fires, windows and lanterns after dark
   },
+  coast: {
+    // Plan (read when a level is created).
+    coastScale: 0.00055, // frequency of the land-and-sea noise: a headland or a bay every ~2 km
+    wiggle: 0.3, // strength of the finer noise that bites coves and pushes out points
+    landBias: 0.04, // added to the noise: a little more land than sea
+    cliffMin: 14, // m, the lowest cliff (a stretch of low rocks)
+    cliffMax: 105, // m, the highest
+    cliffScale: 0.0013, // frequency of the cliffs' height along the coast
+    wall: 7, // m, the cliff face's width at its foot (plus a share of its height)
+    crag: 0.12, // buttresses and gullies down the face, as a share of its height
+    moor: 60, // m the moor's hills rise inland
+    bed: -24, // m, the sea floor off the cliffs
+    stackCell: 140, // m, grid cell that may hold one sea stack
+    stackChance: 0.6, // share of the cells with one, where the coast is near
+    stackNear: 22, // m, the least water between a stack and its cliff
+    stackFar: 230, // m, the farthest out from the cliffs a stack stands
+    stackMin: 7, // m, the slenderest stack's radius
+    stackMax: 19, // m, the stoutest
+    archAhead: 380, // m from the spawn to the Great Arch, along the coast
+    archSpan: 21, // m, half the arch's opening
+    archHeight: 30, // m, the opening's height over its springing line
+    lightCell: 2300, // m, grid cell that may hold a lighthouse on a headland
+    lightChance: 0.6,
+    villageCell: 1700, // m, grid cell that may hold a harbour village in a cove
+    villageChance: 0.65,
+    villageReach: 95, // m, a village's houses reach this far from its harbour
+    fieldCell: 46, // m between the walls of the clifftop fields
+    canopy: 2.5, // m, gorse counts as soft ground this high where it grows thickest
+    // Look.
+    rough: 0.85, // how rough the sea runs: swell, whitecaps (0 calm)
+    surf: 1, // the foam breaking at the cliffs' feet
+    spray: 1, // the spray thrown up the cliffs by the bigger waves
+    haze: 0.05, // distance haze over the sea
+    headlandsDistance: 8000, // m, how far the painted headlands pretend to be
+    rain: 0.75, // the rain curtains hanging under the far squalls
+    rainbow: 0.55, // the rainbow opposite a low sun
+    lights: 1, // brightness of the windows and lamps after dark
+    beamSpeed: 0.55, // rad/s, the lighthouses' beams
+    beam: 0.45, // the beams' strength far from a lamp (thinned close to one)
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -989,7 +1032,8 @@ export const Config = {
     maple: 3550,
     salt: 3800,
     kestrel: 3925, // hoverer & vertical climber
-    dunes: 4050, // the newest level, just before the final bird
+    dunes: 4050,
+    coast: 4175, // the newest level, just before the final bird
     phoenix: 4300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {

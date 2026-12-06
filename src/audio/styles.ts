@@ -2,6 +2,7 @@ import {
   ATOLL_KEYS,
   CANYON_KEYS,
   CITY_KEYS,
+  COAST_KEYS,
   DAY_KEYS,
   DUNES_KEYS,
   EDEN_KEYS,
@@ -28,7 +29,8 @@ export type Voice =
   | 'horn'
   | 'harp'
   | 'panpipe'
-  | 'imzad';
+  | 'imzad'
+  | 'whistle';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -61,8 +63,9 @@ export interface MusicStyle {
   /** Level of the soft beat; 0 = none. */
   pulse: number;
   /** The beat's pattern: a swung lo-fi kit (default), maqsum on a frame drum, an island lilt
-   *  of shaker and log drum, or the tende's 3+3+2 camel gait with hand claps. */
-  beat?: 'lofi' | 'maqsum' | 'island' | 'tende';
+   *  of shaker and log drum, the tende's 3+3+2 camel gait with hand claps, or a bodhrán's
+   *  rolling jig strokes. */
+  beat?: 'lofi' | 'maqsum' | 'island' | 'tende' | 'bodhran';
 }
 
 /** Highlands: the original pastoral score, airy saw pads and FM bells. */
@@ -299,4 +302,25 @@ export const DUNES_MUSIC: MusicStyle = {
   arp: { pattern: [0, 2, 1, 2, 0, 3, 2, 1], perStep: 1, octave: 0 },
   pulse: 0.55,
   beat: 'tende',
+};
+
+/**
+ * The Storm Coast: stirring, the wind at its back. A tin whistle that cuts and slides into its
+ * notes, over a soft triangle pad and an open-fifth drone like pipes held under a slow air; a
+ * bodhrán rolling under it in sixes, deep on the downbeats and quickening with flow; an
+ * arpeggio climbing like a reel, and a hall's reverb rather than the desert's.
+ */
+export const COAST_MUSIC: MusicStyle = {
+  keys: COAST_KEYS,
+  bpm: 74,
+  progression: [0, 3, 4, 0, 2, 3, 4, 0],
+  voice: 'whistle',
+  density: 0.85,
+  grace: 0.3,
+  pad: { wave: 'triangle', detune: 7, attack: 2.5, release: 4, level: 0.05 },
+  droneFifth: 0.6,
+  reverb: 1.15,
+  arp: { pattern: [0, 2, 4, 5, 4, 2, 1, 2], perStep: 1, octave: 12 },
+  pulse: 0.5,
+  beat: 'bodhran',
 };

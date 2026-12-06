@@ -478,7 +478,13 @@ export class Game {
     const cam = this.chase.camera;
     this.applyPalette();
     this.sky.update(this.day, cam, this.time);
-    this.water.update(this.day, cam, this.time, this.level.waterClarity ?? 0);
+    this.water.update(
+      this.day,
+      cam,
+      this.time,
+      this.level.waterClarity ?? 0,
+      this.level.rough ?? 0,
+    );
     this.clouds.update(this.day, cam.position, this.time);
     for (const fn of this.frameHooks) fn(dt, this.time);
     this.reflect(cam);
@@ -532,9 +538,12 @@ export class Game {
     );
     contactUniforms.uFar.value = L.contactRange;
     this.composer.shaftStrength = this.levelLight.shafts * Config.render.lightShafts;
+    const ll = this.levelLight;
     updateCloudShadows(
-      cloudShadowStrength(this.levelLight.clouds, Config.render.cloudShadows, this.day.sunDir.y),
+      cloudShadowStrength(ll.clouds, Config.render.cloudShadows, this.day.sunDir.y),
       this.time,
+      'cover' in ll ? ll.cover : Config.light.cloudCover,
+      'drift' in ll ? ll.drift : 1,
     );
     if (--this.sceneryTimer <= 0) {
       this.sceneryTimer = 60;

@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -70,7 +70,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `levels/`: `World` interface + `LevelDef`; `Highlands` (chunks, scenery, islands), `City`, `Karst`
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
-  `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea),
+  `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -263,6 +263,25 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   planned back to front, crest runs, star-dune and balloon swings, oasis crossings), `finds`, `destinations` (only landmarks the bird can reach without a mountain of
   sand between), `DuneWorld`. The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
   `Music`'s `imzad` voice, the drum its `tende` beat.
+- `world/coast/`: `CoastLayout` (pure: land and sea split on a noise's zero contour (`coast`,
+  the signed distance), cliffs of wandering height (`cliffH`) as terrain that `solidTop` reports,
+  moor and walled fields inland; sea stacks on a grid lathed from `stackProfile`, the Great Arch
+  ahead of the spawn (the canyon's arch shape, with an underside), the Old Man beyond it kept
+  off the opening run, lighthouses on headlands, harbour villages in coves where the cliff falls
+  to a beach; `standingTop` for what stands up out of the sea, which the wisps' `clear` uses),
+  `CoastScatter` (pure, per chunk: houses, chapels, piers, boats, walls, sheep, gorse, rocks,
+  gannets, glows, and the shoreline traced by marching squares for the surf), `CoastDecor`
+  (instancing, near/far stacks, casters, contact shadows), `Surf` (foam rows and billowing spray
+  up the high cliffs, refilled from the chunks' shoreline), `land` (ground colour, `aCoast` and
+  `aSea`: the cliffs lit with a smooth seaward normal), `materials` (the shared basalt paint for
+  cliffs, stacks and arch; the beams' soft-edged shader), `cover`, `shapes`, `CoastWisps` (cliff
+  runs in one sense round the coast, headland climbs and dives, stack slaloms and swings, the
+  opening through the arch; generic patterns only over open sea), `finds`, `destinations` (a
+  sea lane on `walkDestinations`), `CoastWorld` (beams per frame; updrafts off the high
+  cliffs via `thermalOk`). The rough sea is `Water`'s `rough` (`LevelDef.rough`); the squalls,
+  rain, far headlands and rainbow are the `storm` backdrop in `Sky`; racing cloud shadows are
+  `levelLight`'s `cover`/`drift`. The tin whistle is `Music`'s `whistle` voice, the bodhrán its
+  `bodhran` beat.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

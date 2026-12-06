@@ -34,6 +34,9 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   salt: { first: 120, total: 8 },
   // Mountains of sand between some landmarks: journeys keep to those the bird can reach.
   dunes: { first: 140, total: 7 },
+  // The sea lane winds round every bay and point; the bot, never flapping, loses the ribbon
+  // where it curls round a headland it cannot climb.
+  coast: { first: 320, total: 5 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

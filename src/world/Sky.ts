@@ -51,6 +51,10 @@ uniform float uDunes;
 uniform float uDunesBase;
 uniform vec3 uSand;
 uniform float uMilky;
+uniform float uStorm;
+uniform float uStormBase;
+uniform float uRain;
+uniform float uRainbow;
 varying vec3 vDir;
 
 float hash(vec3 p) {
@@ -169,6 +173,40 @@ float summit(float az, float n, float seed, out float side) {
     if (v > h) {
       h = v;
       side = sign(q);
+    }
+  }
+  return h;
+}
+
+// A far Atlantic coast: n cells of azimuth, some holding a headland, a long plateau with a
+// gently rolling top that rises toward its seaward end and drops there in a sheer cliff, the
+// landward end falling more gently. Writes how near (0..1) the azimuth is to a cliff end and
+// which way that face looks (-1 or +1, in azimuth). Periodic in azimuth.
+float headland(float az, float n, float seed, out float cliff, out float side) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  cliff = 0.0;
+  side = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    if (hash1(id + 2.3) < 0.4) continue;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.4;
+    float hw = 0.25 + 0.35 * hash1(id + 1.1);
+    // Which end faces the sea (and is the sheer one).
+    float dir = hash1(id + 4.7) < 0.5 ? -1.0 : 1.0;
+    float q = (x - centre) / hw * dir; // -1 landward end .. +1 seaward end
+    if (abs(q) >= 1.0) continue;
+    float sheer = smoothstep(1.0, 0.985, q);
+    float gentle = smoothstep(-1.0, -0.6, q);
+    float tall = 0.4 + 0.6 * hash1(id + 7.9);
+    float v = tall * (0.7 + 0.3 * (q * 0.5 + 0.5)) * sheer * gentle;
+    v *= 1.0 + 0.04 * sin(q * 17.0 + id) + 0.02 * sin(q * 43.0 - id);
+    if (v > h) {
+      h = v;
+      cliff = smoothstep(0.93, 0.995, q);
+      side = dir;
     }
   }
   return h;
@@ -624,6 +662,81 @@ void main() {
     col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
   }
 
+  // The Storm Coast: squalls trailing curtains of rain over the sea, far headlands in two
+  // washes, sheer at their seaward ends (the cliff faces catch the low sun), and a rainbow
+  // standing opposite a low sun where the rain is.
+  if (uStorm > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uStormBase;
+    float toSun = sin(atan(uSunDir.x, uSunDir.z) - az);
+    float day = smoothstep(-0.1, 0.1, uSunDir.y);
+    float sunFacing = max(dot(normalize(vec2(d.x, d.z) + 1e-5), normalize(uSunDir.xz + 1e-5)), 0.0);
+    // Rain: each squall a curtain hanging from a dark cloud base, slanted by the wind, combed
+    // into streaks, frayed at the foot; they drift slowly round the horizon.
+    if (uRain > 0.0) {
+      for (int i = 0; i < 2; i++) {
+        float fi = float(i);
+        float n = 7.0 + 4.0 * fi;
+        float x = ((az + uTime * (0.0035 + 0.002 * fi)) / 6.2831853 + 0.5) * n;
+        float c = floor(x);
+        float id = mod(c, n) + 31.0 + fi * 9.0;
+        if (hash1(id) < 0.45) continue;
+        float top = 0.05 + 0.05 * hash1(id + 1.3) - 0.012 * fi;
+        float slant = (hm / top) * 0.12;
+        float across = (fract(x) - 0.5 - (hash1(id + 2.1) - 0.5) * 0.3 + slant) / (0.12 + 0.12 * hash1(id + 3.3));
+        float body = smoothstep(1.0, 0.45, abs(across));
+        float fall = smoothstep(top, top * 0.55, hm) * smoothstep(-0.006, 0.004 + 0.01 * hash1(id + 4.4) * abs(across), hm);
+        float streak = 0.7 + 0.3 * sin((across * 9.0 + hm * 60.0) * 6.0 + id) * sin(across * 31.0 - id);
+        float a = body * fall * streak * uRain * (0.55 - 0.15 * fi);
+        // The base of the squall cloud the curtain hangs from.
+        float base = smoothstep(1.4, 0.6, abs(across)) * smoothstep(top - 0.01, top + 0.002, hm) * smoothstep(top + 0.045, top + 0.01, hm);
+        vec3 rc = mix(uFog, uInk, 0.35) * mix(0.9, 1.0, day);
+        // Rain between the eye and a low sun glows.
+        rc = mix(rc, uFog + uSun * 0.25, sunFacing * sunFacing * 0.5 * day);
+        col = mix(col, rc, clamp(a, 0.0, 0.8));
+        col = mix(col, mix(uFog, uInk, 0.5) * 0.9, base * 0.6 * uRain);
+      }
+    }
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float amp = 0.014 + 0.01 * fi;
+      float cliff;
+      float side;
+      float top = headland(az + fi * 2.7, 13.0 - fi * 4.0, fi * 11.0, cliff, side) * amp;
+      float m = smoothstep(top + 0.0008, top - 0.0008, hm);
+      if (m <= 0.0) continue;
+      float lit = 0.86 + 0.25 * side * clamp(toSun * 3.0, -1.0, 1.0) * day;
+      vec3 land = mix(uFog, uInk, 0.3 + 0.12 * fi) * lit;
+      // A faint green of turf along the top in the near wash.
+      land = mix(land, land * vec3(0.92, 1.06, 0.9), smoothstep(top * 0.7, top, hm) * fi);
+      // The sheer seaward face: lighter rock lit by the low sun, or dark in its shadow.
+      vec3 face = mix(uFog, uInk, 0.18) * (0.85 + 0.35 * side * clamp(toSun * 3.0, -1.0, 1.0) * day);
+      face = mix(face, face * uSun, 0.25 * day);
+      land = mix(land, face, cliff);
+      land = mix(land, uFog, (1.0 - smoothstep(-0.003, top * 0.6, hm)) * 0.7);
+      col = mix(col, land, m);
+      peak = max(peak, m);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+    // The rainbow: the primary bow at 40.6-42.4 degrees round the antisolar point, red
+    // outermost, a faint secondary at 50-53 with its colours reversed and the sky a shade
+    // brighter inside the bow. Patchy: it shows only where the rain is.
+    if (uRainbow > 0.0) {
+      float ang = acos(clamp(dot(d, -uSunDir), -1.0, 1.0));
+      float x1 = (ang - 0.7086) / 0.0314;
+      float x2 = (0.925 - ang) / 0.05;
+      float spot = smoothstep(0.35, 0.7, vnoise3(d * 3.0 + vec3(uTime * 0.01, 0.0, 0.0)));
+      float fade = uRainbow * spot * (1.0 - 0.6 * peak) * smoothstep(-0.02, 0.03, h);
+      vec3 spec1 = vec3(smoothstep(0.4, 0.85, x1), 1.0 - abs(x1 - 0.5) * 2.2, smoothstep(0.55, 0.1, x1));
+      float band1 = smoothstep(-0.2, 0.1, x1) * smoothstep(1.2, 0.9, x1);
+      vec3 spec2 = vec3(smoothstep(0.4, 0.85, x2), 1.0 - abs(x2 - 0.5) * 2.2, smoothstep(0.55, 0.1, x2));
+      float band2 = smoothstep(-0.2, 0.1, x2) * smoothstep(1.2, 0.9, x2);
+      float inside = smoothstep(0.45, 0.7, ang) * step(ang, 0.7086);
+      col += (clamp(spec1, 0.0, 1.0) * band1 * 0.16 + clamp(spec2, 0.0, 1.0) * band2 * 0.05) * fade;
+      col += uFog * inside * 0.05 * fade;
+    }
+  }
+
   // The Milky Way after dark: a soft band up from the horizon ahead and to the left (clear of
   // the moon, which rides ahead), arching overhead, brightest toward its core near the horizon,
   // clotted into clouds and split by dark lanes of dust, thick with faint stars.
@@ -682,7 +795,8 @@ void main() {
  * What a level paints into the sky beyond its world: nothing, Fuji, karst ridges, the aurora,
  * rolling hills, desert mesas, great snow peaks beyond a cloud sea, cumulus over the ocean, or
  * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat, or
- * far dune ridges (with the Milky Way after dark).
+ * far dune ridges (with the Milky Way after dark), or a stormy sea's far headlands, rain and
+ * rainbow.
  */
 export type Backdrop =
   | 'none'
@@ -696,7 +810,8 @@ export type Backdrop =
   | 'giant'
   | 'maples'
   | 'volcanoes'
-  | 'dunes';
+  | 'dunes'
+  | 'storm';
 
 const RUST = new THREE.Color('#9a4a30');
 const SAND = new THREE.Color('#e3a463');
@@ -749,6 +864,10 @@ export class Sky {
       uDunesBase: { value: 0 },
       uSand: { value: new THREE.Color() },
       uMilky: { value: 0 },
+      uStorm: { value: 0 },
+      uStormBase: { value: 0 },
+      uRain: { value: 0 },
+      uRainbow: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -787,6 +906,16 @@ export class Sky {
     this.u.uMaples.value = this.backdrop === 'maples' ? 1 : 0;
     this.u.uVolcanoes.value = this.backdrop === 'volcanoes' ? 1 : 0;
     this.u.uDunes.value = this.backdrop === 'dunes' ? 1 : 0;
+    const storm = this.backdrop === 'storm';
+    this.u.uStorm.value = storm ? 1 : 0;
+    this.u.uRain.value = storm ? Config.coast.rain : 0;
+    // A rainbow needs the sun up behind the eye; physics hides it once the sun is high. Not by
+    // the moon (the night's "sun"): it goes as the stars come out.
+    this.u.uRainbow.value = storm
+      ? Config.coast.rainbow *
+        Math.min(Math.max((day.sunDir.y - 0.01) / 0.05, 0), 1) *
+        (1 - Math.min(Math.max((p.stars - 0.1) / 0.3, 0), 1))
+      : 0;
     // The Milky Way comes out once the sky is properly dark.
     this.u.uMilky.value =
       this.backdrop === 'dunes' ? Math.max(0, (p.stars - 0.4) / 0.6) * Config.dunes.milkyWay : 0;
@@ -819,6 +948,7 @@ export class Sky {
     this.u.uMaplesBase.value = drop / Math.hypot(drop, Config.maple.ridgeDistance);
     this.u.uVolcanoBase.value = drop / Math.hypot(drop, Config.salt.volcanoDistance);
     this.u.uDunesBase.value = drop / Math.hypot(drop, Config.dunes.ridgeDistance);
+    this.u.uStormBase.value = drop / Math.hypot(drop, Config.coast.headlandsDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));

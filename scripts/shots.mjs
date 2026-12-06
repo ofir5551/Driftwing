@@ -360,6 +360,40 @@ const shots = [
     wait: 3000,
     place: { x: 115, y: 90, z: 322, yaw: 0.33, pitch: 0.06, phase: 0.9 },
   },
+  // Storm Coast (default seed): the opening run to the Great Arch as the storm breaks, the Old
+  // Man under the rainbow, a harbour village in its cove, the cliffs from above, a lighthouse's
+  // beam by night.
+  { name: 'coast-title', query: '?level=coast', wait: 4500 },
+  {
+    name: 'coast-run',
+    query: '?level=coast&autopilot',
+    wait: 3000,
+    place: { x: -453, y: 26, z: 1163, yaw: -0.1, pitch: 0.02, phase: 0.42 },
+  },
+  {
+    name: 'coast-oldman',
+    query: '?level=coast&autopilot',
+    wait: 3000,
+    place: { x: -520, y: 60, z: 1500, yaw: -0.28, pitch: 0.05, phase: 0.45 },
+  },
+  {
+    name: 'coast-harbour',
+    query: '?level=coast&autopilot',
+    wait: 3000,
+    place: { x: -750, y: 30, z: 3055, yaw: 2.94, pitch: -0.05, phase: 0.35 },
+  },
+  {
+    name: 'coast-above',
+    query: '?level=coast&autopilot',
+    wait: 3000,
+    place: { x: -432, y: 230, z: 963, yaw: 0, pitch: -0.25, phase: 0.3 },
+  },
+  {
+    name: 'coast-night',
+    query: '?level=coast&autopilot',
+    wait: 3000,
+    place: { x: -470, y: 60, z: 1150, yaw: 0.6, pitch: -0.1, phase: 0.86 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

@@ -25,17 +25,25 @@ export function cloudShadowStrength(level: number, preset: number, sunY: number)
   return level * preset * smoothstep(L.cloudSunMin, L.cloudSunFull, sunY);
 }
 
-/** Set the shared uniforms for this frame (no allocation). */
-export function updateCloudShadows(strength: number, time: number): void {
+/**
+ * Set the shared uniforms for this frame (no allocation). A level may override the cover (the
+ * noise threshold) and speed the drift up (a multiplier): the Storm Coast's racing shadows.
+ */
+export function updateCloudShadows(
+  strength: number,
+  time: number,
+  cover = Config.light.cloudCover,
+  drift = 1,
+): void {
   const L = Config.light;
   const u = cloudShadowUniforms;
   u.uCloudShadow.value = strength;
   u.uCloudScale.value = L.cloudScale;
-  u.uCloudCover.value = L.cloudCover;
+  u.uCloudCover.value = cover;
   // Offsets in noise space: the shadows drift with the cloud layer's wind.
   u.uCloudOffset.value.set(
-    time * Config.world.cloudDrift * L.cloudScale,
-    time * L.cloudDriftZ * L.cloudScale,
+    time * drift * Config.world.cloudDrift * L.cloudScale,
+    time * drift * L.cloudDriftZ * L.cloudScale,
   );
 }
 

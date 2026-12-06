@@ -11,6 +11,7 @@ import {
   ATOLL_MUSIC,
   EDEN_MUSIC,
   CANYON_MUSIC,
+  COAST_MUSIC,
   PEAKS_MUSIC,
   CITY_MUSIC,
   FJORD_MUSIC,
@@ -113,6 +114,7 @@ describe('level music styles', () => {
     PEAKS_MUSIC,
     ATOLL_MUSIC,
     EDEN_MUSIC,
+    COAST_MUSIC,
   };
 
   it.each(Object.entries(styles))('%s is a playable style', (_, st) => {

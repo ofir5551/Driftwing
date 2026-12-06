@@ -21,6 +21,7 @@ export type LevelId =
   | 'maple'
   | 'salt'
   | 'dunes'
+  | 'coast'
   | 'eden';
 
 /**
@@ -152,6 +153,12 @@ export interface LevelDef {
    * every frame, so a getter onto Config stays live in the debug panel).
    */
   readonly mirror?: number;
+  /**
+   * How rough the sea runs (0..1, default 0: the painted calm): a heavier swell in the water's
+   * ripples and whitecaps breaking on them (read every frame, so a getter onto Config stays
+   * live in the debug panel).
+   */
+  readonly rough?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */
   readonly personal?: PersonalStage;
   /** Soft ceiling, m above water (copied into Config.flight.maxAltitude on a level switch). */

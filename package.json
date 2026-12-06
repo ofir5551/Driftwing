@@ -1,6 +1,6 @@
 {
   "name": "driftwing",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "A calm, painterly bird-gliding game",
   "scripts": {
     "dev": "vite",

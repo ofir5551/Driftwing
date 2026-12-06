@@ -3,23 +3,31 @@ import type { CoastLayout } from './CoastLayout';
 
 /**
  * The Storm Coast's finds: atop the Old Man (no ribbon crosses its top), a full turn round the
- * Great Arch (the opening ribbon flies straight through it, never round), and after dark a
- * full turn round the home lighthouse under its sweeping beam.
+ * tower on the cliff top (the ribbons run along the wall below it, never round it), and after
+ * dark a full turn round the home lighthouse under its sweeping beam.
  */
 export function coastFinds(L: CoastLayout): DiscoveryDef[] {
   const O = L.oldMan;
-  const A = L.arch;
+  const T = L.tower;
   const H = L.homeLight;
   return defineFinds('coast', {
     oldman: {
-      at: (x, y, z) => Math.hypot(x - O.x, z - O.z) < O.r * 0.95 && y > O.top - 2 && y < O.top + 9,
+      at: (x, y, z) => {
+        // Over its top (a slab: its own plan, stretched round by 1/sq).
+        const dx = x - O.x;
+        const dz = z - O.z;
+        const c = Math.cos(O.yaw);
+        const s = Math.sin(O.yaw);
+        const d = Math.hypot((dx * c - dz * s) / O.sq, dx * s + dz * c);
+        return d < O.r * 0.8 && y > O.top - 2 && y < O.top + 9;
+      },
     },
-    arch: {
+    tower: {
       around: (x, y, z, out) => {
-        out.x = A.x;
-        out.z = A.z;
-        const r = Math.hypot(x - A.x, z - A.z);
-        return r > 32 && r < 170 && y < L.archTop + 35;
+        out.x = T.x;
+        out.z = T.z;
+        const r = Math.hypot(x - T.x, z - T.z);
+        return r > 12 && r < 90 && y < T.y0 + T.h + 40;
       },
     },
     lighthouse: {

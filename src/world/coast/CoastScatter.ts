@@ -23,8 +23,10 @@ export const P = {
   Rowboat: 8,
   Trawler: 9,
   Tower: 10,
+  Keep: 11,
+  Flag: 12,
 } as const;
-export const KINDS = 11;
+export const KINDS = 13;
 /** A prop record: kind, x, y, z, yaw, scale x, y, z, tint 0..1, tilt (roll, radians). */
 export const PROP_STRIDE = 10;
 /** A glow record (a lit window or lamp): x, y, z, yaw, size. */
@@ -59,7 +61,9 @@ export class CoastScatter {
   private readonly gLights: Light[] = [];
   private readonly grid = { u: 0, v: 0 };
 
-  constructor(private readonly L: CoastLayout) {}
+  constructor(private readonly L: CoastLayout) {
+    this.flagstones = this.walkFlags();
+  }
 
   chunk(ox: number, oz: number, size: number): CoastChunk {
     const c: CoastChunk = {
@@ -84,6 +88,9 @@ export class CoastScatter {
       }
     for (const lt of L.lightsNear(cx, cz, reach, this.gLights))
       if (this.inChunk(c, size, lt.x, lt.z)) this.lighthouse(c, lt);
+    const T = L.tower;
+    if (this.inChunk(c, size, T.x, T.z))
+      this.prop(c.props, P.Keep, T.x, T.y0, T.z, L.spawn.yaw, 1, 1, 1, 0.5);
     for (const v of L.villagesNear(cx, cz, reach + Config.coast.villageReach, this.gVillages))
       this.village(c, v, size);
     this.trawlers(c, size);
@@ -286,6 +293,52 @@ export class CoastScatter {
     this.walls(c, list, size);
     this.gorse(c, list, size);
     this.rocks(c, list, size);
+    for (let k = 0; k < this.flagstones.length; k += 4) {
+      const F = this.flagstones;
+      if (this.inChunk(c, size, F[k], F[k + 2]))
+        this.prop(list, P.Flag, F[k], F[k + 1], F[k + 2], F[k + 3], 1, 1, 1, hash2(k, 3, 931));
+    }
+  }
+
+  /**
+   * The flagstone fence along the cliff path either side of the tower (as at Moher): slabs on
+   * edge a few metres back from the lip, each x, y, z, yaw. Walked once along the coast.
+   */
+  private readonly flagstones: number[];
+
+  private walkFlags(): number[] {
+    const L = this.L;
+    const out: number[] = [];
+    const T = L.tower;
+    const p = { x: T.x, z: T.z };
+    for (let k = 0; k < 8; k++) L.toShore(p.x, p.z, p);
+    for (const dir of [1, -1]) {
+      let x = p.x;
+      let z = p.z;
+      let h = L.along(x, z, L.spawn.yaw + (dir > 0 ? 0 : Math.PI));
+      for (let s = 0; s < 260; s += 1.25) {
+        h = L.along(x, z, h);
+        x += Math.sin(h) * 1.25;
+        z += Math.cos(h) * 1.25;
+        L.toShore(x, z, p);
+        x = p.x;
+        z = p.z;
+        L.coast(x, z);
+        const g = Math.hypot(L.cgx, L.cgz) || 1;
+        const back = Config.coast.wall + 10;
+        const fx = x + (L.cgx / g) * back;
+        const fz = z + (L.cgz / g) * back;
+        // A gap now and then where a slab has fallen.
+        if (hash2(Math.round(s * 4), dir, 932) < 0.06) continue;
+        out.push(
+          fx,
+          L.height(fx, fz) - 0.35,
+          fz,
+          h + (hash2(Math.round(s * 4), dir, 933) - 0.5) * 0.12,
+        );
+      }
+    }
+    return out;
   }
 
   /** Dry-stone walls round the fields (with gaps), sheep grazing inside. */
@@ -340,6 +393,12 @@ export class CoastScatter {
           const ya = L.height(x - fx * PIECE * 0.5, z - fz * PIECE * 0.5);
           const yb = L.height(x + fx * PIECE * 0.5, z + fz * PIECE * 0.5);
           const tilt = Math.atan2(yb - ya, PIECE);
+          // Never on steep ground: a straight piece across a bend in the slope hangs in the air
+          // at one end. Nor across it (the wall leans off the hillside).
+          const yc = L.height(x + fz * 2, z - fx * 2);
+          const yd = L.height(x - fz * 2, z + fx * 2);
+          if (Math.abs(tilt) > 0.22 || Math.abs(yc - yd) > 1.4) continue;
+          if (Math.abs((ya + yb) / 2 - y) > 0.35) continue;
           this.prop(
             list,
             P.Wall,

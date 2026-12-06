@@ -28,17 +28,24 @@ const LIGHT_FIRST = ['North', 'Black', 'Tern', 'Raven', 'Gannet', 'Hope', 'Break
 const LIGHT_KIND = ['Light', 'Head', 'Point'];
 const STACK_FIRST = ['Old', 'Grey', 'Lone', 'Giant', 'Witch', 'Fiddler', 'Kittiwake', 'Weeping'];
 const STACK_KIND = ['Stack', 'Pillar', 'Needle', 'Maiden'];
-/** The sea lane the journeys follow: this far (m) out from the cliff foot, the ribbons' way. */
-const LANE = 55;
-/** m beyond the lane within which a landmark counts as beside it. */
-const BESIDE = 130;
+/**
+ * The sea lane the journeys follow: this far (m) out from the cliff foot, where the low runs
+ * fly, inside the stacks (which stand 62 m out or more: on a lane further out a beacon beside
+ * one stood in reach of its rock, where no ribbon could thread it).
+ */
+const LANE = 38;
+/**
+ * m from a point on the lane within which a landmark counts as beside it: close, so the beacon
+ * stands by it rather than a bend of the wall before it (the ribbon round the bend missed it).
+ */
+const BESIDE = 75;
 
 /**
  * The Storm Coast's journeys lead along the coast the way the bird is flying (as the fjords'
  * down their fjord), down the sea lane a stone's throw out from the cliff foot where the
  * ribbons already run, to the next harbour (the cairn on its pier), lighthouse on its headland
  * (the cairn at its foot, on the cliff top) or tall stack (the cairn on its grassy top). The
- * beacon stands on the lane beside the landmark. The Old Man, the arch and the home lighthouse
+ * beacon stands on the lane beside the landmark. The Old Man, the tower and the home lighthouse
  * belong to the opening and the finds.
  */
 export function coastDestinations(L: CoastLayout): DestinationSource {

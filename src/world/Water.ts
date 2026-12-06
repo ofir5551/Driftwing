@@ -67,7 +67,7 @@ void main() {
     float patchN = wvNoise(wq * vec2(0.05, 0.14) + vec2(t * 0.11, -t * 0.07));
     float fleck = wvNoise(wq * vec2(0.22, 0.6) - vec2(t * 0.4, t * 0.2));
     float farCap = 1.0 - smoothstep(120.0, 420.0, distance(cameraPosition.xz, p));
-    cap = smoothstep(0.7, 0.95, crest) * smoothstep(0.62, 0.82, patchN) * smoothstep(0.35, 0.7, fleck)
+    cap = smoothstep(0.7, 0.95, crest) * smoothstep(0.56, 0.8, patchN) * smoothstep(0.35, 0.7, fleck)
       * farCap * uRough;
   }
   vec3 n = normalize(vec3(-g.x * 0.12, 1.0, -g.y * 0.12));

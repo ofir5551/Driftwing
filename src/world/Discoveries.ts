@@ -81,7 +81,7 @@ const NAMES = {
   },
   coast: {
     oldman: 'Atop the Old Man',
-    arch: 'Round the Great Arch',
+    tower: 'Round the tower on the cliffs',
     lighthouse: 'Round the lighthouse by its beam',
   },
   eden: {

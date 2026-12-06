@@ -3,7 +3,6 @@ import { Config } from '../../core/Config';
 import { smoothstep } from '../../core/math';
 import type { World } from '../../levels/World';
 import type { FlightInput, FlightState } from '../../player/FlightModel';
-import { archGeometry } from '../canyon/geometry';
 import { avoidSolids, glanceOffWall } from '../city/collide';
 import { ChunkManager } from '../ChunkManager';
 import type { DayCycle } from '../DayCycle';
@@ -24,7 +23,7 @@ import { coastCover } from './cover';
 import { coastDestinations } from './destinations';
 import { coastFinds } from './finds';
 import { coastColor, createCoastGeometry, fillCoast, withCoastLand } from './land';
-import { beamMaterial, coastTime, rockMaterial } from './materials';
+import { beamMaterial, coastTime } from './materials';
 
 const WHITE = new THREE.Color('#fff');
 const DAY_LAMP = new THREE.Color('#d8dde2');
@@ -40,11 +39,11 @@ const Y = new THREE.Vector3(0, 1, 0);
 
 /**
  * The Storm Coast as a World: the layout's coast streamed as terrain chunks painted as layered
- * basalt and spray-green turf, the stacks, villages and fields as instanced decor, the surf
- * breaking along the shore, the Great Arch standing in the sea, lighthouses sweeping their
- * beams over the water after dark, and a haze of spray over the sea. The cliffs are terrain,
- * flown with the city's look-ahead (it veers along the coast) and a glance off anything steep;
- * stacks, towers and the arch are solids the bird glances off.
+ * shale and sandstone under a lip of turf, the stacks, tower, villages and fields as instanced
+ * decor, the surf breaking along the shore, lighthouses sweeping their beams over the water
+ * after dark, and a haze of spray over the sea. The cliffs are terrain, flown with the city's
+ * look-ahead (it veers along the coast) and a glance off anything steep; stacks and towers are
+ * solids the bird glances off.
  */
 export class CoastWorld implements World {
   readonly group = new THREE.Group();
@@ -57,7 +56,6 @@ export class CoastWorld implements World {
   readonly skimColor = new THREE.Color('#9fbf7a');
   private readonly chunks: ChunkManager<CoastChunk>;
   private readonly decor: CoastDecor;
-  private readonly arch: THREE.Mesh;
   private readonly lamps: THREE.InstancedMesh;
   private readonly beams: THREE.InstancedMesh;
   private readonly lit: Light[] = [];
@@ -90,33 +88,23 @@ export class CoastWorld implements World {
       createGeometry: createCoastGeometry,
       fillExtra: (g, ox, oz, size, res) => fillCoast(L, g, ox, oz, size, res),
       cover: coastCover(),
+      res: () => [Config.coast.nearRes, Config.coast.farRes],
     });
     this.planner = new CoastPlanner(L);
 
-    const A = L.arch;
-    this.arch = new THREE.Mesh(archGeometry(A.seed, 72, 20), rockMaterial());
-    this.arch.position.set(A.x, A.y0, A.z);
-    this.arch.rotation.y = A.yaw;
-    this.arch.scale.set(A.r, A.h, A.d);
-    this.arch.name = 'great-arch';
-    this.arch.castShadow = true;
     this.lamps = new THREE.InstancedMesh(
       lampGeometry(TOWER_H, 3.2),
       new THREE.MeshBasicMaterial({ color: DAY_LAMP.clone() }),
       LAMPS,
     );
     this.lamps.name = 'lighthouse-lamps';
-    this.beams = new THREE.InstancedMesh(
-      beamGeometry(190, 10),
-      beamMaterial(BEAM.clone()),
-      LAMPS,
-    );
+    this.beams = new THREE.InstancedMesh(beamGeometry(190, 10), beamMaterial(BEAM.clone()), LAMPS);
     this.beams.name = 'lighthouse-beams';
     for (const mesh of [this.lamps, this.beams]) {
       mesh.count = 0;
       mesh.frustumCulled = false;
     }
-    this.group.add(this.chunks.group, this.arch, this.lamps, this.beams);
+    this.group.add(this.chunks.group, this.lamps, this.beams);
   }
 
   flightGround(x: number, z: number): number {
@@ -127,7 +115,8 @@ export class CoastWorld implements World {
     const L = this.layout;
     let top = L.ground(x, z);
     for (const st of L.stacksNear(x, z, 0, this.stackScratch))
-      if (y >= st.top && Math.hypot(x - st.x, z - st.z) < st.r * 0.8) top = Math.max(top, st.top);
+      if (y >= st.top && Math.hypot(x - st.x, z - st.z) < st.r * st.sq * 0.8)
+        top = Math.max(top, st.top);
     return top;
   }
 
@@ -184,7 +173,7 @@ export class CoastWorld implements World {
     // breath of mist lies in the coves.
     const u = mistUniforms;
     const morning = Math.pow(0.5 + 0.5 * Math.cos(day.phase * Math.PI * 2), 4);
-    u.uMist.value = 0.12 + 0.18 * morning;
+    u.uMist.value = 0.03 + 0.12 * morning;
     u.uMistBase.value = 0;
     u.uMistTop.value = 10;
     u.uMistFar.value = K.haze;
@@ -262,7 +251,7 @@ export class CoastWorld implements World {
 
   dispose(): void {
     this.chunks.dispose();
-    for (const mesh of [this.arch, this.lamps, this.beams]) {
+    for (const mesh of [this.lamps, this.beams]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
     }

@@ -26,7 +26,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-06',
     title: 'Storm Coast',
     items: [
-      'Feature: New level — Storm Coast, sea cliffs, stacks and lighthouses on a wild Atlantic coast as the storm breaks into light, with updrafts off the cliffs, a tin whistle and a bodhrán.',
+      'Feature: New level — Storm Coast, after the Cliffs of Moher: glide along towering walls of layered rock above a wild Atlantic swell as the storm breaks into light, through the sound behind the Old Man, past a stone tower and sweeping lighthouses, to a tin whistle and a bodhrán.',
     ],
   },
   {

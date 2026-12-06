@@ -195,10 +195,9 @@ if (ctCliff > 0.0) {
   vec3 wn = ctWall;
   if (ctNear > 0.0) {
     vec2 tg = normalize(vec2(-ctWall.z, ctWall.x) + 1e-5);
-    float al = ctAlong(vGPos, ctWall);
-    float r0 = ctRelief(al, vGPos.y);
-    float dA = (ctRelief(al + 0.8, vGPos.y) - r0) / 0.8;
-    float dY = (ctRelief(al, vGPos.y + 0.8) - r0) / 0.8;
+    float r0 = ctRelief(vGPos);
+    float dA = (ctRelief(vGPos + vec3(tg.x, 0.0, tg.y) * 0.8) - r0) / 0.8;
+    float dY = (ctRelief(vGPos + vec3(0.0, 0.8, 0.0)) - r0) / 0.8;
     vec3 up = normalize(vec3(0.0, 1.0, 0.0) - ctWall * ctWall.y);
     wn = normalize(ctWall - (vec3(tg.x, 0.0, tg.y) * dA + up * dY) * 0.8 * ctNear);
   }
@@ -218,7 +217,10 @@ export function withCoastLand<T extends THREE.Material>(m: T, fieldYaw: number):
         '#include <common>',
         '#include <common>\nattribute vec3 aCoast;\nattribute vec2 aSea;\nvarying vec3 vCoast;\nvarying vec2 vSea;',
       )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCoast = aCoast;\nvSea = aSea;');
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvCoast = aCoast;\nvSea = aSea;',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('float gBumpAt(', `${PARS}\nfloat gBumpAt(`)
       .replace('#include <alphamap_fragment>', `${COLOR}\n#include <alphamap_fragment>`)

@@ -8,9 +8,9 @@ export const coastTime = { value: 0 };
 
 /** The rock's colours and how far its detail is drawn (shared by the cliffs, stacks and arch). */
 export const rockUniforms = {
-  uCtBasalt: { value: new THREE.Color('#3b3a3e') },
-  uCtBasaltLight: { value: new THREE.Color('#6a6562') },
-  uCtScoria: { value: new THREE.Color('#6b4a3c') },
+  uCtBasalt: { value: new THREE.Color('#4b4540') },
+  uCtBasaltLight: { value: new THREE.Color('#8e8371') },
+  uCtScoria: { value: new THREE.Color('#7d5b43') },
   uCtTurf: { value: new THREE.Color('#5e8a3a') },
   uCtTurfLight: { value: new THREE.Color('#86a64e') },
   uCtGuano: { value: new THREE.Color('#e9e6dc') },
@@ -22,12 +22,13 @@ export const rockUniforms = {
 };
 
 /**
- * The cliffs' paint, in world space, for the terrain, the stacks and the arch alike, so a stack
- * reads as a piece broken off the cliff beside it. Flood basalt: lava flows stacked in layers a
- * few metres thick (each its own shade, faintly jointed into columns, a rusty scoria band at its
- * top), grassy ledges where one flow meets the next, the whitewash of the seabirds streaking
- * down from the ledges, black wet rock in the spray band at the foot. Turf on anything flat
- * enough. `al` is the distance along the face (its horizontal tangent), so nothing streaks.
+ * The cliffs' paint, in world space, for the terrain and the stacks alike, so a stack reads as a
+ * piece broken off the cliff beside it. After the Cliffs of Moher: beds of buff sandstone a few
+ * metres to a dozen thick between thin dark bands of shale, the shale weathered back so every
+ * sandstone bed stands out as a ledge; the sandstone split by vertical joints into blocks, rusty
+ * stains seeping down from some beds, grass and thrift on the ledges in patches, the seabirds'
+ * whitewash below their ledges, black wet rock in the spray band at the foot. Turf on anything
+ * flat enough. `al` is the distance along the face (its horizontal tangent), so nothing streaks.
  */
 export const ROCK_PARS = /* glsl */ `
 uniform vec3 uCtBasalt;
@@ -58,49 +59,65 @@ float ctAlong(vec3 p, vec3 n) {
   float s = n.x * n.z > 0.0 ? -1.0 : 1.0;
   return (p.x * wx + s * p.z * wz) / max(wx + wz, 1e-4);
 }
-// The layer a point lies in (its id) and how far up it (0 at the flow's foot .. 1 at its top).
-float ctBand(float al, float y, out float id) {
-  // Flows of uneven thickness (a second, slower set of layers warps the first) that thin and
-  // thicken along the face, so the cliff never reads as a ruled sheet.
-  float w = y + ctNoise(vec2(al * 0.012, y * 0.015)) * 6.0 + 5.0 * sin(y * 0.071 + ctNoise(vec2(al * 0.004, 2.0)) * 3.0);
-  float b = w / 9.0;
+// The bed a point lies in (its id) and how far up it (0 at its foot .. 1 at its top). The beds
+// dip and swell gently, and thin and thicken: a slower set of beds warps the first. Warped by
+// world x and z, not the distance along the face: that turns with the face at every buttress,
+// and kinked the beds into Vs there.
+float ctBand(vec3 p, out float id) {
+  float y = p.y;
+  float w = y + ctNoise(p.xz * 0.004 + y * 0.004) * 5.0
+    + 3.0 * sin(y * 0.083 + ctNoise(p.xz * 0.002 + 7.0) * 3.0);
+  float b = w / 6.5;
   id = floor(b);
   return fract(b);
 }
-// Relief of the face: each flow a step standing out over the softer band at its top.
-float ctRelief(float al, float y) {
+// Shale: the thin dark beds (about one in three), and where in a bed its shale band sits.
+float ctShale(float id, float f) {
+  float thick = 0.08 + 0.16 * ctHash(vec2(id, 9.1));
+  return ctHash(vec2(id, 4.3)) < 0.16 ? 0.8 : 1.0 - smoothstep(thick - 0.05, thick, f);
+}
+// Relief of the face: the shale weathered back under each sandstone bed, which stands out.
+float ctRelief(vec3 p) {
   float id;
-  float f = ctBand(al, y, id);
-  return smoothstep(0.7, 0.95, f) * -0.5 + 0.25 * ctNoise(vec2(al * 0.25, y * 0.25));
+  float f = ctBand(p, id);
+  return -0.7 * ctShale(id, f) + 0.2 * ctNoise(vec2(p.x * 0.3 + p.z * 0.23, p.y * 0.3));
 }
 // The rock's colour at world point p with world normal n (turf where it is flat enough).
 vec3 ctRock(vec3 p, vec3 n, float near, out float turf) {
   float al = ctAlong(p, n);
   float id;
-  float f = ctBand(al, p.y, id);
+  float f = ctBand(p, id);
   float tone = ctHash(vec2(id, 3.7));
-  vec3 c = mix(uCtBasalt, uCtBasaltLight, 0.3 + 0.4 * tone);
-  c *= 0.9 + 0.2 * ctNoise(vec2(al * 0.05, p.y * 0.08) + id);
-  // Columnar jointing in some flows: soft, darker gullies down the face (broad: the face's
-  // coordinate bends with the normal, and fine lines would saw into zigzags).
-  float joint = smoothstep(0.55, 0.9, ctNoise(vec2(al * 0.12, id * 5.3))) * step(0.45, tone);
-  c *= 1.0 - 0.18 * joint * near;
-  // The scoria at each flow's top, rusty.
-  c = mix(c, uCtScoria, smoothstep(0.8, 0.95, f) * (0.15 + 0.4 * ctNoise(vec2(al * 0.03, id))));
-  // Grassy ledges where the flows meet, in patches; whitewash streaks hang below them.
-  float patchy = smoothstep(0.4, 0.7, ctNoise(vec2(al * 0.05, id * 1.31)));
-  float ledge = (1.0 - smoothstep(0.02, 0.09, f)) * patchy;
+  float shale = ctShale(id, f);
+  vec3 sand = mix(uCtBasaltLight * 0.72, uCtBasaltLight * 1.06, tone);
+  sand *= 0.9 + 0.2 * ctNoise(vec2(al * 0.04, p.y * 0.06) + id);
+  vec3 c = mix(sand, uCtBasalt * (0.85 + 0.3 * tone), shale * 0.85);
+  // Vertical joints split the sandstone into blocks: darker seams, now and then a deep gully.
+  float jn = ctNoise(vec2(al * 0.11, id * 0.61));
+  float joint = smoothstep(0.8, 0.93, jn) * (1.0 - shale);
+  c *= 1.0 - 0.35 * joint * (0.4 + 0.6 * near);
+  float gully = smoothstep(0.72, 0.9, ctNoise(vec2(al * 0.018, 3.3)));
+  c *= 1.0 - 0.22 * gully;
+  // Rust seeping down from some beds.
+  float rust = smoothstep(0.62, 0.9, ctNoise(vec2(al * 0.05, id * 0.37)))
+    * smoothstep(0.55, 0.95, ctNoise(vec2(al * 0.4, p.y * 0.04)));
+  c = mix(c, uCtScoria, rust * 0.45 * (1.0 - shale));
+  // Grass and thrift on the sandstone's top where it overhangs the shale, in patches; the
+  // birds' whitewash streaking down below the ledges they nest on.
+  float patchy = smoothstep(0.45, 0.75, ctNoise(vec2(al * 0.07, id * 1.31)));
+  float ledge = smoothstep(0.86, 0.97, f) * (1.0 - ctShale(id + 1.0, 0.0)) * patchy;
   vec3 tc = mix(uCtTurf, uCtTurfLight, ctNoise(vec2(al * 0.2, p.y * 0.3)));
-  c = mix(c, tc * 0.85, ledge * smoothstep(5.0, 10.0, p.y));
-  float streak = smoothstep(0.68, 0.9, ctNoise(vec2(al * 0.12, id * 3.7)))
-    * smoothstep(0.3, 0.98, f) * patchy * smoothstep(8.0, 20.0, p.y) * (1.0 - smoothstep(70.0, 110.0, p.y));
-  c = mix(c, uCtGuano, streak * 0.45 * (0.5 + 0.5 * near));
+  c = mix(c, tc * 0.85, ledge * smoothstep(6.0, 12.0, p.y));
+  float streak = smoothstep(0.7, 0.92, ctNoise(vec2(al * 0.14, id * 3.7)))
+    * smoothstep(0.35, 0.95, f) * patchy * smoothstep(10.0, 25.0, p.y);
+  c = mix(c, uCtGuano, streak * 0.4 * (0.4 + 0.6 * near));
   // The spray band: black, wet rock at the foot, with a green weed line at the waterline.
-  float wet = 1.0 - smoothstep(0.5, 5.0 + 2.0 * ctNoise(vec2(al * 0.1, 1.0)), p.y);
-  c *= 1.0 - 0.55 * wet;
+  float wet = 1.0 - smoothstep(0.5, 6.0 + 3.0 * ctNoise(vec2(al * 0.1, 1.0)), p.y);
+  c *= 1.0 - 0.6 * wet;
   c = mix(c, vec3(0.16, 0.22, 0.12), (1.0 - smoothstep(0.0, 0.9, abs(p.y - 0.6))) * 0.5);
-  // Far off the paint calms to its mean.
-  c = mix(mix(uCtBasalt, uCtBasaltLight, 0.45), c, 0.4 + 0.6 * near);
+  // Far off the paint calms to its banding alone.
+  vec3 far = mix(uCtBasaltLight * 0.85, uCtBasalt, shale * 0.5);
+  c = mix(far, c, 0.45 + 0.55 * near);
   turf = smoothstep(0.62, 0.82, n.y + 0.18 * (ctNoise(p.xz * 0.15) - 0.5)) * smoothstep(3.0, 7.0, p.y);
   return mix(c, tc, turf);
 }`;
@@ -145,10 +162,10 @@ diffuseColor.rgb *= ctRock(vCtPos, ctN, ctNear, ctTurf) * 1.15;`,
         '#include <emissivemap_fragment>',
         `if (ctNear > 0.0 && ctTurf < 0.5) {
   vec2 tg = normalize(vec2(-ctN.z, ctN.x) + 1e-5);
-  float al = ctAlong(vCtPos, ctN);
-  float r0 = ctRelief(al, vCtPos.y);
-  float dA = (ctRelief(al + 0.7, vCtPos.y) - r0) / 0.7;
-  float dY = (ctRelief(al, vCtPos.y + 0.7) - r0) / 0.7;
+  vec3 tw = vec3(tg.x, 0.0, tg.y);
+  float r0 = ctRelief(vCtPos);
+  float dA = (ctRelief(vCtPos + tw * 0.7) - r0) / 0.7;
+  float dY = (ctRelief(vCtPos + vec3(0.0, 0.7, 0.0)) - r0) / 0.7;
   vec3 wn = normalize(ctN - (vec3(tg.x, 0.0, tg.y) * dA + vec3(0.0, 1.0, 0.0) * dY) * 0.6 * ctNear);
   normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
 }

@@ -263,25 +263,29 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   planned back to front, crest runs, star-dune and balloon swings, oasis crossings), `finds`, `destinations` (only landmarks the bird can reach without a mountain of
   sand between), `DuneWorld`. The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
   `Music`'s `imzad` voice, the drum its `tende` beat.
-- `world/coast/`: `CoastLayout` (pure: land and sea split on a noise's zero contour (`coast`,
-  the signed distance), cliffs of wandering height (`cliffH`) as terrain that `solidTop` reports,
-  moor and walled fields inland; sea stacks on a grid lathed from `stackProfile`, the Great Arch
-  ahead of the spawn (the canyon's arch shape, with an underside), the Old Man beyond it kept
-  off the opening run, lighthouses on headlands, harbour villages in coves where the cliff falls
-  to a beach; `standingTop` for what stands up out of the sea, which the wisps' `clear` uses),
-  `CoastScatter` (pure, per chunk: houses, chapels, piers, boats, walls, sheep, gorse, rocks,
-  gannets, glows, and the shoreline traced by marching squares for the surf), `CoastDecor`
-  (instancing, near/far stacks, casters, contact shadows), `Surf` (foam rows and billowing spray
-  up the high cliffs, refilled from the chunks' shoreline), `land` (ground colour, `aCoast` and
-  `aSea`: the cliffs lit with a smooth seaward normal), `materials` (the shared basalt paint for
-  cliffs, stacks and arch; the beams' soft-edged shader), `cover`, `shapes`, `CoastWisps` (cliff
-  runs in one sense round the coast, headland climbs and dives, stack slaloms and swings, the
-  opening through the arch; generic patterns only over open sea), `finds`, `destinations` (a
-  sea lane on `walkDestinations`), `CoastWorld` (beams per frame; updrafts off the high
-  cliffs via `thermalOk`). The rough sea is `Water`'s `rough` (`LevelDef.rough`); the squalls,
-  rain, far headlands and rainbow are the `storm` backdrop in `Sky`; racing cloud shadows are
-  `levelLight`'s `cover`/`drift`. The tin whistle is `Music`'s `whistle` voice, the bodhrán its
-  `bodhran` beat.
+- `world/coast/`: after the Cliffs of Moher. `CoastLayout` (pure: land and sea split on a noise's
+  zero contour (`coast`, the signed distance; a small noise near the shore bites bays and
+  buttresses), cliffs 60-175 m (`cliffH`) as terrain that `solidTop` reports, a plateau of walled
+  fields inland (its rise capped by the noise value: the distance leaps where the gradient
+  vanishes); a few stacks only under the high walls, slabs (`sq`, collisions in their own
+  stretched plan) of tiers within `stackProfile`; the Old Man ahead of the spawn with the opening
+  lane through the sound inside it, the tower (`tower`) on the cliff top, lighthouses on
+  headlands, harbour villages where the cliffs come down to a beach; `standingTop` for what stands
+  up, which the wisps' `clear` uses), `CoastScatter` (pure, per chunk: houses, chapels, piers,
+  boats, walls (off steep ground), sheep, gorse, rocks, gannets, the tower and the flagstone fence
+  by it, glows, and the shoreline traced by marching squares for the surf), `CoastDecor`
+  (instancing, near/far stacks, casters, contact shadows), `Surf` (foam rows and low spray
+  leaning out from the high walls, refilled from the chunks' shoreline), `land` (ground colour,
+  `aCoast` and `aSea`: the cliffs lit with a smooth seaward normal), `materials` (the shared
+  sandstone-and-shale paint for cliffs and stacks; the beams' soft-edged shader), `cover`,
+  `shapes`, `CoastWisps` (cliff runs in one sense round the coast within a glide's climb, stack
+  slaloms and swings, the opening along the wall, a run along the route through a beacon;
+  seaward rather than generic near the wall), `finds`, `destinations` (a sea lane inside the
+  stacks on `walkDestinations`), `CoastWorld` (a finer terrain lattice via `ChunkOptions.res`;
+  beams per frame; updrafts off the high cliffs via `thermalOk`). The rough sea is `Water`'s
+  `rough` (`LevelDef.rough`); the squalls, rain, far headlands and rainbow are the `storm`
+  backdrop in `Sky`; racing cloud shadows are `levelLight`'s `cover`/`drift`. The tin whistle is
+  `Music`'s `whistle` voice, the bodhrán its `bodhran` beat.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

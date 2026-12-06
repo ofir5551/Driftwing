@@ -366,15 +366,15 @@ describe('Each level’s finds can be made', () => {
     expect(circle(day.look, f.x, f.z, 30, y)).toEqual([]);
   });
 
-  it('Storm Coast: atop the Old Man, round the arch, and round the lighthouse only at night', () => {
+  it('Storm Coast: atop the Old Man, round the tower, and round the lighthouse only at night', () => {
     const L = new CoastLayout(SEED);
     const defs = coastFinds(L);
     const O = L.oldMan;
     expect(makes(defs, 'oldman', O.x, O.top + 4, O.z)).toBe(true);
     expect(makes(defs, 'oldman', O.x, O.top + 16, O.z)).toBe(false);
-    const A = L.arch;
-    const arch = tracker(defs.filter((d) => d.id === 'coast.arch'));
-    expect(circle(arch.look, A.x, A.z, 80, A.y0 + A.h + 30)).toEqual(['coast.arch']);
+    const T = L.tower;
+    const tower = tracker(defs.filter((d) => d.id === 'coast.tower'));
+    expect(circle(tower.look, T.x, T.z, 50, T.y0 + T.h + 20)).toEqual(['coast.tower']);
     const H = L.homeLight;
     const y = H.y0 + H.h + 10;
     const night = tracker(defs.filter((d) => d.id === 'coast.lighthouse'));

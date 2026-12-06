@@ -24,8 +24,10 @@ import {
   chapelGeometry,
   cottageGeometry,
   fishingBoatGeometry,
+  flagGeometry,
   glassGeometry,
   gorseGeometry,
+  keepGeometry,
   pierGeometry,
   seaRockGeometry,
   stackGeometry,
@@ -34,13 +36,13 @@ import {
 import { Surf } from './Surf';
 
 /** How far each prop kind is drawn: 0 always, 1 within propDistance, 2 within smallPropDistance. */
-const RANGE = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0];
+const RANGE = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 2];
 /** Per kind: instance capacity. */
-const CAP = [9000, 3000, 9000, 4000, 400, 300, 40, 40, 120, 200, 16];
+const CAP = [9000, 3000, 9000, 4000, 400, 300, 40, 40, 120, 200, 16, 2, 600];
 /** Per kind: casts a sun shadow (high) through near-only proxies. */
-const CASTS = [0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1];
+const CASTS = [0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0];
 /** Per kind: contact-shadow radius at scale 1 (0 = none). */
-const BLOB = [0, 0.8, 1.3, 0, 4.2, 4.2, 5.5, 0, 0, 0, 3.4];
+const BLOB = [0, 0.8, 1.3, 0, 4.2, 4.2, 5.5, 0, 0, 0, 3.4, 5, 0];
 /** m within which a stack is drawn with its smooth, many-sided shape. */
 const STACK_NEAR = 360;
 
@@ -96,6 +98,8 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
       boatGeometry(),
       fishingBoatGeometry('#2f5d8a'),
       lighthouseGeometry(19, 3.2),
+      keepGeometry(),
+      flagGeometry(),
     ];
     const names = [
       'wall',
@@ -109,6 +113,8 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
       'rowboat',
       'fishing-boat',
       'lighthouse',
+      'tower',
+      'flagstones',
     ];
     for (let k = 0; k < KINDS; k++) {
       this.meshes.push(this.make(geos[k], CAP[k], names[k], this.material));
@@ -117,12 +123,12 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
       if (caster) this.group.add(caster.mesh);
     }
     for (let s = 0; s < STACK_SHAPES.length; s++) {
-      const near = stackGeometry(s, 0.3 + s * 0.21, 30);
-      this.stacks.push(this.make(near, 300, `stack-${s}`, this.rock));
+      const near = stackGeometry(s, 0.3 + s * 0.21, 11);
+      this.stacks.push(this.make(near, 60, `stack-${s}`, this.rock));
       this.farStacks.push(
-        this.make(stackGeometry(s, 0.3 + s * 0.21, 12), 1200, `stack-far-${s}`, this.rock),
+        this.make(stackGeometry(s, 0.3 + s * 0.21, 7), 200, `stack-far-${s}`, this.rock),
       );
-      const caster = new ShadowCasters(near, this.rock, 300);
+      const caster = new ShadowCasters(near, this.rock, 60);
       this.stackCasters.push(caster);
       this.group.add(caster.mesh);
     }
@@ -199,7 +205,8 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
         if (counts[st.shape] >= mesh.instanceMatrix.count) continue;
         e.set(0, st.yaw, 0);
         q.setFromEuler(e);
-        m.compose(p.set(st.x, st.y0, st.z), q, sc.set(st.r, st.top - st.y0, st.r));
+        // Unit block: x across (squeezed to its width), z along its yaw.
+        m.compose(p.set(st.x, st.y0, st.z), q, sc.set(st.r * st.sq, st.top - st.y0, st.r));
         mesh.setMatrixAt(counts[st.shape], m);
         // Each a slightly different stone: greyer, warmer or darker.
         mesh.setColorAt(

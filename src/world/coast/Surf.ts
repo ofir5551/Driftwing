@@ -69,8 +69,8 @@ void main() {
     float s = fract(clock + 0.62);
     float rise = smoothstep(0.0, 0.22, s);
     float h = vFoam.x;
-    float spot = smoothstep(0.5, 0.78, sfNoise(p * 0.045 + vec2(floor(clock) * 7.31, 1.7)));
-    vec2 q = p * 0.2 + vec2(vWorld.y * 0.17, -vWorld.y * 0.13);
+    float spot = smoothstep(0.58, 0.82, sfNoise(p * 0.045 + vec2(floor(clock) * 7.31, 1.7)));
+    vec2 q = p * 0.12 + vec2(vWorld.y * 0.21, -vWorld.y * 0.17);
     float puff = sfNoise(q + vec2(uTime * 0.15, -uTime * 0.35)) * 0.65 + sfNoise(q * 2.7 - uTime * 0.6) * 0.35;
     float top = rise * (0.45 + 0.55 * spot);
     float body = 1.0 - smoothstep(top * 0.4, top, h);
@@ -204,14 +204,15 @@ export class Surf {
             o += 3;
           }
         }
-        // Spray stands only before the higher cliffs, a little out from their foot.
+        // Spray before the higher cliffs: a low sheet leaning out to sea from the foot (upright
+        // and tall, seen along the wall it read as a row of waterfalls).
         const tall = smoothstep(18, 45, cliff);
-        const top = Math.min(cliff * 0.4, 26);
+        const top = Math.min(cliff * 0.15, 13);
         for (let h = 0; h < 2; h++)
           for (let e = 0; e < 2; e++) {
-            P[o] = (e ? x1 + ex : x0 - ex) + nx * 3;
+            P[o] = (e ? x1 + ex : x0 - ex) + nx * (h ? 11 : 2);
             P[o + 1] = h ? top : 0;
-            P[o + 2] = (e ? z1 + ez : z0 - ez) + nz * 3;
+            P[o + 2] = (e ? z1 + ez : z0 - ez) + nz * (h ? 11 : 2);
             F[o] = h;
             F[o + 1] = 1;
             F[o + 2] = tall;

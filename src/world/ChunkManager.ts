@@ -81,6 +81,11 @@ export interface ChunkOptions<T> {
   layer?: number;
   /** Grass tufts (and flowers) on the near terrain: the level's opt-in to ground cover. */
   cover?: CoverStyle;
+  /**
+   * Quads per chunk side near and far, if not Config.world's: a level whose land is sheer walls
+   * (the Storm Coast) needs a finer lattice, or every cliff top is sawn into teeth.
+   */
+  res?: () => readonly [number, number];
 }
 
 interface Chunk<T> {
@@ -117,6 +122,13 @@ export class ChunkManager<T> {
   private readonly decor: ChunkDecor<T>;
   private readonly color: GroundColorFn;
   private readonly cover: GroundCover | null;
+
+  /** Quads per side of a chunk at this LOD (the level's own, or Config.world's). */
+  private resFor(lod: number): number {
+    const r = this.opts.res?.();
+    if (r) return lod === 0 ? r[0] : r[1];
+    return lod === 0 ? Config.world.chunkRes : Config.world.farRes;
+  }
 
   constructor(
     private readonly field: HeightField,
@@ -209,7 +221,7 @@ export class ChunkManager<T> {
     const size = Config.world.chunkSize;
     if (!this.job) {
       const next = this.queue.pop()!; // sorted far -> near, so pop() takes the nearest
-      const res = next.lod === 0 ? Config.world.chunkRes : Config.world.farRes;
+      const res = this.resFor(next.lod);
       const mesh =
         this.pools[next.lod].pop() ??
         new THREE.Mesh((this.opts.createGeometry ?? createChunkGeometry)(res), this.material);
@@ -217,7 +229,7 @@ export class ChunkManager<T> {
     }
     const job = this.job;
     const { cx, cz, lod, mesh } = job;
-    const res = lod === 0 ? Config.world.chunkRes : Config.world.farRes;
+    const res = this.resFor(lod);
     const ox = cx * size;
     const oz = cz * size;
     const k = key(cx, cz);

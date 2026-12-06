@@ -238,28 +238,29 @@ you back to choose again).
 | **A balloon over the swell**                      | **And after dark, a lantern**                  |
 | ![Balloon](docs/screenshots/dunes-balloon.jpg)    | ![Lantern](docs/screenshots/dunes-lantern.jpg) |
 
-- **Storm Coast**: a wild Atlantic coast as a storm breaks into light (after the cliffs of
-  Ireland's west and the Faroes). The stirring one: big swells, gusts that lift you and shafts
-  of sun through torn cloud. Sheer cliffs of layered basalt, grass ledges white with seabirds,
-  fall to a sea running high with whitecaps; surf breaks at their feet and throws spray up the
-  faces. Sea stacks stand offshore with gannets wheeling round them, the Great Arch stands in
-  the sea ahead of you, the Old Man beyond it, and a lighthouse watches from the headland above.
-  Up top lies green moor with walled fields, sheep and gorse; harbour villages of white
-  cottages fill the coves. Squalls trail curtains of rain over the far headlands, and a rainbow
-  stands opposite the low sun. After dark the lighthouses sweep their beams over the water.
-  The music is a tin whistle over a drone and the bodhrán. Wisps run along the cliffs, low over
-  the breaking waves or halfway up the face, climb over a headland and dive off the far side,
-  and weave between the stacks; updrafts rise off the high cliffs and launch you up the face.
+- **Storm Coast**: a wild Atlantic coast as a storm breaks into light, after the Cliffs of
+  Moher. The stirring one: big swells, gusts that lift you and shafts of sun through torn cloud.
+  Sheer walls of layered sandstone and shale up to 175 m high run for kilometres, every bed a
+  ledge, with grass and seabirds on them, above a sea running high with whitecaps. Surf breaks at
+  their feet and throws spray up the faces. The flight opens low along the wall toward the Old
+  Man, a great stack standing off the cliff, and through the narrow sound inside it. A round stone
+  tower watches from the cliff top, with a flagstone fence along the path. Up top lies a green
+  plateau of walled fields, sheep and gorse; harbour villages sit where the cliffs come down to a
+  beach, and lighthouses keep the headlands. Squalls trail curtains of rain over the far
+  headlands, and a rainbow stands opposite the low sun. After dark the lighthouses sweep their
+  beams over the water. The music is a tin whistle over a drone and the bodhrán. Wisps run along
+  the foot of the wall, low over the breaking waves or halfway up the face, past the stacks; updrafts
+  rise off the high cliffs and launch you up the face.
 
 ![Storm Coast title screen](docs/screenshots/coast-title.jpg)
 
-| The run to the Great Arch as the storm breaks  | The Old Man under the rainbow                 |
-| ---------------------------------------------- | --------------------------------------------- |
-| ![Run](docs/screenshots/coast-run.jpg)         | ![Old Man](docs/screenshots/coast-oldman.jpg) |
-| **A harbour village in its cove**              | **The cliffs from on high**                   |
-| ![Harbour](docs/screenshots/coast-harbour.jpg) | ![Above](docs/screenshots/coast-above.jpg)    |
-| **A lighthouse's beam by night**               |                                               |
-| ![Night](docs/screenshots/coast-night.jpg)     |                                               |
+| Along the wall to the Old Man              | The Old Man before the cliffs                 |
+| ------------------------------------------ | --------------------------------------------- |
+| ![Run](docs/screenshots/coast-run.jpg)     | ![Old Man](docs/screenshots/coast-oldman.jpg) |
+| **The tower on the cliff top**             | **The wall from over the lip**                |
+| ![Tower](docs/screenshots/coast-tower.jpg) | ![Wall](docs/screenshots/coast-wall.jpg)      |
+| **A lighthouse's beam by night**           |                                               |
+| ![Night](docs/screenshots/coast-night.jpg) |                                               |
 
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
@@ -390,12 +391,13 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   (`src/world/dunes/`). The wind's ripples are painted
   per pixel; camels are placed each frame and walk in the vertex shader; the far ridges and the
   Milky Way are the `dunes` backdrop.
-- **Storm Coast**: the coast, cliffs, stacks, the Great Arch, lighthouses and harbour villages
-  are pure functions of position (`src/world/coast/`). The cliffs are terrain, lit per pixel
-  as layered basalt with a smooth seaward normal (the lattice's own facets glinted under the
-  toon ramp); the surf and spray are one mesh refilled from the shoreline the chunks trace;
-  the rough sea (swells, whitecaps) is the shared water's `rough`; the squalls, rain, far
-  headlands and rainbow are the `storm` backdrop.
+- **Storm Coast**: the coast, cliffs, stacks, tower, lighthouses and harbour villages are pure
+  functions of position (`src/world/coast/`). The cliffs are terrain on a finer lattice than
+  other levels (sheer walls saw their tops into teeth on the usual one), painted per pixel as
+  beds of sandstone and shale and lit with a smooth seaward normal (the lattice's own facets
+  glinted under the toon ramp); the surf and spray are one mesh refilled from the shoreline the
+  chunks trace; the rough sea (swells, whitecaps) is the shared water's `rough`; the squalls,
+  rain, far headlands and rainbow are the `storm` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

@@ -1,6 +1,5 @@
 import { Config } from '../../core/Config';
 import { angleDelta, clamp, lerp } from '../../core/math';
-import { ARCH_OUT_X } from '../canyon/CanyonLayout';
 import { GoalLean } from '../goal';
 import type { WispCursor, WispPlanner } from '../Wisps';
 import { STACK_SHAPES, type CoastLayout, type Stack } from './CoastLayout';
@@ -28,7 +27,7 @@ const RISE = 0.6;
 const GLIDE_CLIMB = 20;
 /** Most any glide climbs (m): a higher wall the ribbon turns from, or lets the generic
  *  patterns find a way round (the bird would only fly into the face and up onto the moor). */
-const STEEP_CLIMB = 45;
+const STEEP_CLIMB = 32;
 
 /**
  * The Storm Coast's wisp patterns. The cliffs are the spine: long runs along the coast a
@@ -54,6 +53,7 @@ export class CoastPlanner implements WispPlanner {
   private sense = 1;
   private senseSet = false;
   private readonly expect = { x: NaN, z: NaN };
+  private readonly shoreP = { x: 0, z: 0 };
   private readonly near: Stack[] = [];
   private lean = new GoalLean();
 
@@ -72,6 +72,22 @@ export class CoastPlanner implements WispPlanner {
     this.free = free;
     // Re-anchored (or the first pattern of a flight: expect is NaN): the trend restarts.
     if (!(Math.abs(c.x - this.expect.x) + Math.abs(c.z - this.expect.z) <= 1)) {
+      // Restarted ahead of a bird that faces the wall: the cursor lands up on the cliff top,
+      // out of a gliding bird's reach. Bring it down to the water beside the wall instead,
+      // heading along it.
+      const L = this.L;
+      if (L.coast(c.x, c.z) > -25 && L.height(c.x, c.z) > c.y - 4) {
+        const p = this.shoreP;
+        p.x = c.x;
+        p.z = c.z;
+        for (let k = 0; k < 6; k++) L.toShore(p.x, p.z, p);
+        L.coast(p.x, p.z);
+        const g = Math.hypot(L.cgx, L.cgz) || 1;
+        c.x = p.x - (L.cgx / g) * 40;
+        c.z = p.z - (L.cgz / g) * 40;
+        c.heading = L.along(c.x, c.z, c.heading);
+        c.y = Math.min(c.y, 24);
+      }
       this.trendX = Math.sin(c.heading);
       this.trendZ = Math.cos(c.heading);
       // Re-anchored at a bird skimming the turf: start the plan clear of it, or every path
@@ -107,11 +123,30 @@ export class CoastPlanner implements WispPlanner {
     const base = Math.atan2(this.trendX, this.trendZ);
     if (!this.introDone && this.intro(c, spawn)) return true;
     // The last stretch: straight through the beacon's light.
+    // Near the beacon: along the route itself (the lane it stands on) and through its light.
+    // A cliff run's own offset passed it by 30 m, and the ribbon, past the route's end by then,
+    // no longer aimed at it.
+    if (goal !== null && this.lean.endDist(c.x, c.z) < Config.wisps.goalLineUp + 260) {
+      this.pts.length = 0;
+      if (this.routeRun(c) && this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
+    }
     if (goal !== null && this.lean.endDist(c.x, c.z) < Config.wisps.goalLineUp) {
       for (const turn of [0, 0.2, -0.2, 0.45, -0.45]) {
         this.pts.length = 0;
         this.glide(c, goal + turn, 10, 8);
-        if (this.commit(c, spawn)) return true;
+        // Not over a headland in the way: the bird would ride up the wall after it.
+        if (this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
+      }
+    }
+    // Far out at sea (a turn away from a wall, a generic pattern's wander): back toward the
+    // coast, slanting in, so the cliffs come back into the flight.
+    if (L.coast(c.x, c.z) < -170) {
+      const shoreward = Math.atan2(L.cgx, L.cgz);
+      const toShore = angleDelta(base, shoreward);
+      for (const f of [0.55, 0.35, 0.8]) {
+        this.pts.length = 0;
+        this.glide(c, base + clamp(toShore, -f, f), 10, 8);
+        if (this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
       }
     }
     // Now and then the generic patterns (they bring the cliffs' updrafts), out over open sea
@@ -154,10 +189,13 @@ export class CoastPlanner implements WispPlanner {
       this.pts.length = 0;
       // The high runs stand further out: a bird at half the cliff's height close in would see
       // the lip within reach and pull up over it onto the moor.
-      const off = low ? 26 + rand() * 18 : 42 + rand() * 20;
+      const off = low ? 32 + rand() * 16 : 46 + rand() * 18;
       const alt = low ? 6 + rand() * 4 : 18 + rand() * 18;
+      // A run that would cut over a point it cannot round climbs onto the lip: not one a
+      // gliding bird can follow up a wall this high.
       if (
         this.cliffRun(c, base, off, alt, rand() < 0.5 ? 0 : Math.PI, onWay ? 0.4 : 1) &&
+        this.climb(c) < GLIDE_CLIMB &&
         this.commit(c, spawn)
       )
         return true;
@@ -169,6 +207,17 @@ export class CoastPlanner implements WispPlanner {
         this.glide(c, base + turn * (onWay ? 0.5 : 0.8), 10, 8);
         if (this.climb(c) < budget && this.commit(c, spawn)) return true;
       }
+    // Near the cliffs, never hand over to the generic patterns (their arcs wander over the
+    // wall and climb onto the cliff tops, where the bird can't follow): turn out to sea, as far
+    // round as it takes.
+    if (L.coast(c.x, c.z) > -200) {
+      const seaward = Math.atan2(-L.cgx, -L.cgz);
+      for (const f of [0.35, 0.6, 0.85, 1]) {
+        this.pts.length = 0;
+        this.glide(c, base + angleDelta(base, seaward) * f, 8, 8);
+        if (this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
+      }
+    }
     return false;
   }
 
@@ -179,26 +228,31 @@ export class CoastPlanner implements WispPlanner {
     return top - c.y;
   }
 
-  /** The opening: low over the waves along the run, through the arch's opening, and on. */
+  /**
+   * The opening: low over the waves along the wall, rising a little through the sound between
+   * the cliff and the Old Man, and on past it.
+   */
   private intro(c: WispCursor, spawn: Spawn): boolean {
     this.introDone = true;
-    const A = this.L.arch;
+    const L = this.L;
+    const S = L.spawn;
+    const O = L.oldMan;
     const sp = Config.wisps.spacing;
-    const fx = Math.sin(A.yaw);
-    const fz = Math.cos(A.yaw);
-    // From the cursor's point on the run's line, to the arch and 7 wisps past it.
-    const along = (c.x - A.x) * fx + (c.z - A.z) * fz;
-    const n = Math.min(Math.floor((-along + 7 * sp) / sp), 40);
+    const fx = Math.sin(S.yaw);
+    const fz = Math.cos(S.yaw);
+    // Along the lane's line from the cursor's point on it, to 7 wisps past the Old Man.
+    const along = (c.x - S.x) * fx + (c.z - S.z) * fz;
+    const at = (O.x - S.x) * fx + (O.z - S.z) * fz;
+    const n = Math.min(Math.floor((at - along + 7 * sp) / sp), 44);
     if (n < 8) return false;
     this.pts.length = 0;
-    const yIn = A.y0 + A.h * 0.42;
     let y = c.y;
     for (let i = 1; i <= n; i++) {
       const s = along + i * sp;
-      const x = A.x + fx * s;
-      const z = A.z + fz * s;
-      // Down to skim the waves, rising to the opening's middle for the last stretch.
-      const want = Math.abs(s) < 60 ? yIn : lerp(8, yIn, clamp(1 - (Math.abs(s) - 60) / 120, 0, 1));
+      const x = S.x + fx * s;
+      const z = S.z + fz * s;
+      // Skimming the swell, up to a gannet's height through the sound.
+      const want = lerp(7, 16, clamp(1 - Math.abs(s - at) / 140, 0, 1));
       y += clamp(want - y, -3, Config.wisps.maxRise);
       this.pts.push(x, y, z);
     }
@@ -317,6 +371,58 @@ export class CoastPlanner implements WispPlanner {
     return true;
   }
 
+  /**
+   * From the cursor onto the journey's route and along it to its end (the beacon), then a few
+   * wisps on: resampled at the wisps' spacing, draped low. False off the route or turning back.
+   */
+  private routeRun(c: WispCursor): boolean {
+    const R = this.lean.route;
+    if (!R) return false;
+    const last = R.length / 2 - 1;
+    let bi = 0;
+    let bd = Infinity;
+    for (let i = 0; i <= last; i++) {
+      const d = (R[i * 2] - c.x) ** 2 + (R[i * 2 + 1] - c.z) ** 2;
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    }
+    if (bd > 70 * 70 || bi >= last) return false;
+    const sp = Config.wisps.spacing;
+    let x = c.x;
+    let z = c.z;
+    let h = c.heading;
+    let left = sp;
+    for (let i = bi + 1; i <= last && this.pts.length < 34 * 3; i++) {
+      const tx = R[i * 2];
+      const tz = R[i * 2 + 1];
+      let seg = Math.hypot(tx - x, tz - z);
+      if (seg < 1e-3) continue;
+      const nh = Math.atan2(tx - x, tz - z);
+      if (Math.abs(angleDelta(h, nh)) > 0.9) return false;
+      h = nh;
+      const fx = (tx - x) / seg;
+      const fz = (tz - z) / seg;
+      while (seg >= left) {
+        x += fx * left;
+        z += fz * left;
+        seg -= left;
+        left = sp;
+        this.pts.push(x, 0, z);
+      }
+      left -= seg;
+      x = tx;
+      z = tz;
+    }
+    // On past the light, the way the route was going.
+    for (let i = 1; i <= 5; i++)
+      this.pts.push(x + Math.sin(h) * sp * i, 0, z + Math.cos(h) * sp * i);
+    if (this.pts.length < 6 * 3) return false;
+    this.drape(c, 8);
+    return true;
+  }
+
   /** The way along the coast at (x, z) in the flight's sense (land on the left for +1). */
   private alongSense(x: number, z: number): number {
     const L = this.L;
@@ -422,7 +528,6 @@ export class CoastPlanner implements WispPlanner {
     const P = this.pts;
     const L = this.L;
     const O = L.oldMan;
-    const A = L.arch;
     let px = c.x;
     let py = c.y;
     let pz = c.z;
@@ -437,8 +542,6 @@ export class CoastPlanner implements WispPlanner {
         const z = lerp(pz, P[k + 2], f);
         if (!L.clear(x, y, z, MARGIN, ABOVE - 0.5)) return false;
         if (Math.hypot(x - O.x, z - O.z) < 50 && y > O.top - 8) return false;
-        // Through the arch only by its opening (its rock is in `clear`), never over its back.
-        if (Math.hypot(x - A.x, z - A.z) < A.r * ARCH_OUT_X + 12 && y > A.y0 + A.h) return false;
       }
       px = P[k];
       py = P[k + 1];

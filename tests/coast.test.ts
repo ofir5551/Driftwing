@@ -32,33 +32,43 @@ describe('coast layout', () => {
     const a = new CoastLayout(42);
     const b = new CoastLayout(42);
     expect(a.spawn).toEqual(b.spawn);
-    expect(a.arch).toEqual(b.arch);
+    expect(a.tower).toEqual(b.tower);
     expect(a.oldMan).toEqual(b.oldMan);
     expect(a.homeLight).toEqual(b.homeLight);
     expect(a.stack(3, -2)).toEqual(b.stack(3, -2));
     expect(a.height(123, -456)).toBe(b.height(123, -456));
   });
 
-  it('starts the bird over the sea off high cliffs, the Great Arch ahead down an open run', () => {
+  it('starts the bird low over the sea along a high wall, the Old Man ahead beyond a sound', () => {
     for (const seed of SEEDS) {
       const l = new CoastLayout(seed);
       const s = l.spawn;
-      const A = l.arch;
+      const O = l.oldMan;
+      const fx = Math.sin(s.yaw);
+      const fz = Math.cos(s.yaw);
       expect(l.height(s.x, s.z), `seed ${seed}`).toBeLessThan(0);
-      const ahead = (A.x - s.x) * Math.sin(s.yaw) + (A.z - s.z) * Math.cos(s.yaw);
-      expect(ahead, `seed ${seed}`).toBeGreaterThan(200);
-      // Nothing solid for the first stretch of the run.
-      for (let d = 0; d < 150; d += 3) {
-        const x = s.x + Math.sin(s.yaw) * d;
-        const z = s.z + Math.cos(s.yaw) * d;
-        expect(l.solidTop(x, s.y, z, 3), `seed ${seed} at ${d}`).toBe(-Infinity);
+      const ahead = (O.x - s.x) * fx + (O.z - s.z) * fz;
+      expect(ahead, `seed ${seed}`).toBeGreaterThan(280);
+      // Nothing solid down the lane, past the Old Man and on.
+      let close = 0;
+      let n = 0;
+      for (let d = 0; d < ahead + 150; d += 3) {
+        const x = s.x + fx * d;
+        const z = s.z + fz * d;
+        expect(l.solidTop(x, 16, z, 3), `seed ${seed} at ${d}`).toBe(-Infinity);
+        n++;
+        if (l.coast(x, z) > -70) close++;
       }
-      // The arch stands in the sea beside high cliffs.
-      expect(l.height(A.x, A.z)).toBeLessThan(0);
-      expect(l.cliffH(A.x, A.z)).toBeGreaterThan(50);
-      // The Old Man stands in the sea too, tall.
-      expect(l.coast(l.oldMan.x, l.oldMan.z)).toBeLessThan(-30);
-      expect(l.oldMan.top).toBeGreaterThan(60);
+      // A stone's throw off the wall nearly the whole way: the cliffs in sight on the left.
+      expect(close / n, `seed ${seed}`).toBeGreaterThan(0.75);
+      // The Old Man stands in the sea before a high wall, tall; the tower on the cliff top.
+      expect(l.coast(O.x, O.z)).toBeLessThan(-30);
+      expect(O.top).toBeGreaterThan(60);
+      const p = { x: O.x, z: O.z };
+      for (let k = 0; k < 8; k++) l.toShore(p.x, p.z, p);
+      expect(l.cliffH(p.x, p.z), `seed ${seed}`).toBeGreaterThan(120);
+      expect(l.coast(l.tower.x, l.tower.z)).toBeGreaterThan(10);
+      expect(l.tower.y0).toBeGreaterThan(100);
     }
   });
 
@@ -74,13 +84,39 @@ describe('coast layout', () => {
     expect(land / n).toBeLessThan(0.75);
   });
 
-  it('stands its stacks in the sea, off the cliffs and out of the opening run', () => {
-    const ss = stacksAround(L, L.spawn.x, L.spawn.z, 1500);
-    expect(ss.length).toBeGreaterThan(15);
+  it('keeps the plateau smooth: no needles of rock standing out of the fields', () => {
+    // The shore distance leaps where the noise's gradient vanishes inland; nothing in the land
+    // may follow it point by point.
+    let n = 0;
+    for (let z = -1500; z <= 1500; z += 9)
+      for (let x = -1500; x <= 1500; x += 9) {
+        const y = L.height(x, z);
+        if (y < 20) continue;
+        const m = Math.max(
+          L.height(x + 3, z),
+          L.height(x - 3, z),
+          L.height(x, z + 3),
+          L.height(x, z - 3),
+        );
+        if (y - m > 3) n++;
+      }
+    expect(n).toBeLessThanOrEqual(1);
+  });
+
+  it('stands a few stacks close under the high walls, never out in open sea', () => {
+    const ss = stacksAround(L, L.spawn.x, L.spawn.z, 3000);
+    expect(ss.length).toBeGreaterThan(2);
+    expect(ss.length).toBeLessThan(40);
+    const p = { x: 0, z: 0 };
     for (const st of ss) {
-      expect(L.coast(st.x, st.z)).toBeLessThan(-st.r);
+      expect(L.coast(st.x, st.z)).toBeLessThan(-20);
+      expect(L.coast(st.x, st.z)).toBeGreaterThan(-140);
       expect(L.nearRun(st.x, st.z, st.r + 6)).toBe(false);
-      expect(st.top).toBeLessThan(Config.coast.stackMax * 6);
+      p.x = st.x;
+      p.z = st.z;
+      for (let k = 0; k < 8; k++) L.toShore(p.x, p.z, p);
+      expect(L.cliffH(p.x, p.z)).toBeGreaterThan(Config.coast.stackCliff * 0.8);
+      expect(st.top).toBeLessThan(125);
     }
   });
 
@@ -91,34 +127,38 @@ describe('coast layout', () => {
     }
   });
 
-  it('pushes a point out of a stack: sideways on the flank, up on the top', () => {
-    const st = stacksAround(L, L.spawn.x, L.spawn.z, 1500).find((q) => q.top > 30)!;
+  it('pushes a point out of a stack: sideways off its end and its side, up on the top', () => {
+    const st = stacksAround(L, L.spawn.x, L.spawn.z, 3000).find((q) => q.top > 30) ?? L.oldMan;
     const n = { x: 0, y: 0, z: 0 };
     const mid = st.y0 + (st.top - st.y0) * 0.4;
     const r = L.stackR(st, mid);
-    const flank = { x: st.x + r - 1, y: mid, z: st.z };
-    expect(L.pushPoint(flank, 1, n)).toBeGreaterThan(0);
-    expect(n.x).toBeGreaterThan(0.9);
+    // Its length runs along its yaw: just inside the end.
+    const ax = Math.sin(st.yaw);
+    const az = Math.cos(st.yaw);
+    const end = { x: st.x + ax * (r - 1), y: mid, z: st.z + az * (r - 1) };
+    expect(L.pushPoint(end, 1, n)).toBeGreaterThan(0);
+    expect(n.x * ax + n.z * az).toBeGreaterThan(0.9);
+    // Its side, across: the slab is narrower that way.
+    const bx = Math.cos(st.yaw);
+    const bz = -Math.sin(st.yaw);
+    const w = r * st.sq;
+    const side = { x: st.x + bx * (w - 1), y: mid, z: st.z + bz * (w - 1) };
+    expect(L.pushPoint(side, 1, n)).toBeGreaterThan(0);
+    expect(n.x * bx + n.z * bz).toBeGreaterThan(0.9);
+    expect(Math.hypot(side.x - st.x, side.z - st.z)).toBeLessThan(w + 3);
     const top = { x: st.x, y: st.top - 0.5, z: st.z };
     L.pushPoint(top, 1, n);
     expect(n.y).toBe(1);
     expect(top.y).toBeGreaterThanOrEqual(st.top);
   });
 
-  it('eases a point under the arch out downward, and over its back upward', () => {
-    const A = L.arch;
+  it('stands the tower solid on the cliff top', () => {
+    const T = L.tower;
     const n = { x: 0, y: 0, z: 0 };
-    // Just under the span's crown (inside the rock by a hair).
-    const under = { x: A.x, y: A.y0 + A.h + 0.2, z: A.z };
-    if (L.inArch(under.x, under.y, under.z, 1)) {
-      L.pushPoint(under, 1, n);
-      expect(n.y).toBeLessThan(0);
-    }
-    const back = { x: A.x, y: L.archTop - 0.3, z: A.z };
-    L.pushPoint(back, 1, n);
-    expect(n.y).toBeGreaterThan(0.5);
-    // The way through is open.
-    expect(L.inArch(A.x, A.y0 + A.h * 0.4, A.z, 2)).toBe(false);
+    const q = { x: T.x + T.r - 0.5, y: T.y0 + 4, z: T.z };
+    expect(L.pushPoint(q, 1, n)).toBeGreaterThan(0);
+    expect(n.x).toBeGreaterThan(0.9);
+    expect(L.solidTop(T.x, T.y0 + 5, T.z, 0)).toBeGreaterThan(T.y0 + 5);
   });
 
   it('scatters props per chunk deterministically, all known kinds', () => {

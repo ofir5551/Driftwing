@@ -17,7 +17,7 @@ const P = {
     skyTop: '#5a6888',
     skyHorizon: '#e7b9a8',
     skyBottom: '#a8a3ac',
-    fog: '#b9b1b4',
+    fog: '#9c97a2',
     sun: '#ffc6a2',
     sunIntensity: 1.25,
     hemiSky: '#b8c0d8',
@@ -26,7 +26,7 @@ const P = {
     sunElevation: 0.1,
     stars: 0.15,
     grade: '#f8f0f0',
-    water: '#46606a',
+    water: '#2c4a56',
   }),
   day: makePalette({
     skyTop: '#4a5f7e',
@@ -41,7 +41,7 @@ const P = {
     sunElevation: 0.75,
     stars: 0,
     grade: '#f6f8f6',
-    water: '#3e6470',
+    water: '#22505e',
   }),
   golden: makePalette({
     skyTop: '#4d5878',
@@ -56,7 +56,7 @@ const P = {
     sunElevation: 0.17,
     stars: 0,
     grade: '#fff0de',
-    water: '#4f6266',
+    water: '#2c4b55',
   }),
   dusk: makePalette({
     skyTop: '#2e3156',
@@ -71,7 +71,7 @@ const P = {
     sunElevation: 0.07,
     stars: 0.4,
     grade: '#fbe6e0',
-    water: '#3b4560',
+    water: '#283652',
   }),
   twilight: makePalette({
     skyTop: '#080d22',
@@ -105,8 +105,10 @@ export const Coast: LevelDef = {
   get rough() {
     return Config.coast.rough;
   },
-  // Room to climb over the moor and watch the squalls cross the sea.
-  maxAltitude: 280,
+  // Room to climb over the cliff tops and watch the squalls cross the sea.
+  maxAltitude: 360,
+  // The clouds over the 175 m walls, never drifting across their faces.
+  cloudLift: 170,
   create: (seed) => {
     const world = new CoastWorld(seed);
     return { world, spawn: { ...world.layout.spawn } };

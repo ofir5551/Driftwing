@@ -1,32 +1,35 @@
 import { Config } from '../../core/Config';
 import { clamp, lerp, smoothstep } from '../../core/math';
-import { ARCH_LEG, ARCH_OUT_X, ARCH_OUT_Y, type Arch } from '../canyon/CanyonLayout';
 import { softAbs } from '../fjord/FjordLayout';
 import { createNoise2D, fbm, hash2, mulberry32, type Noise2D } from '../noise';
 
 /**
- * The Storm Coast's plan as one pure, seeded function of position (no Three.js, unit-tested):
- * green land and a wild sea split along the zero contour of a low noise, the land ending in
- * sheer cliffs of layered basalt (their height wandering along the coast from low rocks to
- * 100 m walls) and rolling up inland into moor, with walled fields on the lower ground. Sea
- * stacks stand off the cliffs; the Great Arch stands in the sea ahead of the spawn, the Old Man
- * (the tallest stack) beyond it and a lighthouse on the headland above; more lighthouses keep
- * the headlands and harbour villages fill the coves (the cliffs fall to a beach there). The
- * terrain, collisions, wisp planner and scenery all read it.
+ * The Storm Coast's plan as one pure, seeded function of position (no Three.js, unit-tested),
+ * after the Cliffs of Moher: green land and a wild sea split along the zero contour of a low,
+ * smooth noise, so the coast runs in long walls with a gentle headland now and then; the land
+ * ends in sheer cliffs of layered shale and sandstone 60-180 m high and rises gently inland as
+ * a green plateau of walled fields. A few stacks stand close under the highest cliffs, pieces
+ * broken off them (never out in open sea); the Old Man (after Branaunmore) stands off the wall
+ * ahead of the spawn with a narrow sound between, a round tower (after O'Brien's) on the cliff
+ * top above it, the home lighthouse further on. More lighthouses keep the headlands, and harbour
+ * villages sit where the cliffs come down to a beach. The terrain, collisions, wisp planner and
+ * scenery all read it.
  */
 
-/** A sea stack: a column of layered rock from the sea floor (`y0`) to its grassy top. */
+/** A sea stack: a block of layered rock from the sea floor (`y0`) to its grassy top. */
 export interface Stack {
   x: number;
   z: number;
   y0: number;
-  /** Radius of the column (its foot flares wider, its top narrows: see `stackProfile`). */
+  /** Half its length (along `yaw`; its foot flares wider, its top narrows: `stackProfile`). */
   r: number;
+  /** Its width across as a share of its length: a slab broken off the cliff, not a column. */
+  sq: number;
   top: number;
   shape: number;
   yaw: number;
   seed: number;
-  /** The Old Man, beyond the Great Arch (a find: ribbons never cross its top). */
+  /** The Old Man, off the wall ahead of the spawn (a find: ribbons never cross its top). */
   home: boolean;
 }
 
@@ -71,17 +74,24 @@ export interface Village {
   houses: House[] | null;
 }
 
+/** A round stone tower on the cliff top (after O'Brien's Tower), solid. */
+export interface Tower {
+  x: number;
+  z: number;
+  y0: number;
+  r: number;
+  h: number;
+}
+
 /** Stack silhouettes: the foot's flare, the top's narrowing (shares of the radius). */
 export const STACK_SHAPES = [
-  { foot: 1.22, top: 0.86 }, // a straight column
-  { foot: 1.3, top: 0.58 }, // a tapering needle
-  { foot: 1.42, top: 0.94 }, // a stout block on a skirt of fallen rock
+  { foot: 1.16, top: 0.9 }, // a sheer block
+  { foot: 1.24, top: 0.74 }, // stepped back in tiers toward the top
+  { foot: 1.38, top: 0.95 }, // a stout block on a skirt of fallen rock
 ] as const;
 /** Metres every stack reaches under the sea. */
 const STACK_FOOT = -14;
 /** Deck height of the piers over the water, their half width and length out to sea. */
-/** Least distance (m) of the Old Man to the seaward side of the opening run's line. */
-const OLD_MAN_SIDE = 55;
 export const PIER_Y = 2.4;
 export const PIER_W = 2.6;
 export const PIER_OUT = 42;
@@ -97,29 +107,30 @@ const cellHash = (i: number, j: number, seed: number) => hash2(i + 7919, j + 451
 export function stackProfile(shape: number, t: number): number {
   if (t >= 1) return 0;
   const S = STACK_SHAPES[shape];
-  let r = lerp(S.foot, 1, smoothstep(0, 0.28, t)) * lerp(1, S.top, smoothstep(0.25, 1, t));
-  if (t > 0.965) r *= Math.sqrt(Math.max(0, 1 - ((t - 0.965) / 0.035) ** 2));
+  let r = lerp(S.foot, 1, smoothstep(0, 0.22, t)) * lerp(1, S.top, smoothstep(0.25, 1, t));
+  if (t > 0.985) r *= Math.sqrt(Math.max(0, 1 - ((t - 0.985) / 0.015) ** 2));
   return r;
 }
 
 export class CoastLayout {
   readonly seed: number;
-  readonly spawn = { x: 0, y: 26, z: 0, yaw: 0 };
-  /** The Great Arch, in the sea ahead of the spawn (canyon's arch shape and contract). */
-  readonly arch: Arch = {
+  readonly spawn = { x: 0, y: 14, z: 0, yaw: 0 };
+  /** The Old Man: the great stack off the wall ahead of the spawn, the sound between. */
+  readonly oldMan: Stack = {
     x: 0,
     z: 0,
-    y0: 3,
-    yaw: 0,
+    y0: STACK_FOOT,
     r: 20,
-    h: 30,
-    d: 16,
-    seed: 0.37,
-    canyon: true,
+    sq: 0.72,
+    top: 68,
+    shape: 1,
+    yaw: 0,
+    seed: 0.71,
+    home: true,
   };
-  /** The Old Man: the tallest stack, out beyond the arch. */
-  readonly oldMan: Stack;
-  /** The lighthouse on the headland over the arch. */
+  /** The round tower on the cliff top over the Old Man. */
+  readonly tower: Tower = { x: 0, z: 0, y0: 0, r: 3.8, h: 12 };
+  /** The lighthouse on the cliffs further along from the Old Man. */
   readonly homeLight: Light;
   /** The last solid a query hit, as a box: x0, y0, z0, x1, y1, z1 (y0 = base, y1 = top). */
   readonly hit = new Float64Array(6);
@@ -135,14 +146,13 @@ export class CoastLayout {
   private readonly nBed: Noise2D;
   private readonly nField: Noise2D;
   private readonly nGorse: Noise2D;
-  private readonly nStack: Noise2D;
   private readonly stacks = new Map<number, Stack | null>();
   private readonly lights = new Map<number, Light | null>();
   private readonly villages = new Map<number, Village | null>();
   private readonly gVillages: Village[] = [];
   private readonly gStacks: Stack[] = [];
   private readonly gLights: Light[] = [];
-  /** The opening run, from the spawn through the arch and on past it. */
+  /** The opening run, from the spawn along the wall through the sound and on past it. */
   private readonly run = { x0: 0, z0: 0, x1: 0, z1: 0 };
   private readonly fieldAngle: number;
 
@@ -156,46 +166,9 @@ export class CoastLayout {
     this.nBed = createNoise2D(seed + 806);
     this.nField = createNoise2D(seed + 807);
     this.nGorse = createNoise2D(seed + 808);
-    this.nStack = createNoise2D(seed + 809);
     this.fieldAngle = hash2(3, 5, seed + 810) * Math.PI;
     this.placeOpening();
-    const A = this.arch;
-    // The Old Man: on along the way through the arch and further out to sea.
-    const fx = Math.sin(A.yaw);
-    const fz = Math.cos(A.yaw);
-    // Out to sea is to the bird's right (the cliffs are on its left): -left = (-fz, fx).
-    let ox = A.x + fx * 170 - fz * 40;
-    let oz = A.z + fz * 170 + fx * 40;
-    // Out far enough to stand clear of the cliff foot, never far from it.
-    for (let k = 0; k < 40 && this.coast(ox, oz) > -45; k++) {
-      ox -= fz * 6;
-      oz += fx * 6;
-    }
-    for (let k = 0; k < 40 && this.coast(ox, oz) < -110; k++) {
-      ox += fz * 6;
-      oz -= fx * 6;
-    }
-    // Always well to the seaward side of the run's line, never in the bird's way out of the
-    // arch (where the coast falls back into a bay, the pull landward would put it there).
-    const side = (ox - A.x) * -fz + (oz - A.z) * fx;
-    if (side < OLD_MAN_SIDE) {
-      ox += -fz * (OLD_MAN_SIDE - side);
-      oz += fx * (OLD_MAN_SIDE - side);
-    }
-    this.oldMan = {
-      x: ox,
-      z: oz,
-      y0: STACK_FOOT,
-      r: 10,
-      top: 82,
-      shape: 0,
-      yaw: 0.6,
-      seed: 0.71,
-      home: true,
-    };
-    this.run.x1 = A.x + fx * 150;
-    this.run.z1 = A.z + fz * 150;
-    // The lighthouse on the cliff top beside the arch (inland of it, past the lip).
+    // The lighthouse on the cliff top further along (inland of the lip).
     const lx = this.lx;
     const lz = this.lz;
     this.coast(lx, lz);
@@ -209,6 +182,8 @@ export class CoastLayout {
       home: true,
     };
     this.homeLight.y0 = this.height(lx, lz) - 0.4;
+    const T = this.tower;
+    T.y0 = this.height(T.x, T.z) - 0.3;
   }
 
   private lx = 0;
@@ -219,10 +194,21 @@ export class CoastLayout {
   private coastNoise(x: number, z: number): number {
     const K = Config.coast;
     const s = K.coastScale;
-    return (
+    const base =
       fbm(this.nCoast, x * s, z * s, 3) +
       K.wiggle * 0.5 * this.nWig(x * s * 3.7, z * s * 3.7) +
-      K.landBias
+      K.landBias;
+    // Bays and buttresses tens of metres across in the wall's line (a smooth line read as a
+    // dam), too slight to turn the coast's direction, and only near the shore: out on the
+    // plateau, where the noise lies near zero over a flat, they raised little pits ringed with
+    // cliff and spires among the fields.
+    const near = 1 - smoothstep(0.012, 0.03, Math.abs(base));
+    if (near <= 0) return base;
+    return (
+      base +
+      near *
+        K.jag *
+        (this.nWig(x * 0.009 + 31.7, z * 0.009 - 12.3) + 0.5 * this.nCrag(x * 0.024, z * 0.024))
     );
   }
 
@@ -258,19 +244,18 @@ export class CoastLayout {
   }
 
   /**
-   * The spawn, the arch and the run between: a stretch of coast near the origin where the bird
-   * starts out over the sea with the cliffs on its left and flies straight through the arch,
-   * which stands off the cliff foot a few hundred metres on. Candidates round the origin, the
-   * nearest that keeps the whole run over open water.
+   * The spawn, the Old Man and the run between: a long, near-straight stretch of wall near the
+   * origin where the bird starts out low over the sea with the cliffs on its left and flies
+   * along them, through the sound between the wall and the Old Man. Candidates round the
+   * origin, the nearest whose lane stays a stone's throw off the foot the whole way.
    */
   private placeOpening(): void {
     const K = Config.coast;
     const p = { x: 0, z: 0 };
-    const A = this.arch;
-    A.r = K.archSpan;
-    A.h = K.archHeight;
-    const off = A.r * ARCH_OUT_X + 14;
-    for (let r = 0; r < 6000; r += 70)
+    const O = this.oldMan;
+    const lane = K.openingLane;
+    const foot = O.r * STACK_SHAPES[O.shape].foot;
+    for (let r = 0; r < 9000; r += 70)
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2 + r * 0.01;
         p.x = Math.sin(a) * r;
@@ -279,72 +264,100 @@ export class CoastLayout {
         if (Math.abs(this.coast(p.x, p.z)) > 2) continue;
         const sx0 = p.x;
         const sz0 = p.z;
-        // Walk along the coast to where the arch will stand.
-        let x = p.x;
-        let z = p.z;
-        // The way along with the land on the left (the cliffs on the bird's left).
-        this.coast(x, z);
+        // Walk along the coast (land on the left) to the Old Man, and on to the lighthouse.
+        this.coast(sx0, sz0);
         let h = Math.atan2(-this.cgz, this.cgx);
         const h0 = h;
-        for (let d = 0; d < K.archAhead; d += 10) {
+        let x = sx0;
+        let z = sz0;
+        let qx = 0;
+        let qz = 0;
+        for (let d = 0; d < K.oldManAhead + K.lightAhead; d += 10) {
           h = this.along(x, z, h);
           x += Math.sin(h) * 10;
           z += Math.cos(h) * 10;
           for (let i = 0; i < 2; i++) this.toShore(x, z, p);
           x = p.x;
           z = p.z;
+          if (d + 10 >= K.oldManAhead && qx === 0 && qz === 0) {
+            qx = x;
+            qz = z;
+          }
         }
-        // Out to sea (against the gradient) from both shore points.
+        // The lane: `lane` out from the foot at the spawn and at the Old Man.
         this.coast(sx0, sz0);
         let g = Math.hypot(this.cgx, this.cgz) || 1;
-        const sx = sx0 - (this.cgx / g) * (off + 45);
-        const sz = sz0 - (this.cgz / g) * (off + 45);
-        this.coast(x, z);
+        const sx = sx0 - (this.cgx / g) * lane;
+        const sz = sz0 - (this.cgz / g) * lane;
+        this.coast(qx, qz);
         g = Math.hypot(this.cgx, this.cgz) || 1;
         const nx = -this.cgx / g;
         const nz = -this.cgz / g;
-        const ax = x + nx * off;
-        const az = z + nz * off;
-        const yaw = Math.atan2(ax - sx, az - sz);
-        if (Math.abs(Math.atan2(Math.sin(yaw - h0), Math.cos(yaw - h0))) > 0.6) continue;
-        if (!this.openRun(sx, sz, ax, az, yaw)) continue;
+        const gx = qx + nx * lane;
+        const gz = qz + nz * lane;
+        const yaw = Math.atan2(gx - sx, gz - sz);
+        if (Math.abs(Math.atan2(Math.sin(yaw - h0), Math.cos(yaw - h0))) > 0.5) continue;
+        // The Old Man beyond the lane: the sound between it and the wall is the way.
+        // Its length runs out to sea (its broad face to the bird coming along the wall).
+        const ox = qx + nx * (lane + K.oldManGap + foot);
+        const oz = qz + nz * (lane + K.oldManGap + foot);
+        if (!this.openRun(sx, sz, yaw, Math.hypot(gx - sx, gz - sz), ox, oz, foot)) continue;
         this.spawn.x = sx;
         this.spawn.z = sz;
         this.spawn.yaw = yaw;
-        A.x = ax;
-        A.z = az;
-        A.yaw = yaw;
+        O.x = ox;
+        O.z = oz;
+        O.yaw = Math.atan2(nx, nz);
         this.run.x0 = sx;
         this.run.z0 = sz;
-        this.lx = x - nx * 26;
-        this.lz = z - nz * 26;
+        this.run.x1 = gx + Math.sin(yaw) * 160;
+        this.run.z1 = gz + Math.cos(yaw) * 160;
+        // The tower on the cliff top just short of the Old Man, back from the lip.
+        const T = this.tower;
+        T.x = qx - Math.sin(yaw) * 55 - nx * 24;
+        T.z = qz - Math.cos(yaw) * 55 - nz * 24;
+        // The lighthouse on along the wall.
+        this.coast(x, z);
+        g = Math.hypot(this.cgx, this.cgz) || 1;
+        this.lx = x + (this.cgx / g) * 26;
+        this.lz = z + (this.cgz / g) * 26;
         return;
       }
   }
 
-  /** Whether the run from the spawn through the arch and on is open sea, both legs in water. */
-  private openRun(sx: number, sz: number, ax: number, az: number, yaw: number): boolean {
-    const len = Math.hypot(ax - sx, az - sz);
-    if (len < 250 || len > 600) return false;
+  /**
+   * Whether the lane from the spawn along `yaw` for `len` m and on past the Old Man keeps over
+   * water a stone's throw off the wall (never into a bay that would leave the cliffs far off,
+   * never across a point), and the Old Man stands in the sea clear of the lane.
+   */
+  private openRun(
+    sx: number,
+    sz: number,
+    yaw: number,
+    len: number,
+    ox: number,
+    oz: number,
+    foot: number,
+  ): boolean {
+    if (len < 300 || len > 700) return false;
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
-    for (let s = 0; s < len + 180; s += 8) {
-      const x = sx + fx * s;
-      const z = sz + fz * s;
-      if (this.coast(x, z) > -26) return false;
+    let near = 0;
+    let n = 0;
+    for (let s = 0; s < len + 160; s += 8) {
+      const d = this.coast(sx + fx * s, sz + fz * s);
+      if (d > -12) return false;
+      n++;
+      if (d > -60) near++;
     }
-    // Both legs stand in water (across the way through, either side).
-    const u = this.arch.r * 1.15;
-    for (const side of [-1, 1])
-      for (const dv of [-8, 0, 8]) {
-        const x = ax + fz * u * side + fx * dv;
-        const z = az - fx * u * side + fz * dv;
-        if (this.coast(x, z) > -5) return false;
-      }
-    return true;
+    if (near < n * 0.8) return false;
+    if (this.coast(ox, oz) > -(foot + 10)) return false;
+    // Clear of the lane's line by its whole width and a margin.
+    const side = Math.abs((ox - sx) * -fz + (oz - sz) * fx);
+    return side > foot + 22;
   }
 
-  /** Whether (x, z) is within `pad` of the opening run (spawn, arch and on past it). */
+  /** Whether (x, z) is within `pad` of the opening run (spawn, the sound and on past it). */
   nearRun(x: number, z: number, pad: number): boolean {
     const R = this.run;
     const ex = R.x1 - R.x0;
@@ -357,45 +370,48 @@ export class CoastLayout {
   // --- Ground ----------------------------------------------------------------------------------
 
   /**
-   * The cliffs' height at (x, z): wandering along the coast from low rocks to great walls,
-   * never under 60 m round the Great Arch, falling to a beach in a village's cove.
+   * The cliffs' height at (x, z): wandering slowly along the coast, from 60 m to great walls,
+   * at their highest along the opening, coming down to a beach in a village's cove.
    */
   cliffH(x: number, z: number): number {
     const K = Config.coast;
     const n = fbm(this.nCliff, x * K.cliffScale, z * K.cliffScale, 2);
-    let h = K.cliffMin + (K.cliffMax - K.cliffMin) * smoothstep(-0.45, 0.55, n);
-    const A = this.arch;
-    const da = Math.hypot(x - A.x, z - A.z);
-    if (da < 520) h = Math.max(h, lerp(62, h, smoothstep(260, 520, da)));
+    let h = K.cliffMin + (K.cliffMax - K.cliffMin) * smoothstep(-0.5, 0.5, n);
+    const O = this.oldMan;
+    const dq = Math.hypot(x - O.x, z - O.z);
+    if (dq < 900) h = Math.max(h, lerp(K.openingCliff, h, smoothstep(500, 900, dq)));
     return Math.min(h, lerp(3.2, h, this.cove(x, z)));
   }
 
   /** 0 in a village's cove (the cliffs fall away to its beach), 1 away from any. */
   cove(x: number, z: number): number {
     const reach = Config.coast.villageReach;
-    const list = this.villagesNear(x, z, reach * 1.8, this.gVillages);
+    const list = this.villagesNear(x, z, reach * 3.5, this.gVillages);
     let f = 1;
     for (const v of list) {
       const d = Math.hypot(x - v.x, z - v.z);
-      f = Math.min(f, smoothstep(reach * 0.6, reach * 1.7, d));
+      // The land comes down to the beach over a few hundred metres: a valley, not a ravine.
+      f = Math.min(f, smoothstep(reach * 0.6, reach * 3.4, d));
     }
     return f;
   }
 
-  /** Height of the moor's hills inland (before their ramp up from the cliff tops). */
+  /** How far the plateau rises inland (before its ramp up from the cliff tops): long swells. */
   private moor(x: number, z: number): number {
-    const n = 0.5 + 0.5 * fbm(this.nMoor, x * 0.0017, z * 0.0017, 3);
-    return Config.coast.moor * n * n * 1.6;
+    const n = 0.5 + 0.5 * fbm(this.nMoor, x * 0.0009, z * 0.0009, 2);
+    return Config.coast.moor * n;
   }
 
   /**
-   * Terrain: the sea floor shelving up to a boulder apron at the cliff foot, the cliff face
-   * (steep from the foot and rounding over at the lip, scored by buttresses and gullies), then
-   * the moor rolling inland. Where the cliff is low (a cove) the face lies back into a beach.
+   * Terrain: the sea floor shelving up to the cliff foot, the cliff face (sheer from the foot,
+   * rounding over only at the lip, scored by shallow buttresses and gullies), then the plateau
+   * rising gently inland. Where the cliff is low (a cove) the face lies back into a beach.
    */
   height(x: number, z: number): number {
     const K = Config.coast;
     const d = this.coast(x, z);
+    // Read now: cliffH's cove lookup can run coast() again and overwrite it.
+    const v = this.cv;
     const bed = K.bed + 6 * this.nBed(x * 0.004, z * 0.004);
     const foot = -2.2;
     if (d <= 0) return lerp(foot, bed, smoothstep(0, -90, d));
@@ -407,7 +423,10 @@ export class CoastLayout {
       (1 - softAbs(this.nCrag(x * 0.05, z * 0.05), 0.02)) * K.crag * top * Math.sin(Math.PI * t);
     let y = foot + (top - foot) * u + crag * smoothstep(20, 40, top);
     if (d > W) {
-      const ramp = smoothstep(W, W + 280, d);
+      // The distance is the noise over its gradient, which leaps where the gradient vanishes
+      // (a hollow or a saddle in the noise inland): capped by the noise itself, smooth there,
+      // or the rise turned on at single points and stood needles of rock on the plateau.
+      const ramp = Math.min(smoothstep(W, W + 700, d), smoothstep(0, 0.32, v));
       y += this.moor(x, z) * ramp * (0.25 + 0.75 * this.cove(x, z));
     }
     return y;
@@ -486,7 +505,7 @@ export class CoastLayout {
       const ok =
         Math.abs(this.coast(p.x, p.z)) < 2 &&
         Math.hypot(p.x - cx, p.z - cz) < C * 0.45 &&
-        Math.hypot(p.x - this.arch.x, p.z - this.arch.z) > 900 &&
+        Math.hypot(p.x - this.oldMan.x, p.z - this.oldMan.z) > 1100 &&
         Math.hypot(p.x - this.spawn.x, p.z - this.spawn.z) > 700;
       if (ok) {
         this.coast(p.x, p.z);
@@ -675,40 +694,45 @@ export class CoastLayout {
     const K = Config.coast;
     const C = K.stackCell;
     const s = this.seed;
-    const x = (i + 0.15 + 0.7 * cellHash(i, j, s + 840)) * C;
-    const z = (j + 0.15 + 0.7 * cellHash(i, j, s + 841)) * C;
-    const r = K.stackMin + (K.stackMax - K.stackMin) * Math.pow(cellHash(i, j, s + 842), 1.5);
-    const d = this.coast(x, z);
-    if (d > -(K.stackNear + r * 1.45) || d < -K.stackFar) return null;
-    // In clusters, thickest near the cliffs.
-    const dense = smoothstep(-0.35, 0.35, this.nStack(x * 0.0022, z * 0.0022));
-    const near = smoothstep(-K.stackFar, -K.stackNear - 50, d);
-    if (cellHash(i, j, s + 843) > K.stackChance * (0.25 + 0.75 * dense) * (0.35 + 0.65 * near))
-      return null;
-    // Off the opening run, the Old Man, the arch and the harbours' water.
-    if (this.nearRun(x, z, 50 + r)) return null;
+    if (cellHash(i, j, s + 843) > K.stackChance) return null;
+    const x0 = (i + 0.15 + 0.7 * cellHash(i, j, s + 840)) * C;
+    const z0 = (j + 0.15 + 0.7 * cellHash(i, j, s + 841)) * C;
+    // Only under the high walls: a stack is a piece of the cliff the sea cut off, so it stands
+    // close in front of one, never out in open water.
+    const p = { x: x0, z: z0 };
+    for (let k = 0; k < 6; k++) this.toShore(p.x, p.z, p);
+    if (Math.abs(this.coast(p.x, p.z)) > 3) return null;
+    const cliff = this.cliffH(p.x, p.z);
+    if (cliff < K.stackCliff) return null;
+    const g = Math.hypot(this.cgx, this.cgz) || 1;
+    const nx = -this.cgx / g;
+    const nz = -this.cgz / g;
+    const r = K.stackMin + (K.stackMax - K.stackMin) * cellHash(i, j, s + 842);
+    const sq = 0.55 + 0.35 * cellHash(i, j, s + 849);
+    const shape = cellHash(i, j, s + 846) < 0.45 ? 1 : cellHash(i, j, s + 845) < 0.4 ? 2 : 0;
+    const across = r * STACK_SHAPES[shape].foot * sq;
+    const out = K.stackNear + across + (K.stackFar - K.stackNear) * cellHash(i, j, s + 844);
+    const x = p.x + nx * out;
+    const z = p.z + nz * out;
+    // Water all round it (a stack in a bay's mouth could otherwise stand in the shallows).
+    if (this.coast(x, z) > -(K.stackNear + across * 0.8)) return null;
+    // Off the opening run, the Old Man and the harbours' water.
+    if (this.nearRun(x, z, 50 + r * 1.4)) return null;
     const O = this.oldMan;
-    if (O && Math.hypot(x - O.x, z - O.z) < 55 + r) return null;
-    if (Math.hypot(x - this.arch.x, z - this.arch.z) < 70 + r) return null;
-    if (this.villagesNear(x, z, Config.coast.villageReach + 110 + r, this.gVillages).length > 0)
+    if (Math.hypot(x - O.x, z - O.z) < 260) return null;
+    if (this.villagesNear(x, z, Config.coast.villageReach + 160 + r, this.gVillages).length > 0)
       return null;
-    // About as tall as the cliffs they broke from; the slender ones often the tallest.
-    const slim = 1 - (r - K.stackMin) / (K.stackMax - K.stackMin);
-    const top = clamp(
-      this.cliffH(x, z) * (0.45 + 0.45 * cellHash(i, j, s + 844) + 0.25 * slim),
-      18,
-      112,
-    );
-    const shape =
-      top > r * 4.5 && cellHash(i, j, s + 845) < 0.5 ? 1 : cellHash(i, j, s + 846) < 0.35 ? 2 : 0;
+    // Lower than the wall it broke from, its long side along it.
+    const top = clamp(cliff * (0.45 + 0.3 * cellHash(i, j, s + 847)), 30, 120);
     return {
       x,
       z,
       y0: STACK_FOOT,
       r,
+      sq,
       top,
       shape,
-      yaw: cellHash(i, j, s + 847) * Math.PI * 2,
+      yaw: Math.atan2(nz, -nx) + (cellHash(i, j, s + 848) - 0.5) * 0.5,
       seed: cellHash(i, j, s + 848),
       home: false,
     };
@@ -721,7 +745,8 @@ export class CoastLayout {
     if (Math.hypot(O.x - x, O.z - z) < O.r * 1.5 + pad) out.push(O);
     const K = Config.coast;
     const C = K.stackCell;
-    const R = K.stackMax * 1.5 + pad;
+    // A stack stands up to stackFar and a bit out from the shore point its cell picked.
+    const R = K.stackMax * 1.5 + K.stackFar + K.stackMax + C * 0.2 + pad;
     for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++)
       for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) {
         const st = this.stack(i, j);
@@ -739,45 +764,9 @@ export class CoastLayout {
     return st.r * stackProfile(st.shape, t);
   }
 
-  // --- The Great Arch (canyon's arch: see CanyonLayout.inArch) ----------------------------------
-
-  /** Is the point inside the arch's rock grown by `margin`? Writes its top/underside to `hit`. */
-  inArch(x: number, y: number, z: number, margin: number): boolean {
-    const a = this.arch;
-    const dx = x - a.x;
-    const dz = z - a.z;
-    const c = Math.cos(a.yaw);
-    const s = Math.sin(a.yaw);
-    const u = Math.abs(dx * c - dz * s);
-    const v = dx * s + dz * c;
-    if (Math.abs(v) > a.d / 2 + margin) return false;
-    const ox = a.r * ARCH_OUT_X + margin;
-    const oy = a.h * ARCH_OUT_Y + margin;
-    const yy = y - a.y0;
-    if (u > ox || yy < -a.h * ARCH_LEG - margin || yy > oy) return false;
-    if (yy > 0 && (u / ox) ** 2 + (yy / oy) ** 2 > 1) return false;
-    const ix = a.r - margin;
-    const iy = a.h - margin;
-    const open = ix > 0 && iy > 0 && u < ix;
-    if (open && (yy < 0 || (u / ix) ** 2 + (yy / iy) ** 2 < 1)) return false;
-    const H = this.hit;
-    H[0] = a.x - ox;
-    H[1] = open ? a.y0 + iy * Math.sqrt(Math.max(0, 1 - (u / ix) ** 2)) : -Infinity;
-    H[2] = a.z - ox;
-    H[3] = a.x + ox;
-    H[4] = a.y0 + oy * Math.sqrt(Math.max(0, 1 - (u / ox) ** 2));
-    H[5] = a.z + ox;
-    return true;
-  }
-
-  /** The arch's highest point. */
-  get archTop(): number {
-    return this.arch.y0 + this.arch.h * ARCH_OUT_Y;
-  }
-
   // --- Solids ----------------------------------------------------------------------------------
 
-  private inLight(L: Light, x: number, y: number, z: number, margin: number): boolean {
+  private inLight(L: Light | Tower, x: number, y: number, z: number, margin: number): boolean {
     if (y < L.y0 - margin || y > L.y0 + L.h + 2 + margin) return false;
     if (Math.hypot(x - L.x, z - L.z) > L.r + 0.6 + margin) return false;
     const H = this.hit;
@@ -790,11 +779,24 @@ export class CoastLayout {
     return true;
   }
 
+  /**
+   * Distance from a stack's axis in its own plan, the across axis stretched by 1/sq so the slab
+   * is a circle of its length's radius (`margin` is spread the same way, a little generous on
+   * the narrow sides).
+   */
+  private stackD(st: Stack, x: number, z: number): number {
+    const dx = x - st.x;
+    const dz = z - st.z;
+    const c = Math.cos(st.yaw);
+    const s = Math.sin(st.yaw);
+    return Math.hypot((dx * c - dz * s) / st.sq, dx * s + dz * c);
+  }
+
   private inStack(st: Stack, x: number, y: number, z: number, margin: number): boolean {
     if (y < st.y0 - margin || y > st.top + margin) return false;
-    const d = Math.hypot(x - st.x, z - st.z);
+    const d = this.stackD(st, x, z);
     const rr = Math.max(this.stackR(st, Math.min(y, st.top - 0.01)), st.r * 0.5);
-    if (d > rr + margin) return false;
+    if (d > rr + margin / st.sq) return false;
     const H = this.hit;
     H[0] = st.x - st.r;
     H[1] = st.y0;
@@ -806,9 +808,9 @@ export class CoastLayout {
   }
 
   /**
-   * Top of whatever solid contains the point grown by `margin`, or -Infinity: a lighthouse, a
-   * stack, the Great Arch (its span has an underside the look-ahead eases under), or the cliffs
-   * (terrain above the beach, no underside), so the city's look-ahead steers along the coast.
+   * Top of whatever solid contains the point grown by `margin`, or -Infinity: a lighthouse, the
+   * tower, a stack, or the cliffs (terrain above the beach, no underside), so the city's
+   * look-ahead steers along the coast.
    */
   solidTop(x: number, y: number, z: number, margin: number): number {
     const t = this.standingTop(x, y, z, margin);
@@ -825,19 +827,19 @@ export class CoastLayout {
     return g;
   }
 
-  /** Top of the lighthouse, stack or arch containing the point grown by `margin`, or -Infinity. */
+  /** Top of the lighthouse, tower or stack containing the point grown by `margin`, or -Infinity. */
   private standingTop(x: number, y: number, z: number, margin: number): number {
     const ls = this.lightsNear(x, z, 40, this.gLights);
     for (const L of ls) if (this.inLight(L, x, y, z, margin)) return this.hit[4];
+    if (this.inLight(this.tower, x, y, z, margin)) return this.hit[4];
     const ss = this.stacksNear(x, z, margin, this.gStacks);
     for (const st of ss) if (this.inStack(st, x, y, z, margin)) return st.top;
-    if (this.inArch(x, y, z, margin)) return this.hit[4];
     return -Infinity;
   }
 
   /**
-   * Push a point out of a lighthouse, a stack or the arch (grown by margin), the shortest way:
-   * out from a tower's axis or up over its top. Terrain is the flight model's floor. Returns the
+   * Push a point out of a lighthouse, the tower or a stack (grown by margin), the shortest way:
+   * out from its axis or up over its top. Terrain is the flight model's floor. Returns the
    * distance moved; the normal goes in `n`.
    */
   pushPoint(
@@ -849,13 +851,11 @@ export class CoastLayout {
     for (const L of this.lightsNear(p.x, p.z, 40, this.gLights))
       if (this.inLight(L, p.x, p.y, p.z, margin - 0.6))
         moved += this.pushColumn(p, L.x, L.z, L.r + 0.6, L.y0 + L.h + 2, margin, n);
+    const T = this.tower;
+    if (this.inLight(T, p.x, p.y, p.z, margin - 0.6))
+      moved += this.pushColumn(p, T.x, T.z, T.r + 0.6, T.y0 + T.h + 2, margin, n);
     for (const st of this.stacksNear(p.x, p.z, margin, this.gStacks))
-      if (this.inStack(st, p.x, p.y, p.z, margin)) {
-        const rr = Math.max(this.stackR(st, Math.min(p.y, st.top - 0.01)), st.r * 0.5);
-        moved += this.pushColumn(p, st.x, st.z, rr, st.top, margin, n);
-      }
-    for (let k = 0; k < 4 && this.inArch(p.x, p.y, p.z, margin); k++)
-      moved += this.pushArch(p, margin, n);
+      if (this.inStack(st, p.x, p.y, p.z, margin)) moved += this.pushStack(p, st, margin, n);
     return moved;
   }
 
@@ -893,62 +893,55 @@ export class CoastLayout {
     return side;
   }
 
-  /** Out of the arch's rock the shortest way: over its back, under the span, off a face. */
-  private pushArch(
+  /**
+   * Out of a stack the shortest way: up over its top, or out from its axis in its own plan
+   * (stretched to a circle by 1/sq, so the push and its normal are squeezed back after).
+   */
+  private pushStack(
     p: { x: number; y: number; z: number },
+    st: Stack,
     margin: number,
     n: { x: number; y: number; z: number },
   ): number {
-    const a = this.arch;
-    const c = Math.cos(a.yaw);
-    const s = Math.sin(a.yaw);
-    const dx = p.x - a.x;
-    const dz = p.z - a.z;
-    const u = dx * c - dz * s;
-    const v = dx * s + dz * c;
-    const yy = p.y - a.y0;
-    const ox = a.r * ARCH_OUT_X + margin;
-    const oy = a.h * ARCH_OUT_Y + margin;
-    const ix = a.r - margin;
-    const iy = a.h - margin;
-    // Candidate exits in the arch's frame (across u, up y, along v): off a face first.
-    let best = a.d / 2 + margin - Math.abs(v) + 0.01;
-    let nu = 0;
-    let ny = 0;
-    let nv = v >= 0 ? 1 : -1;
-    const take = (d: number, du: number, dy: number) => {
-      if (d < best) {
-        best = d;
-        nu = du;
-        ny = dy;
-        nv = 0;
-      }
-    };
-    if (yy > 0) {
-      const q = Math.hypot(u / ox, yy / oy);
-      const gu = u / (ox * ox);
-      const gy = yy / (oy * oy);
-      const gl = Math.max(Math.hypot(gu, gy), 1e-9);
-      take(((1 - q) * q) / gl + 0.01, gu / gl, gy / gl);
-    } else take(ox - Math.abs(u) + 0.01, Math.sign(u) || 1, 0);
-    if (ix > 0 && iy > 0 && yy > 0 && Math.abs(u) < ix) {
-      const q = Math.hypot(u / ix, yy / iy);
-      const gu = u / (ix * ix);
-      const gy = yy / (iy * iy);
-      const gl = Math.max(Math.hypot(gu, gy), 1e-9);
-      take(((q - 1) * q) / gl + 0.01, -gu / gl, -gy / gl);
-    } else if (ix > 0 && Math.abs(u) >= ix && yy < iy)
-      take(Math.abs(u) - ix + 0.01, -Math.sign(u), 0);
-    // Back to world: across is (c, -s), along is (s, c).
-    const wx = nu * c + nv * s;
-    const wz = -nu * s + nv * c;
-    p.x += wx * best;
-    p.y += ny * best;
-    p.z += wz * best;
-    n.x = wx;
-    n.y = ny;
-    n.z = wz;
-    return best;
+    const c = Math.cos(st.yaw);
+    const s = Math.sin(st.yaw);
+    const dx = p.x - st.x;
+    const dz = p.z - st.z;
+    let u = (dx * c - dz * s) / st.sq;
+    let v = dx * s + dz * c;
+    let d = Math.hypot(u, v);
+    if (d < 1e-3) {
+      u = 1;
+      v = 0;
+      d = 1;
+    }
+    const rr = Math.max(this.stackR(st, Math.min(p.y, st.top - 0.01)), st.r * 0.5);
+    // The way out sideways: along the ray in the stretched plan (as inStack measures it), then
+    // squeezed back to metres.
+    const e = rr + margin / st.sq - d;
+    const mu = (u / d) * e * st.sq;
+    const mv = (v / d) * e;
+    const side = Math.hypot(mu, mv);
+    const up = st.top + margin - p.y;
+    if (up < side || e <= 0) {
+      if (up <= 0) return 0;
+      p.y += up + 1e-3;
+      n.x = n.z = 0;
+      n.y = 1;
+      return up;
+    }
+    p.x += mu * c + mv * s;
+    p.z += -mu * s + mv * c;
+    // The ellipse's normal: (u / sq, v) in its frame, back to the world.
+    let nu = u / st.sq;
+    let nv = v;
+    const nl = Math.hypot(nu, nv) || 1;
+    nu /= nl;
+    nv /= nl;
+    n.x = nu * c + nv * s;
+    n.y = 0;
+    n.z = -nu * s + nv * c;
+    return side;
   }
 
   /** What the bird flies over: terrain with its gorse, or a roof or a pier, whichever is higher. */
@@ -958,7 +951,7 @@ export class CoastLayout {
     return Math.max(g + gorse, this.built(x, z));
   }
 
-  /** Highest thing standing within `r` of (x, z): stacks, the arch, lighthouses, the land. */
+  /** Highest thing standing within `r` of (x, z): stacks, the tower, lighthouses, the land. */
   skyline(x: number, z: number, r: number): number {
     let y = this.height(x, z);
     for (let k = 0; k < 6; k++) {
@@ -967,8 +960,8 @@ export class CoastLayout {
     }
     for (const st of this.stacksNear(x, z, r, this.gStacks)) y = Math.max(y, st.top);
     for (const L of this.lightsNear(x, z, r + 4, this.gLights)) y = Math.max(y, L.y0 + L.h + 2);
-    const A = this.arch;
-    if (Math.hypot(x - A.x, z - A.z) < A.r * ARCH_OUT_X + r) y = Math.max(y, this.archTop);
+    const T = this.tower;
+    if (Math.hypot(x - T.x, z - T.z) < T.r + r) y = Math.max(y, T.y0 + T.h + 2);
     return y;
   }
 

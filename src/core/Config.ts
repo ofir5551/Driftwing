@@ -806,29 +806,35 @@ export const Config = {
   },
   coast: {
     // Plan (read when a level is created).
-    coastScale: 0.00055, // frequency of the land-and-sea noise: a headland or a bay every ~2 km
-    wiggle: 0.3, // strength of the finer noise that bites coves and pushes out points
+    coastScale: 0.00032, // frequency of the land-and-sea noise: long walls, a headland every ~3 km
+    wiggle: 0.12, // strength of the finer noise that bites coves and pushes out points
+    jag: 0.0045, // bays and buttresses tens of metres across in the wall's line
     landBias: 0.04, // added to the noise: a little more land than sea
-    cliffMin: 14, // m, the lowest cliff (a stretch of low rocks)
-    cliffMax: 105, // m, the highest
-    cliffScale: 0.0013, // frequency of the cliffs' height along the coast
+    cliffMin: 60, // m, the lowest cliff away from a cove
+    cliffMax: 175, // m, the highest
+    cliffScale: 0.0009, // frequency of the cliffs' height along the coast
+    openingCliff: 150, // m, the wall along the opening, at least
     wall: 7, // m, the cliff face's width at its foot (plus a share of its height)
-    crag: 0.12, // buttresses and gullies down the face, as a share of its height
-    moor: 60, // m the moor's hills rise inland
+    nearRes: 52, // quads per terrain chunk side near the bird (finer than other levels: sheer walls)
+    farRes: 24, // quads per side beyond the LOD distance
+    crag: 0.05, // buttresses and gullies down the face, as a share of its height
+    moor: 34, // m the plateau rises inland, in long swells
     bed: -24, // m, the sea floor off the cliffs
-    stackCell: 140, // m, grid cell that may hold one sea stack
-    stackChance: 0.6, // share of the cells with one, where the coast is near
-    stackNear: 22, // m, the least water between a stack and its cliff
-    stackFar: 230, // m, the farthest out from the cliffs a stack stands
-    stackMin: 7, // m, the slenderest stack's radius
-    stackMax: 19, // m, the stoutest
-    archAhead: 380, // m from the spawn to the Great Arch, along the coast
-    archSpan: 21, // m, half the arch's opening
-    archHeight: 30, // m, the opening's height over its springing line
+    stackCell: 420, // m, grid cell that may hold one sea stack
+    stackChance: 0.3, // share of the cells with one (only under walls over stackCliff)
+    stackCliff: 110, // m, the least cliff a stack stands under
+    stackNear: 62, // m, the least water between a stack and its cliff's foot (the low runs pass inside)
+    stackFar: 50, // m, the most water added at random
+    stackMin: 12, // m, the shortest stack's half length
+    stackMax: 22, // m, the longest
+    openingLane: 24, // m out from the foot the opening's lane runs
+    oldManAhead: 520, // m from the spawn to the Old Man, along the coast
+    oldManGap: 30, // m of sea between the lane and the Old Man's flank
+    lightAhead: 650, // m beyond the Old Man to the home lighthouse, along the coast
     lightCell: 2300, // m, grid cell that may hold a lighthouse on a headland
     lightChance: 0.6,
-    villageCell: 1700, // m, grid cell that may hold a harbour village in a cove
-    villageChance: 0.65,
+    villageCell: 2400, // m, grid cell that may hold a harbour village in a cove
+    villageChance: 0.5,
     villageReach: 95, // m, a village's houses reach this far from its harbour
     fieldCell: 46, // m between the walls of the clifftop fields
     canopy: 2.5, // m, gorse counts as soft ground this high where it grows thickest
@@ -836,7 +842,7 @@ export const Config = {
     rough: 0.85, // how rough the sea runs: swell, whitecaps (0 calm)
     surf: 1, // the foam breaking at the cliffs' feet
     spray: 1, // the spray thrown up the cliffs by the bigger waves
-    haze: 0.05, // distance haze over the sea
+    haze: 0.016, // distance haze over the sea
     headlandsDistance: 8000, // m, how far the painted headlands pretend to be
     rain: 0.75, // the rain curtains hanging under the far squalls
     rainbow: 0.55, // the rainbow opposite a low sun

@@ -132,9 +132,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Dune Sea**: an endless sand sea of great dunes (the Sahara's ergs: the Grand Erg Oriental's
   ridges and corridors, Erg Chebbi's star dunes), opening in the last of the golden hour. The
   unhurried one: a slow swell of sand to ride, oases and caravans, and a night full of stars.
-- **Storm Coast**: sea cliffs, stacks and lighthouses on a wild Atlantic coast as a storm breaks
-  (Ireland's west, the Faroes), opening in the late afternoon. The stirring one: big swells,
-  gusts that lift rather than punish, shafts of light through torn cloud.
+- **Storm Coast**: the great sea walls of an Atlantic coast as a storm breaks (the Cliffs of
+  Moher), opening in the late afternoon. The stirring one: big swells, gusts that lift rather
+  than punish, shafts of light through torn cloud.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1286,85 +1286,102 @@ over four seeds in six minutes, the first within 130 s (96 s before the mountain
 ## Storm Coast
 
 Mood: stirring; weather you fly through, not hide from. Where Highlands is open and bright and
-Aurora Fjords hushed, this one is wind and light: a storm breaking up, the sun coming through
-torn cloud in shafts and racing patches over the moor, the sea running high under the cliffs.
-It opens in the late afternoon (phase 0.4), the light turning gold under the last of the storm;
-the day runs at 1x. A cold, clearing dawn of pewter and rose; by day slate cloud with silvery
-light on the sea; copper in the golden hour; bruised violet and amber at dusk; a deep blue night
-of wind-torn stars with the lighthouses sweeping it.
+Aurora Fjords hushed, this one is wind, scale and light: a storm breaking up, the sun coming
+through torn cloud in shafts and racing patches over the fields, the sea running high under
+walls of rock that go on for kilometres. Inspired by the Cliffs of Moher. It opens in the late
+afternoon (phase 0.4), the light turning gold under the last of the storm; the day runs at 1x.
+A cold, clearing dawn of pewter and rose; by day slate cloud with silvery light on the sea; copper
+in the golden hour; bruised violet and amber at dusk; a deep blue night of wind-torn stars with
+the lighthouses sweeping it.
 
-Plan (`CoastLayout`, pure): land and sea split along the zero contour of a low noise (a headland
-or a bay every couple of kilometres, coves bitten in by a finer one), `coast` the signed
-distance to the shore. The land ends in sheer cliffs whose height wanders along the coast from
-low rocks (14 m) to 100 m walls, a face a few metres wide at its foot with buttresses and
-gullies down it, rolling up inland into moor (hills to 60 m) with walled fields on the lower
-ground. About half land, half open sea. Sea stacks on a 140 m grid (60 % of the cells near the
-coast, 22-230 m out from the foot), each lathed from one of three silhouettes that flare at the
-foot and narrow to a grassy top. The Great Arch (the canyon's arch shape) stands in the sea
-380 m down the coast ahead of the spawn, beside high cliffs, the opening run straight through
-it; the Old Man, the tallest stack (82 m), beyond it and kept 55 m off the run line (on one
-seed the bird flew into it); the home lighthouse on the headland above. More lighthouses on
-headlands (a 2300 m grid), harbour villages in coves (1700 m), where the cliff falls to a beach:
-white cottages up the slope, a chapel, a pier and boats.
+Plan (`CoastLayout`, pure): land and sea split along the zero contour of a low, smooth noise, so
+the coast runs in long walls with a headland every few kilometres; `coast` is the signed distance
+to the shore. A small noise near the shore only bites bays and pushes out buttresses tens of
+metres across into the wall's line (smooth, it read as a dam). The land ends in sheer cliffs
+60-175 m high, wandering slowly along the coast, a face a few metres wide at its foot rounding
+over only at the lip, then a green plateau rising gently inland (34 m over 700 m) with walled
+fields. Where a harbour village sits the cliffs come down over a few hundred metres to its beach
+(a valley, not a ravine). Stacks are few and only under the high walls (over 110 m), pieces
+broken off them standing 62-112 m out from the foot, never out in open sea: slabs of the cliff's
+beds, stepped back tier by tier, their long side along the wall. The Old Man (after
+Branaunmore) stands ahead of the spawn off the highest stretch of wall (at least 150 m), broadside
+to the bird; the opening runs along the wall 24 m off the foot and through the 30 m sound inside
+it. A round tower (after O'Brien's) stands on the cliff top just short of it, a flagstone fence
+along the path either side; the home lighthouse is 650 m further on. More lighthouses keep the
+headlands (a 2300 m grid).
 
-Ground (`land.ts`): vertex colour (spray-green turf, the moor paling to straw higher up, the
-fields' greens, the beaches' shingle) and per pixel the cliffs as flood basalt: lava flows of
-uneven thickness stacked in layers (a slower set of layers warps the first, so the face never
-reads as ruled), each its own shade, soft darker gullies of columnar jointing, a rusty scoria
-band at each flow's top, grassy ledges where the flows meet, the seabirds' whitewash streaking
-down from them, black wet rock in the spray band at the foot. The stacks and the arch share
-the paint, so a stack reads as a piece of the cliff beside it. The cliffs are lit with a smooth
-normal facing out to sea (a per-vertex `aSea` from the coast's gradient) plus the layers' relief
-near the bird: the height field's own normals on a wall that steep faceted into rows of
-V-shaped glints under the toon ramp.
+The shore distance is the noise over its gradient, so it leaps where the gradient vanishes (a
+hollow or saddle in the noise inland): the plateau's rise is capped by the noise value itself,
+smooth there. Following the distance alone stood needles of rock among the fields (a test now
+looks for them).
+
+Ground (`land.ts`, `materials.ts`): vertex colour (spray-green turf, the plateau's greens and
+fields, the beaches' shingle) and per pixel the cliffs as Moher's beds: buff sandstone a few
+metres to a dozen thick between thin dark bands of shale, the shale weathered back so each
+sandstone bed stands out as a ledge (in the normal near the bird), vertical joints splitting the
+sandstone into blocks, rust seeping from some beds, grass and thrift on the ledges in patches,
+the seabirds' whitewash below them, black wet rock in the spray band at the foot. The beds dip
+and swell by world x and z (warped by the distance along the face, they kinked into Vs at every
+buttress). The stacks share the paint. The cliffs are lit with a smooth normal facing out to sea
+(a per-vertex `aSea` from the coast's gradient): the height field's own normals on a wall that
+steep faceted into V-shaped glints under the toon ramp. The terrain lattice is finer here than
+anywhere (52 quads a chunk side near, 24 far): on the usual one every cliff top was sawn into
+teeth, worst in the distance.
 
 Sea and sky: the shared water gets a `rough` (0.85 here): long swells under the ripples and
 whitecaps breaking on their crests in short-lived streaky patches, fewer far off and dim under a
-night sky. Surf (`Surf`) breaks along every shore near the bird in foam rows, and up the high
-cliffs the bigger waves throw billowing spray. The `storm` backdrop: squalls trailing curtains
-of rain over the sea, far headlands in two washes, sheer at their seaward ends, and a rainbow
-opposite a low sun (never by the moon). Cloud shadows race over the land (`levelLight`'s
-`cover` and `drift`), and the light shafts are strong. A thin haze of spray over the sea.
+night sky; a dark Atlantic slate-green. Surf (`Surf`) breaks along every shore near the bird in
+foam rows; before the high walls the bigger waves throw a low sheet of spray leaning out to sea
+(upright and tall it read as a row of waterfalls). The `storm` backdrop: squalls trailing
+curtains of rain over the sea, far headlands in two washes, and a rainbow opposite a low sun
+(never by the moon). Cloud shadows race over the land (`levelLight`'s `cover` and `drift`); the
+light shafts are strong; the clouds float 170 m higher than elsewhere, over the walls rather than
+across their faces. A thin haze of spray over the sea.
 
-Life: sheep and gorse on the moor, drystone walls, gannets wheeling round the stacks, fishing
+Life: sheep and gorse (green bushes knotted with yellow) on the plateau, drystone walls (never on
+steep ground, where a straight piece hung in the air), gannets wheeling round the stacks, fishing
 boats offshore, fallen rocks in the surf; windows and lamps glow after dark, and the lighthouses
 turn their beams (each at its own phase), additive cones soft at the rim and thinned near the
-lamp (a plain cone seen along its length read as a sheet laid over the moor).
+lamp.
 
-Flight: nothing punishes. The cliffs are terrain flown with the city's look-ahead (it pulls up
-over a low top and veers along the coast from a high one) and a glance off anything steep;
-stacks, towers and the arch are solids the bird glances off. Updrafts rise in the sea 12-70 m
-off cliffs over 35 m (`thermalOk`): the gusts that lift, launching the bird up the face. Music:
-a tin whistle (`whistle`: a breathy sine with a slide up into each note, cuts, a late vibrato)
-over a triangle pad and an open-fifth drone, the bodhrán (`bodhran`) under it, its tipped
-triplet rolls joining with flow, 74 BPM, a wide room; D suspended at dawn, E dorian by day,
-a dominant pentatonic on A in the golden hour, D major at dusk, B minor under the stars.
+Flight: nothing punishes. The cliffs are terrain flown with the city's look-ahead (it veers along
+the wall) and a glance off anything steep; stacks (as slabs, their own plan stretched round),
+towers and lighthouses are solids the bird glances off. Updrafts rise in the sea 12-70 m off
+cliffs over 35 m (`thermalOk`): the gusts that lift, launching the bird up the face. Music: a tin
+whistle (`whistle`: a breathy sine with a slide up into each note, cuts, a late vibrato) over a
+triangle pad and an open-fifth drone, the bodhrán (`bodhran`) under it, its tipped triplet rolls
+joining with flow, 74 BPM, a wide room; D suspended at dawn, E dorian by day, a dominant
+pentatonic on A in the golden hour, D major at dusk, B minor under the stars.
 
-Wisps (`CoastWisps`): the cliffs are the spine. Long runs along the coast a stone's throw out
-from the foot (26-44 m low over the breaking waves, 42-62 m halfway up the face), always in one
-sense round the coast (land on the same side the whole flight, chosen at the start or when the
-ribbon restarts at the bird; runs that flipped came back along the shore they came by). A run
-holds within 1.25 rad of its first heading and otherwise only bends seaward. Now and then the
-ribbon climbs from the sea over a low headland (at most 22 m: a gliding bird makes about that),
-skims its turf and dives off the far cliff; stacks ahead are slalomed or swung round among their
-ledges (a bank, not a U-turn). Heights are draped back to front at 0.6 of a wisp's rise. The
-generic patterns get about one in eight, and only out over open sea: over land they lifted the
-bird up the cliffs onto the moor, where nothing led it back. The opening runs straight through
-the Great Arch; nothing crosses the Old Man's top.
+Wisps (`CoastWisps`): the wall is the spine. Long runs along the coast a stone's throw out from
+the foot (32-48 m low over the breaking waves, 46-64 m halfway up the face), always in one sense
+round the coast. A run holds within 1.25 rad of its first heading and otherwise only bends
+seaward. Nothing climbs more than a gliding bird can (20 m, 32 at the last resort): not a run
+cutting over a point, not the glide to a beacon. Stacks ahead are slalomed or swung round. When
+nothing fits near the coast the ribbon turns out to sea rather than hand over to the generic
+patterns (their arcs wandered over the wall onto the cliff tops); far out at sea it slants back
+to the wall. Restarted ahead of a bird facing the wall, the cursor would land on the plateau: it
+comes down to the water beside the wall instead. The generic patterns get about one in eight,
+only over open sea. The opening runs along the wall and through the Old Man's sound; nothing
+crosses the Old Man's top. The bot gathers 180-205 wisps in two minutes on eight seeds, with no
+glances.
 
-Finds: atop the Old Man (no ribbon crosses its top), a full turn round the Great Arch (the
-opening ribbon flies straight through, never round), and after dark a full turn round the home
-lighthouse under its sweeping beam.
+Finds: atop the Old Man (no ribbon crosses its top), a full turn round the tower (the ribbons run
+along the wall below it, never round it), and after dark a full turn round the home lighthouse
+under its sweeping beam.
 
 Journeys (`destinations`, on `walkDestinations`): along the coast the way the bird is flying,
-down a sea lane 55 m out from the cliff foot where the ribbons already run, to the next harbour
-(cairn on its pier), lighthouse (cairn on the cliff top by it) or tall stack (cairn on its top).
-Straight routes to landmarks crossed headlands the ribbons would not climb, and the bot reached
-one to four; the lane brings 6 arrivals over four seeds in six minutes, the first within 40-295 s.
+down a sea lane 38 m out from the foot where the low runs fly (inside the stacks: on a lane
+further out a beacon beside one stood in reach of its rock, where no ribbon could thread it), to
+the next harbour (cairn on its pier), lighthouse (cairn on the cliff top by it) or tall stack
+(cairn on its top), the beacon close beside it. Near the beacon the ribbon follows the route
+itself through its light (a cliff run's own offset passed it by 30 m). The lane follows every
+bay right round, so journeys are long: 8 arrivals over four seeds in six minutes, the first
+within 75-190 s.
 
 - Code: `world/coast/`: `CoastLayout`, `CoastScatter`, `CoastDecor`, `Surf`, `land`, `materials`,
   `cover`, `shapes`, `CoastWisps`, `finds`, `destinations`, `CoastWorld`.
-- Cost at the review's viewpoints (whole frame): 75-105k triangles, 113-148 draw calls.
+- Cost at the review's viewpoints (whole frame): 135-280k triangles, 135-150 draw calls.
 
 ## Eden
 
@@ -2657,8 +2674,15 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
 - The Storm Coast's cliffs are terrain, not props: a height field walled by the coast's signed
   distance, flown with the look-ahead the fjords and canyons use. Its ribbons follow the coast
   in one sense for the whole flight and leave the generic patterns to open sea only; climbs are
-  budgeted to what a gliding bird can make, since a ribbon up a 100 m wall only led the bird
-  into the face and onto the moor.
+  budgeted to what a gliding bird can make, since a ribbon up a 175 m wall only led the bird
+  into the face and onto the cliff top.
 - The Storm Coast lights its cliffs with a smooth seaward normal rather than the height field's:
   the lattice's normals on a near-vertical wall faceted into V-shaped glints under the toon
   ramp, and no amount of paint hid them.
+- The Storm Coast was reworked after the Cliffs of Moher (0.13.0, before it reached players).
+  The player disliked "random pillars coming out of the ocean" and visual glitches. The coast
+  became long, high walls of layered sandstone and shale over a flat green top; stacks are few,
+  only close under the highest walls; the hoop of a Great Arch standing in the sea went, and the
+  opening runs along the wall through the sound inside the Old Man, with a round tower above.
+  The cone hills, the sawtoothed cliff tops (a finer lattice), the needles of rock on the
+  plateau, the floating walls and the waterfall-like spray were fixed on the way.

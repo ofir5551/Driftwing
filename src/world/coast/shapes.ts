@@ -29,50 +29,105 @@ function gable(w: number, h: number, d: number, hex: string, y: number, rough = 
   return painted(g, (_x, py, _z, out) => out.copy(base).lerp(ridge, py / h), y);
 }
 
+/** Where each stack silhouette's tiers end (shares of its height): the beds it broke along. */
+const TIERS = [
+  [0.06, 0.2, 0.36, 0.52, 0.66, 0.8, 0.92, 1],
+  [0.06, 0.18, 0.3, 0.42, 0.54, 0.64, 0.74, 0.83, 0.91, 1],
+  [0.05, 0.14, 0.3, 0.48, 0.64, 0.8, 0.93, 1],
+] as const;
+
 /**
- * A sea stack, unit size (radius 1, 1 tall from its foot under the sea to its top): lathed
- * from `stackProfile`, its rings bunched round the rounded rim of the flat top, the plan never
- * quite round and fluted by the columns (pulled in only, so the bird meets the rock no later
- * than drawn). Grey vertex colours shade the foot; the rock paint does the rest.
+ * A sea stack, unit size (half length 1 across x and z, 1 tall from its foot under the sea to
+ * its top; the instance squeezes it across): a block of the cliff's beds, each tier a sheer
+ * faceted wall set back a little from the one below, so every bed leaves a ledge (the rock paint
+ * greens what faces up, as on the cliffs) and the top is a flat cap of turf. Every tier stands
+ * inside `stackProfile` at its top (the profile only narrows going up), so the bird meets the
+ * rock no later than drawn. Flat-shaded: broken rock, not a lathe.
  */
 export function stackGeometry(shape: number, seed: number, SEG: number): THREE.BufferGeometry {
-  const ts = [0, 0.06, 0.12, 0.2, 0.3, 0.42, 0.54, 0.66, 0.77, 0.86, 0.93, 0.965, 0.98, 0.992];
+  const ts = TIERS[shape];
   const ph = seed * 31;
   const pos: number[] = [];
-  const col: number[] = [];
-  const idx: number[] = [];
-  for (const t of ts) {
-    const rad = stackProfile(shape, t);
+  // The plan: a rough polygon, its corners pulled in by different amounts per tier.
+  const ring = (t: number, r: number, tier: number) => {
+    const out: number[] = [];
     for (let k = 0; k < SEG; k++) {
-      const a = (k / SEG) * Math.PI * 2;
-      const plan =
+      const a = ((k + 0.35 * Math.sin(k * 2.3 + ph)) / SEG) * Math.PI * 2;
+      const pull =
         1 -
-        0.07 * (1 + Math.sin(a * 2 + ph)) -
-        0.04 * (1 + Math.sin(a * 3 - ph * 1.7 + t * 4)) -
-        0.03 * (1 + Math.sin(a * 9 + ph * 0.3));
-      pos.push(Math.cos(a) * rad * plan, t, Math.sin(a) * rad * plan);
-      const v = 0.75 + 0.25 * smoothstep(0, 0.3, t);
-      col.push(v, v, v);
+        0.1 * (0.5 + 0.5 * Math.sin(a * 2 + ph)) -
+        0.07 * (0.5 + 0.5 * Math.sin(k * 5.1 + tier * 1.7 + ph));
+      out.push(Math.cos(a) * r * pull, t, Math.sin(a) * r * pull);
     }
+    return out;
+  };
+  const quad = (A: number[], B: number[], i: number, j: number) => {
+    const a = [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
+    const b = [A[j * 3], A[j * 3 + 1], A[j * 3 + 2]];
+    const c = [B[i * 3], B[i * 3 + 1], B[i * 3 + 2]];
+    const d = [B[j * 3], B[j * 3 + 1], B[j * 3 + 2]];
+    pos.push(...a, ...c, ...b, ...b, ...c, ...d);
+  };
+  let prevTop: number[] | null = null;
+  let t0 = 0;
+  for (let tier = 0; tier < ts.length; tier++) {
+    const t1 = ts[tier];
+    // Sheer within the tier at the profile's radius at its top (never outside it).
+    const r = stackProfile(shape, Math.min(t1, 0.985)) * (tier === ts.length - 1 ? 0.97 : 0.99);
+    const lo = ring(t0, r, tier);
+    const hi = ring(t1, r, tier);
+    // The ledge where this tier steps back from the one below.
+    if (prevTop) for (let k = 0; k < SEG; k++) quad(prevTop, lo, k, (k + 1) % SEG);
+    for (let k = 0; k < SEG; k++) quad(lo, hi, k, (k + 1) % SEG);
+    prevTop = hi;
+    t0 = t1;
   }
-  const apex = pos.length / 3;
-  pos.push(0, 1, 0);
-  col.push(1, 1, 1);
-  const R = ts.length;
-  for (let i = 0; i < R - 1; i++)
-    for (let k = 0; k < SEG; k++) {
-      const a = i * SEG + k;
-      const b = i * SEG + ((k + 1) % SEG);
-      idx.push(a, a + SEG, b, b, a + SEG, b + SEG);
-    }
-  const last = (R - 1) * SEG;
-  for (let k = 0; k < SEG; k++) idx.push(last + k, apex, last + ((k + 1) % SEG));
+  // The flat cap.
+  const top = prevTop!;
+  for (let k = 0; k < SEG; k++) {
+    const j = (k + 1) % SEG;
+    pos.push(top[k * 3], 1, top[k * 3 + 2], 0, 1, 0, top[j * 3], 1, top[j * 3 + 2]);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const col: number[] = [];
+  for (let i = 1; i < pos.length; i += 3) {
+    const v = 0.72 + 0.28 * smoothstep(0, 0.25, pos[i]);
+    col.push(v, v, v);
+  }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/**
+ * The round tower on the cliff top (after O'Brien's Tower), ~250 tris, 12.5 m to its turret's
+ * top: a drum of grey flagstone with a crenellated parapet, a slimmer stair turret beside it,
+ * a dark door to the landward side and slit windows.
+ */
+export function keepGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    colored(new THREE.CylinderGeometry(3.6, 3.9, 10, 14), '#8d8679', 5),
+    colored(new THREE.CylinderGeometry(3.85, 3.85, 0.5, 14), '#7d776c', 10.2),
+    colored(new THREE.CylinderGeometry(1.35, 1.45, 11.2, 8), '#958e80', 5.6).translate(2.9, 0, 2.3),
+    box(1.1, 2, 0.5, '#2c2a28', 0, 1, -3.85),
+  ];
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    parts.push(box(1.15, 1.1, 0.7, '#8a8377', Math.sin(a) * 3.5, 11, Math.cos(a) * 3.5).rotateY(0));
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + 0.6;
+    parts.push(
+      box(0.35, 1, 0.3, '#262524', Math.sin(a) * 3.82, 6.5 + (k % 2) * 1.6, Math.cos(a) * 3.82),
+    );
+  }
+  return topLit(mergeGeometries(parts)!);
+}
+
+/** One of the flagstone slabs set on edge along the cliff path (a ~1.1 m fence of them). */
+export function flagGeometry(): THREE.BufferGeometry {
+  return topLit(jitter(box(1.15, 1.15, 0.16, '#6b6c66', 0, 0.5), 0.05, 7));
 }
 
 /**
@@ -198,17 +253,33 @@ export function fishingBoatGeometry(hull: string): THREE.BufferGeometry {
 
 /** Gorse (~40 tris): a dark, spiny green mound starred with yellow flowers. */
 export function gorseGeometry(): THREE.BufferGeometry {
-  const a = jitter(new THREE.IcosahedronGeometry(1, 0), 0.35, 71).scale(1.2, 0.75, 1);
-  const b = jitter(new THREE.IcosahedronGeometry(0.75, 0), 0.3, 72)
-    .scale(1, 0.8, 1)
-    .translate(0.9, -0.1, 0.4);
-  const green = new THREE.Color('#3f5a2c');
-  const yellow = new THREE.Color('#e8c42e');
-  const paint = (x: number, y: number, z: number, out: THREE.Color) => {
-    const h = Math.sin(x * 13.1 + y * 7.3 + z * 5.7) * 43758.5;
-    out.copy(green).lerp(yellow, h - Math.floor(h) > 0.55 && y > -0.2 ? 0.85 : 0);
-  };
-  return topLit(mergeGeometries([painted(a, paint, 0.6), painted(b, paint, 0.6)])!, 0.7, 1.1);
+  // Two soft green lobes and the flowers as little yellow knots on top: blooms painted on the
+  // lobes' own faces made the bush a mottled yellow stone.
+  const a = jitter(new THREE.IcosahedronGeometry(1, 0), 0.18, 71).scale(1.2, 0.7, 1);
+  const b = jitter(new THREE.IcosahedronGeometry(0.72, 0), 0.15, 72)
+    .scale(1, 0.75, 1)
+    .translate(0.95, -0.12, 0.35);
+  const parts = [
+    painted(
+      a,
+      (_x, y, _z, out) => out.set('#3a5429').lerp(new THREE.Color('#5b7a35'), y + 0.5),
+      0.55,
+    ),
+    painted(
+      b,
+      (_x, y, _z, out) => out.set('#3a5429').lerp(new THREE.Color('#5b7a35'), y + 0.5),
+      0.55,
+    ),
+  ];
+  const knots = [
+    [0.1, 1.05, 0.2],
+    [-0.5, 0.95, -0.3],
+    [0.55, 0.9, -0.45],
+    [1.0, 0.62, 0.5],
+  ];
+  for (const [x, y, z] of knots)
+    parts.push(colored(new THREE.OctahedronGeometry(0.22, 0), '#f2c62a', y).translate(x, 0, z));
+  return topLit(mergeGeometries(parts)!, 0.75, 1.08);
 }
 
 /** A sea rock at the cliff foot (~40 tris): dark basalt, wet and weedy low down. */

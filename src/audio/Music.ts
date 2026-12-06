@@ -435,6 +435,19 @@ export class Music {
       if (b === 6) this.logDrum(t, 215, 0.8);
       if (p.flow > 0.35 && b === 7) this.logDrum(t + dur * 0.5, 260, 0.5);
       this.noiseHit(b % 2 ? t + dur * 0.08 : t, 'highpass', 7500, b % 2 ? 0.03 : 0.016, 0.06);
+    } else if (s.pulse > 0 && s.beat === 'bodhran') {
+      // A bodhrán over a bar of eight eighths, played with a double-ended tipper: a deep open
+      // stroke on 1 and 3 (the hand off the skin), a damped mid stroke on 2 and 4, a light tip
+      // on the off eighths; with flow the off tips come in and a triplet roll leads back into
+      // the bar, the drum driving the tune on as the player warms to it.
+      const b = step % 8;
+      if (b === 0 || b === 4) this.bodhran(t, 92, b === 0 ? 1 : 0.85, 0.5);
+      else if (b === 2 || b === 6) this.bodhran(t, 150, 0.6, 0.18);
+      else if (p.flow > 0.25) this.bodhran(t, 210, 0.3, 0.09);
+      if (p.flow > 0.5 && b === 7) {
+        this.bodhran(t + dur / 3, 190, 0.28, 0.08);
+        this.bodhran(t + (dur * 2) / 3, 170, 0.34, 0.08);
+      }
     } else if (s.pulse > 0) {
       // Lo-fi beat over a bar of eight eighths: kick on 1 and the "and" of 3, rim on 2 and 4,
       // swung hats once the player is in flow.
@@ -520,9 +533,16 @@ export class Music {
         return this.harp(t, midi, vel, pan, dur, level);
       case 'imzad':
         return this.imzad(t, midi, vel, pan, dur, level);
+      case 'whistle':
+        // Now and then a long note is "cut": a flick of a finger off the hole, a blip a step
+        // or two up just as the note speaks (the whistle's grace, its own and not the fall).
+        if (dur > 2.5 && this.rand() < 0.3)
+          this.whistle(t, midi + 2, vel * 0.5, pan, 0.06, level, false);
+        return this.whistle(t, midi, vel, pan, dur, level, true);
       case 'piano':
         // A long note is now and then struck with its octave below, softly, as a left hand would.
-        if (dur > 3 && this.rand() < 0.3) this.piano(t, midi - 12, vel * 0.45, pan * 0.6, dur, level);
+        if (dur > 3 && this.rand() < 0.3)
+          this.piano(t, midi - 12, vel * 0.45, pan * 0.6, dur, level);
         return this.piano(t, midi, vel, pan, dur, level);
       case 'marimba':
         this.marimba(t, midi, vel, pan, level);
@@ -981,6 +1001,75 @@ export class Music {
   }
 
   /**
+   * Tin whistle: a fipple flute, an open tube, so a nearly pure sine with a light second and
+   * third harmonic, brighter as it climbs; a chiff of breath noise as the note speaks; it
+   * slides up into a long note from a little flat (the finger rolled off the hole), and a
+   * slow, late vibrato from the breath blooms on the long ones. `slide` = false for a cut.
+   */
+  private whistle(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+    slide: boolean,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 0.8, 0.07), 3);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.36, t + 0.02);
+    env.gain.linearRampToValueAtTime(level * vel * 0.3, t + Math.min(0.2, len * 0.6));
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(0, t + Math.min(0.6, len * 0.5));
+    depth.gain.linearRampToValueAtTime(len > 1.4 ? 14 : 0, t + Math.min(1.4, len)); // cents
+    vib.connect(depth);
+    // Higher notes are overblown: a touch more edge in the harmonics.
+    const bright = Math.min(Math.max((midi - 72) / 12, 0), 1);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [2, 0.12 + 0.08 * bright],
+      [3, 0.06 + 0.06 * bright],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      o.frequency.value = f * ratio;
+      o.detune.setValueAtTime(slide && len > 0.8 ? -45 : 0, t);
+      o.detune.setTargetAtTime(0, t, 0.05);
+      depth.connect(o.detune);
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(env);
+      o.start(t);
+      o.stop(end + 0.05);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(f * 3, 9500);
+    bp.Q.value = 1.1;
+    const breath = ctx.createGain();
+    breath.gain.setValueAtTime(0, t);
+    breath.gain.linearRampToValueAtTime(level * vel * 0.5, t + 0.012);
+    breath.gain.exponentialRampToValueAtTime(level * vel * 0.05, t + 0.1);
+    breath.gain.exponentialRampToValueAtTime(0.0001, end);
+    src.connect(bp).connect(breath).connect(env);
+    src.start(t, this.rand() * 1.5, len + 0.1);
+    this.out(env, pan, src);
+    vib.start(t);
+    vib.stop(end + 0.05);
+  }
+
+  /**
    * Marimba: a wooden bar under its resonator tube. A sine at the pitch with the bar's tuned
    * fourth harmonic and an inharmonic ~9.9x overtone that dies within a few tens of ms (the
    * mallet's knock), all short: wood rings for a second, not like metal.
@@ -1204,6 +1293,27 @@ export class Music {
   private clap(t: number, vel: number): void {
     this.noiseHit(t, 'bandpass', 1300, 0.06 * vel, 0.05);
     this.noiseHit(t + 0.012, 'bandpass', 1650, 0.05 * vel, 0.08);
+  }
+
+  /**
+   * Bodhrán stroke: a goatskin frame drum. A sine that drops quickly from its pitch (the skin
+   * settling) with a slap of low noise; `ring` is how long the open skin sounds (the hand
+   * behind it damps the mid and tip strokes).
+   */
+  private bodhran(t: number, pitch: number, vel: number, ring: number): void {
+    const ctx = this.engine.ctx!;
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(pitch * 1.5, t);
+    o.frequency.exponentialRampToValueAtTime(pitch, t + 0.04);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.28 * vel, t + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    o.connect(env).connect(this.pulseBus);
+    o.onended = () => env.disconnect();
+    o.start(t);
+    o.stop(t + ring + 0.05);
+    this.noiseHit(t, 'lowpass', 900 + pitch * 4, 0.05 * vel, 0.05);
   }
 
   /** Frame drum "tek": a dry slap at the rim. */

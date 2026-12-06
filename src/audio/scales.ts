@@ -201,6 +201,20 @@ export const DUNES_KEYS: DayKey[] = [
 ];
 
 /**
+ * The Storm Coast: the airs of the Atlantic edge (Ireland, the Faroes). A suspended pentatonic
+ * at the grey first light, the dorian of the old airs by day, mixolydian's bright flat seventh
+ * as the storm breaks into the golden hour, the major pentatonic of a lit harbour at dusk and
+ * the minor under the stars and the lighthouses.
+ */
+export const COAST_KEYS: DayKey[] = [
+  { root: 62, mode: 'susPenta' }, // D, dawn
+  { root: 64, mode: 'dorianPenta' }, // E, day
+  { root: 57, mode: 'dominantPenta' }, // A, golden hour
+  { root: 62, mode: 'majorPenta' }, // D, dusk
+  { root: 59, mode: 'minorPenta' }, // B, twilight
+];
+
+/**
  * Ivy City: wistful, not sad; the quiet of a place people left. Suspended at first light (the
  * morning it opens on), a plain major by day, dorian's bittersweet in the golden hour, the
  * minor pentatonic at dusk, and lydian's floating brightness under the fireflies.

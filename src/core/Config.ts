@@ -398,6 +398,9 @@ export const Config = {
     maple: { shadows: 0.58, clouds: 0.28, shafts: 0.65 },
     salt: { shadows: 0.55, clouds: 0.3, shafts: 0.5 },
     dunes: { shadows: 0.6, clouds: 0.22, shafts: 0.55 },
+    // A breaking storm: heavy cloud shadows (cover: their share of the sky, lower = more)
+    // racing over the sea (drift: times the usual wind), the sun through the gaps in shafts.
+    coast: { shadows: 0.55, clouds: 0.6, shafts: 0.85, cover: 0.42, drift: 2.6 },
     ivy: { shadows: 0.55, clouds: 0.25, shafts: 0.7 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
@@ -802,6 +805,76 @@ export const Config = {
     milkyWay: 1, // brightness of the Milky Way after dark
     lights: 1, // brightness of the fires, windows and lanterns after dark
   },
+  coast: {
+    // Plan (read when a level is created).
+    coastScale: 0.00032, // frequency of the land-and-sea noise: long walls, a headland every ~3 km
+    wiggle: 0.12, // strength of the finer noise that bites coves and pushes out points
+    jag: 0.0045, // bays and buttresses tens of metres across in the wall's line
+    landBias: 0.04, // added to the noise: a little more land than sea
+    tilt: 0.00045, // per m across the coast: one endless coastline, never enclosed bays
+    cliffMin: 60, // m, the lowest cliff away from a cove
+    cliffMax: 175, // m, the highest
+    cliffScale: 0.0009, // frequency of the cliffs' height along the coast
+    openingCliff: 150, // m, the wall along the opening, at least
+    wall: 7, // m, the cliff face's width at its foot (plus a share of its height)
+    nearRes: 52, // quads per terrain chunk side near the bird (finer than other levels: sheer walls)
+    farRes: 24, // quads per side beyond the LOD distance
+    crag: 0.05, // buttresses and gullies down the face, as a share of its height
+    rib: 5, // m the face's ribs and gullies push its line in and out
+    moor: 34, // m the plateau rises inland, in long swells
+    bed: -24, // m, the sea floor off the cliffs
+    stackCell: 420, // m, grid cell that may hold one sea stack
+    stackChance: 0.5, // share of the cells with one (only under walls over stackCliff)
+    stackCliff: 110, // m, the least cliff a stack stands under
+    stackNear: 85, // m, the least water between a stack and its cliff's foot (the low runs pass inside)
+    stackFar: 50, // m, the most water added at random
+    stackMin: 12, // m, the shortest stack's half length
+    stackMax: 22, // m, the longest
+    openingLane: 24, // m out from the foot the opening's lane runs
+    oldManAhead: 520, // m from the spawn to the Old Man, along the coast
+    oldManGap: 30, // m of sea between the lane and the Old Man's flank
+    lightAhead: 650, // m beyond the Old Man to the home lighthouse, along the coast
+    lightCell: 1500, // m, grid cell that may hold a lighthouse on a headland
+    lightChance: 0.8,
+    villageCell: 1900, // m, grid cell that may hold a harbour village in a cove
+    villageChance: 0.6,
+    villageReach: 95, // m, a village's houses reach this far from its harbour
+    fieldCell: 46, // m between the walls of the clifftop fields
+    canopy: 2.5, // m, gorse counts as soft ground this high where it grows thickest
+    // Look.
+    rough: 0.85, // how rough the sea runs: swell, whitecaps (0 calm)
+    surf: 1, // the foam breaking at the cliffs' feet
+    swell: 2.4, // m from crest to trough of the swell the sea heaves on
+    swellLength: 130, // m between crests (deep water: a 9 s swell running in at 14 m/s)
+    crash: 1, // how much white water a crest throws up a cliff it meets (0 none)
+    crashHeight: 60, // m, the highest a wave climbs the tallest walls
+    crashOff: 8.5, // m the climbing water stands off the foot (clear of the face's ribs)
+    crashRange: 700, // m from the bird within which crests throw spray
+    // The storm (squalls passing over: rain, lightning, gusts).
+    wind: 11, // m/s the squalls drift and the rain slants with (along the coast, a little onshore)
+    squallCell: 1000, // m, grid cell (drifting with the wind) that may hold one squall
+    squallChance: 0.7, // share of the cells with one at a time
+    squallMin: 170, // m, radius of the smallest squall's rain
+    squallMax: 300, // m, the largest
+    squallLife: 260, // s a squall builds, rains and dies over (then another forms elsewhere)
+    squallBase: 205, // m, the dark cloud base the rain falls from
+    rainDensity: 1.3, // how thick a curtain looks seen across its middle
+    rainNear: 1, // the streaks of rain round the bird inside a squall
+    rainGloom: 0.4, // how much a squall's shadow dims the light on the bird inside it
+    strikeGap: 6, // s, a squall at its height may strike once in each such span
+    strikeChance: 0.55, // share of those spans that strike, at full strength
+    flash: 1, // how brightly a strike lights the scene (near it)
+    gust: 1, // how hard the gusts lift and rock the bird (0 still air)
+    gustLift: 3.2, // m/s of lift at the top of a gust
+    gustDrift: 2.5, // m/s the gusts carry the bird along the wind
+    haze: 0.016, // distance haze over the sea
+    headlandsDistance: 8000, // m, how far the painted headlands pretend to be
+    rain: 0.75, // the rain curtains hanging under the far squalls
+    rainbow: 0.55, // the rainbow opposite a low sun
+    lights: 1, // brightness of the windows and lamps after dark
+    beamSpeed: 0.55, // rad/s, the lighthouses' beams
+    beam: 0.45, // the beams' strength far from a lamp (thinned close to one)
+  },
   ivy: {
     // Plan (read when a level is created; the ground shader matches the grid).
     avenuePitch: 130, // m between avenue centre lines (avenues run along z)
@@ -1032,7 +1105,8 @@ export const Config = {
     salt: 3800,
     kestrel: 3925, // hoverer & vertical climber
     dunes: 4050,
-    ivy: 4175, // the newest level, just before the final bird
+    coast: 4175,
+    ivy: 4225, // the newest level, just before the final bird
     phoenix: 4300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {

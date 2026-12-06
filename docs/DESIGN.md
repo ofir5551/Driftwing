@@ -132,6 +132,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Dune Sea**: an endless sand sea of great dunes (the Sahara's ergs: the Grand Erg Oriental's
   ridges and corridors, Erg Chebbi's star dunes), opening in the last of the golden hour. The
   unhurried one: a slow swell of sand to ride, oases and caravans, and a night full of stars.
+- **Storm Coast**: the great sea walls of an Atlantic coast as a storm breaks (the Cliffs of
+  Moher), opening in the late afternoon. The stirring one: big swells, gusts that lift rather
+  than punish, shafts of light through torn cloud.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1279,6 +1282,147 @@ over four seeds in six minutes, the first within 130 s (96 s before the mountain
   falcons), `land`, `materials` (the camels' walk), `shapes`, `DuneWisps`, `finds`,
   `destinations`, `DuneWorld`.
 - Cost at the review's viewpoints (whole frame): 60-170k triangles, 120-165 draw calls.
+
+## Storm Coast
+
+Mood: stirring; weather you fly through, not hide from. Where Highlands is open and bright and
+Aurora Fjords hushed, this one is wind, scale and light: a storm breaking up, the sun coming
+through torn cloud in shafts and racing patches over the fields, the sea running high under
+walls of rock that go on for kilometres. Inspired by the Cliffs of Moher. It opens in the late
+afternoon (phase 0.4), the light turning gold under the last of the storm; the day runs at 1x.
+A cold, clearing dawn of pewter and rose; by day slate cloud with silvery light on the sea; copper
+in the golden hour; bruised violet and amber at dusk; a deep blue night of wind-torn stars with
+the lighthouses sweeping it.
+
+Plan (`CoastLayout`, pure): land and sea split along the zero contour of a low, smooth noise
+tilted gently across a seeded direction, so there is one endless coast with the ocean on one
+side, running in long walls with a headland every few kilometres; `coast` is the signed distance
+to the shore. (Untilted, the sea came in enclosed bays a few kilometres round; the bird started
+in one, and after its single landmark a journey found nothing further to fly to.) A small noise near the shore only bites bays and pushes out buttresses tens of
+metres across into the wall's line (smooth, it read as a dam). The land ends in sheer cliffs
+60-175 m high, wandering slowly along the coast, a face a few metres wide at its foot rounding
+over only at the lip, its line pushed in and out by up to 7 m into ribs and gullies every couple
+of dozen metres (on a face that steep a change of height moves it by a hand's breadth), then a green plateau rising gently inland (34 m over 700 m) with walled
+fields. Where a harbour village sits the cliffs come down over a few hundred metres to its beach
+(a valley, not a ravine). Stacks are few and only under the high walls (over 110 m), pieces
+broken off them standing 85-135 m out from the foot (closer in they wedged the ribbons between
+rock and rock), never out in open sea, each within 480 m of its grid cell, which is how far
+`stacksNear` looks (one carried further by the walk to the shore had no rock to glance off): slabs of the cliff's
+beds, stepped back tier by tier, their long side along the wall. The Old Man (after
+Branaunmore) stands ahead of the spawn off the highest stretch of wall (at least 150 m), broadside
+to the bird; the opening runs along the wall 24 m off the foot and through the 30 m sound inside
+it. A round tower (after O'Brien's) stands on the cliff top just short of it, a flagstone fence
+along the path either side; the home lighthouse is 650 m further on. More lighthouses keep the
+headlands (a 1500 m grid) and harbours the coves (1900 m), so a journey always has somewhere to
+go.
+
+The shore distance is the noise over its gradient, so it leaps where the gradient vanishes (a
+hollow or saddle in the noise inland): the plateau's rise is capped by the noise value itself,
+smooth there. Following the distance alone stood needles of rock among the fields (a test now
+looks for them).
+
+Ground (`land.ts`, `materials.ts`): vertex colour (spray-green turf, the plateau's greens and
+fields, the beaches' shingle) and per pixel the cliffs as weathered rock: one sandstone whose
+beds differ by a shade and blend into each other, now and then a soft darker bed of shale,
+partings showing only in stretches; big weathered patches; streaks and flutes down the face
+where water runs off it (also bent into the normal near the bird); joints splitting it into
+tall blocks; grey-green lichen up the face and orange low down; grass on a ledge here and there,
+the seabirds' whitewash below, black wet rock in the spray band at the foot. The first paint,
+beds of buff sandstone between dark bands of shale, each a ledge, read as horizontal stripes
+ruled across a panel, and players found it unreal. The patterns run in world x and z, not the
+distance along the face (that turns at every buttress and kinked them into Vs). The stacks share
+the paint. The cliffs are lit with a smooth normal facing out to sea (a per-vertex `aSea` from
+the coast's gradient), turned by the slope of the ribs so they catch the light: the height
+field's own normals on a wall that steep faceted into V-shaped glints under the toon ramp. The
+terrain lattice is finer here than anywhere (52 quads a chunk side near, 24 far): on the usual
+one every cliff top was sawn into teeth, worst in the distance.
+
+Sea and sky: the shared water gets a `rough` (0.85 here) and a swell (`world/swell.ts`): two
+long trains from about the same quarter, rolling in across the coast (130 m crests, a 9 s
+period at deep water's speed). The water heaves on it (2.4 m crest to trough, never above the
+still water, so a bird skimming the sea is never under a crest), on a ring mesh round the eye
+fine near it; dark slate troughs, the crests' thin faces lit through green, whitecaps spilling
+off them and a lace of foam trailing behind, gale streaks along the wind. Every fifth wave or so
+is the big one of a set, the sets arriving at different times along the coast. The surf
+(`Surf`) keeps the same beat: each crest comes in as a line of white, breaks at the foot in a
+boil that spreads back out and thins to lace. When a crest reaches a wall that faces it the
+water climbs the face (`Crashes`): a sheet of white along the stretch it hits, standing off the
+foot clear of the ribs and setting back with the rock as it rises, its top torn into rounded
+lobes and froth; it stalls, falls back and parts into streaks pouring down the rock. A set's big
+wave climbs up to 60 m on the tallest walls. Each stretch of shore is one quad; neighbours share
+the height and the coast's normal at their common end (from smooth fields: the coast's own
+gradient and cliff, the wave's size, a wander), and the wave's age is read from the swell per
+pixel, so a crash is one sheet racing along the wall with the crest and tapering where the wall
+turns away. Stacks take their ellipse's normal and their own height. The CPU only watches the
+shore for crests. Before it, round billboard puffs shot up the wall read as smoke or cotton (the
+player disliked them), and a veil of spray blown off the top did too; a low sheet of spray
+leaning out read as a row of waterfalls.
+
+Weather (`weather.ts`, pure; `Storm` draws it): the storm passes rather than sits. Squalls
+drift along the coast with the wind (11 m/s, a little onshore) on a grid that drifts with them,
+each building, raining and dying over four minutes or so before another forms elsewhere, so the
+light keeps breaking through between them. Each is a dark cloud (billboard puffs, lit on top,
+lit from inside by its lightning) with a curtain of rain slanting downwind under it, a cylinder
+shaded by how much rain the eye looks through (dense across its middle, thin at its edge; from
+inside, a grey veil all round). Flying in, rain streaks past the bird (stretched along the way
+it moves past), the mist closes in grey and the light dims. A squall at its height strikes now
+and then: a bolt down to the sea or the cliff top, or a flash inside the cloud, lighting the
+scene cold and white for a few flickering strokes (`World.weather`'s flash, applied by Game);
+its thunder arrives at the speed of sound, a crack and a roll near, a low rumble far. Gusts come
+in bursts, more round a squall's edge: they lift (never push down), carry the bird a little
+along the wind (along the coast, never into the rock) and rock it; their rush and the rain's
+hiss are in the sound. The `storm` backdrop paints far headlands, more squalls on the horizon and
+a rainbow opposite a low sun (never by the moon). Cloud shadows race over the land
+(`levelLight`'s `cover` and `drift`); the light shafts are strong; the clouds float 170 m higher
+than elsewhere, over the walls rather than across their faces. A thin haze of spray over the
+sea.
+
+Life: sheep and gorse (green bushes knotted with yellow) on the plateau, drystone walls (never on
+steep ground, where a straight piece hung in the air), gannets wheeling round the stacks, fishing
+boats offshore, fallen rocks in the surf; windows and lamps glow after dark, and the lighthouses
+turn their beams (each at its own phase), additive cones soft at the rim and thinned near the
+lamp.
+
+Flight: nothing punishes. The cliffs are terrain flown with the city's look-ahead (it veers along
+the wall) and a glance off anything steep; stacks (as slabs, their own plan stretched round),
+towers and lighthouses are solids the bird glances off. Updrafts rise in the sea 12-70 m off
+cliffs over 35 m (`thermalOk`): the gusts that lift, launching the bird up the face.
+When nothing fits near the wall, the ribbon banks round over the water (as far as a turn back the
+way it came) rather than hand over to the generic patterns. Music: a tin
+whistle (`whistle`: a breathy sine with a slide up into each note, cuts, a late vibrato) over a
+triangle pad and an open-fifth drone, the bodhrán (`bodhran`) under it, its tipped triplet rolls
+joining with flow, 74 BPM, a wide room; D suspended at dawn, E dorian by day, a dominant
+pentatonic on A in the golden hour, D major at dusk, B minor under the stars.
+
+Wisps (`CoastWisps`): the wall is the spine. Long runs along the coast a stone's throw out from
+the foot (32-48 m low over the breaking waves, 46-64 m halfway up the face), always in one sense
+round the coast. A run holds within 1.25 rad of its first heading and otherwise only bends
+seaward. Nothing climbs more than a gliding bird can (20 m, 32 at the last resort): not a run
+cutting over a point, not the glide to a beacon. Stacks ahead are slalomed or swung round. When
+nothing fits near the coast the ribbon turns out to sea rather than hand over to the generic
+patterns (their arcs wandered over the wall onto the cliff tops); far out at sea it slants back
+to the wall. Restarted ahead of a bird facing the wall, the cursor would land on the plateau: it
+comes down to the water beside the wall instead. The generic patterns get about one in eight,
+only over open sea. The opening runs along the wall and through the Old Man's sound; nothing
+crosses the Old Man's top. The bot gathers 180-205 wisps in two minutes on eight seeds, with no
+glances.
+
+Finds: atop the Old Man (no ribbon crosses its top), a full turn round the tower (the ribbons run
+along the wall below it, never round it), and after dark a full turn round the home lighthouse
+under its sweeping beam.
+
+Journeys (`destinations`, on `walkDestinations`): along the coast the way the bird is flying,
+down a sea lane 38 m out from the foot where the low runs fly (inside the stacks: on a lane
+further out a beacon beside one stood in reach of its rock, where no ribbon could thread it), to
+the next harbour (cairn on its pier), lighthouse (cairn on the cliff top by it) or tall stack
+(cairn on its top), the beacon close beside it. Near the beacon the ribbon follows the route
+itself through its light (a cliff run's own offset passed it by 30 m). Every seed's bot raises a
+second beacon after the first; 8 arrivals over four seeds in six minutes, the first within
+60-110 s.
+
+- Code: `world/coast/`: `CoastLayout`, `CoastScatter`, `CoastDecor`, `Surf`, `land`, `materials`,
+  `cover`, `shapes`, `CoastWisps`, `finds`, `destinations`, `CoastWorld`.
+- Cost at the review's viewpoints (whole frame): 135-280k triangles, 135-150 draw calls.
 
 ## Eden
 
@@ -2568,3 +2712,28 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   planned front to back met each dune too late to climb. Heights are set back to front against
   a wisp's rise, and where even that cannot climb from a low cursor a steeper pull-up is laid
   rather than none (see the level's section).
+- The Storm Coast's cliffs are terrain, not props: a height field walled by the coast's signed
+  distance, flown with the look-ahead the fjords and canyons use. Its ribbons follow the coast
+  in one sense for the whole flight and leave the generic patterns to open sea only; climbs are
+  budgeted to what a gliding bird can make, since a ribbon up a 175 m wall only led the bird
+  into the face and onto the cliff top.
+- The Storm Coast lights its cliffs with a smooth seaward normal rather than the height field's:
+  the lattice's normals on a near-vertical wall faceted into V-shaped glints under the toon
+  ramp, and no amount of paint hid them.
+- The Storm Coast was reworked after the Cliffs of Moher (0.13.0, before it reached players).
+  The player disliked "random pillars coming out of the ocean" and visual glitches. The coast
+  became long, high walls of layered sandstone and shale over a flat green top; stacks are few,
+  only close under the highest walls; the hoop of a Great Arch standing in the sea went, and the
+  opening runs along the wall through the sound inside the Old Man, with a round tower above.
+  The cone hills, the sawtoothed cliff tops (a finer lattice), the needles of rock on the
+  plateau, the floating walls and the waterfall-like spray were fixed on the way.
+- The Storm Coast's cliffs look like weathered rock, not stripes (0.13.0, before players): the
+  player disliked the horizontal lines. The beds blend, the partings show only in stretches,
+  and the face itself is ribbed and streaked; the land-and-sea noise is tilted into one endless
+  coast, after the opening bay turned out to be enclosed and the second beacon never rose.
+- The Storm Coast's storm is in the world, not only on the horizon (0.13.0, before players): the
+  player found "0 storm elements" and wanted better waves and waves meeting the cliffs. Squalls
+  pass over (rain round the bird, lightning, thunder, gusts that lift), never a storm that sits:
+  the level is about the light breaking through. One swell drives the heaving sea, the surf and
+  the crashes up the walls, so they keep one beat. Squall cells hash offset coordinates (a cell
+  and its mirror through the origin were the same squall).

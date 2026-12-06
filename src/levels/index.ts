@@ -11,6 +11,7 @@ import { Peaks } from './Peaks';
 import { Ringmoon } from './Ringmoon';
 import { Salt } from './Salt';
 import { Dunes } from './Dunes';
+import { Coast } from './Coast';
 import { Ivy } from './Ivy';
 import { DEV_CHANNEL, PERSONAL_ID } from '../core/channel';
 import type { LevelDef, LevelId } from './World';
@@ -30,6 +31,7 @@ export const LEVEL_LIST: LevelDef[] = [
   Maple,
   Salt,
   Dunes,
+  Coast,
   Ivy,
 ];
 

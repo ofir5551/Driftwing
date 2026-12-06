@@ -516,7 +516,8 @@ export class IvyLayout {
   isHighway(i: number): boolean {
     let v = this.highways.get(i);
     if (v !== undefined) return v;
-    v = i === -1 || (i !== 0 && i !== 1 && hash2(i, 77, this.seed + 530) < Config.ivy.highwayChance);
+    v =
+      i === -1 || (i !== 0 && i !== 1 && hash2(i, 77, this.seed + 530) < Config.ivy.highwayChance);
     this.highways.set(i, v);
     return v;
   }
@@ -580,7 +581,13 @@ export class IvyLayout {
       const top = bot + Config.ivy.deckThick;
       if (y > bot - m && y < top + m) {
         // The deck, where its span stands (a margin's reach into a fallen neighbour counts).
-        const kk = this.spanUp(ai, k) ? k : (z - k * S < m ? k - 1 : (k + 1) * S - z < m ? k + 1 : NaN);
+        const kk = this.spanUp(ai, k)
+          ? k
+          : z - k * S < m
+            ? k - 1
+            : (k + 1) * S - z < m
+              ? k + 1
+              : NaN;
         if (!Number.isNaN(kk) && this.spanUp(ai, kk)) {
           this.hk = 1;
           const half = Config.ivy.deckHalf;
@@ -631,7 +638,14 @@ export class IvyLayout {
       Math.hypot(x - W.x, y - W.y) < W.r + 1 + m
     ) {
       this.hk = 5;
-      this.setHit(W.x - W.r, W.ground, W.z - WHEEL_HALF, W.x + W.r, W.y + W.r + 1, W.z + WHEEL_HALF);
+      this.setHit(
+        W.x - W.r,
+        W.ground,
+        W.z - WHEEL_HALF,
+        W.x + W.r,
+        W.y + W.r + 1,
+        W.z + WHEEL_HALF,
+      );
       return W.y + W.r + 1;
     }
     return -Infinity;

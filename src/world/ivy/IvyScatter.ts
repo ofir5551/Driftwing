@@ -299,7 +299,19 @@ export class IvyScatter {
           const g = L.height(x, z);
           const bus = r < 0.03;
           const sunk = g < 0 ? Math.max(g, -1.4) - 0.2 : g;
-          push(out, bus ? P.Bus : P.Car, x, sunk, z, (hash2(i, k, s + 633) < 0.5 ? 0 : Math.PI) + (rand() - 0.5) * 0.6, (rand() - 0.5) * 0.1, 1, 1, 1, rand());
+          push(
+            out,
+            bus ? P.Bus : P.Car,
+            x,
+            sunk,
+            z,
+            (hash2(i, k, s + 633) < 0.5 ? 0 : Math.PI) + (rand() - 0.5) * 0.6,
+            (rand() - 0.5) * 0.1,
+            1,
+            1,
+            1,
+            rand(),
+          );
         }
         if (k % 3 === 0)
           for (const side of [-1, 1]) {
@@ -307,8 +319,21 @@ export class IvyScatter {
             const x = ax + side * (L.hA - 0.8);
             const g = L.height(x, z);
             if (g < 0.2) continue;
-            const lean = hash2(i * 2 + side, k, s + 635) < 0.3 ? 0.15 + rand() * 0.35 : rand() * 0.05;
-            push(out, P.Lamp, x, g, z, side > 0 ? -Math.PI / 2 : Math.PI / 2, lean, 1, 1, 1, rand());
+            const lean =
+              hash2(i * 2 + side, k, s + 635) < 0.3 ? 0.15 + rand() * 0.35 : rand() * 0.05;
+            push(
+              out,
+              P.Lamp,
+              x,
+              g,
+              z,
+              side > 0 ? -Math.PI / 2 : Math.PI / 2,
+              lean,
+              1,
+              1,
+              1,
+              rand(),
+            );
           }
       }
     }
@@ -320,7 +345,19 @@ export class IvyScatter {
         if (Math.abs(x - Math.round(x / L.PA) * L.PA) < L.hA + 4) continue;
         const z = sz + (hash2(j, k, s + 637) - 0.5) * L.hS * 1.2;
         const g = L.height(x, z);
-        push(out, P.Car, x, g < 0 ? Math.max(g, -1.4) - 0.2 : g, z, Math.PI / 2 + (rand() - 0.5) * 0.5, 0, 1, 1, 1, rand());
+        push(
+          out,
+          P.Car,
+          x,
+          g < 0 ? Math.max(g, -1.4) - 0.2 : g,
+          z,
+          Math.PI / 2 + (rand() - 0.5) * 0.5,
+          0,
+          1,
+          1,
+          1,
+          rand(),
+        );
       }
     }
     // Blocks: rubble at the ruins' feet, tanks on roofs, ivy curtains, deer, lilies on ponds.
@@ -339,10 +376,35 @@ export class IvyScatter {
               const x = side < 2 ? B.x0 + w * along : side === 2 ? B.x0 - 2 : B.x1 + 2;
               const z = side >= 2 ? B.z0 + d * along : side === 0 ? B.z0 - 2 : B.z1 + 2;
               const g = L.height(x, z);
-              if (g > 0) push(out, P.Rubble, x, g, z, br() * 6.28, 0, 0.8 + br() * 0.8, 0.8 + br() * 0.6, 0.8 + br() * 0.8, br());
+              if (g > 0)
+                push(
+                  out,
+                  P.Rubble,
+                  x,
+                  g,
+                  z,
+                  br() * 6.28,
+                  0,
+                  0.8 + br() * 0.8,
+                  0.8 + br() * 0.6,
+                  0.8 + br() * 0.8,
+                  br(),
+                );
             }
           else if (B.kind === BK.Mid && !B.garden && br() < 0.5)
-            push(out, P.Tank, B.x0 + w * (0.2 + 0.6 * br()), B.y1, B.z0 + d * (0.2 + 0.6 * br()), br() * 6.28, 0, 1, 1, 1, br());
+            push(
+              out,
+              P.Tank,
+              B.x0 + w * (0.2 + 0.6 * br()),
+              B.y1,
+              B.z0 + d * (0.2 + 0.6 * br()),
+              br() * 6.28,
+              0,
+              1,
+              1,
+              1,
+              br(),
+            );
           // Ivy curtains from the roof's edge down the walls.
           const nv = Math.floor(B.ivy * 6 * Config.ivy.ivy);
           const roof = B.y1 + (B.crown > 0 ? 0 : 0.2);
@@ -353,7 +415,8 @@ export class IvyScatter {
             const wd = 3 + br() * 6;
             const x = side < 2 ? B.x0 + w * along : side === 2 ? B.x0 : B.x1;
             const z = side >= 2 ? B.z0 + d * along : side === 0 ? B.z0 : B.z1;
-            const yaw = side === 0 ? Math.PI : side === 1 ? 0 : side === 2 ? -Math.PI / 2 : Math.PI / 2;
+            const yaw =
+              side === 0 ? Math.PI : side === 1 ? 0 : side === 2 ? -Math.PI / 2 : Math.PI / 2;
             push(out, P.Vine, x, roof, z, yaw, 0, wd, len, 1 + br() * 0.6, br());
           }
         }
@@ -363,7 +426,19 @@ export class IvyScatter {
           for (let k = 0; k < n; k++) {
             const a = rand() * Math.PI * 2;
             const r = 0.3 + 0.5 * rand();
-            push(out, P.Lily, p.x + Math.sin(a) * p.rx * r, 0, p.z + Math.cos(a) * p.rz * r, rand() * 6.28, 0, 1, 1, 1, rand());
+            push(
+              out,
+              P.Lily,
+              p.x + Math.sin(a) * p.rx * r,
+              0,
+              p.z + Math.cos(a) * p.rz * r,
+              rand() * 6.28,
+              0,
+              1,
+              1,
+              1,
+              rand(),
+            );
           }
         }
         // A small herd grazing in a park or a wild wood (or, now and then, a built block's yard).
@@ -379,7 +454,19 @@ export class IvyScatter {
             if (L.inBuilding(b, x, z, 1)) continue;
             const g = L.height(x, z);
             if (g < 0.3) continue;
-            push(out, rand() < 0.6 ? P.Grazer : P.Deer, x, g, z, facing + (rand() - 0.5) * 1.2, 0, 1, 1, 1, rand());
+            push(
+              out,
+              rand() < 0.6 ? P.Grazer : P.Deer,
+              x,
+              g,
+              z,
+              facing + (rand() - 0.5) * 1.2,
+              0,
+              1,
+              1,
+              1,
+              rand(),
+            );
           }
         }
       }
@@ -389,7 +476,19 @@ export class IvyScatter {
       const z = oz + rand() * size;
       if (L.height(x, z) > -0.8 || L.kerb(x, z) > -2) continue;
       if (Math.abs(x - Math.round(x / L.PA) * L.PA) < 4) continue; // the canal's middle stays open
-      push(out, P.Lily, x, 0, z, rand() * 6.28, 0, 0.8 + rand() * 0.6, 1, 0.8 + rand() * 0.6, rand());
+      push(
+        out,
+        P.Lily,
+        x,
+        0,
+        z,
+        rand() * 6.28,
+        0,
+        0.8 + rand() * 0.6,
+        1,
+        0.8 + rand() * 0.6,
+        rand(),
+      );
     }
     c.props = out;
   }

@@ -6,7 +6,13 @@ import { markUsed, commitInstances } from '../instances';
 import { withMist } from '../Mist';
 import { ShadowCasters } from '../ShadowCasters';
 import { getToonGradient } from '../Terrain';
-import { pineDetailGeometry, pineGeometry, roundTreeDetailGeometry, roundTreeGeometry, Trees } from '../Trees';
+import {
+  pineDetailGeometry,
+  pineGeometry,
+  roundTreeDetailGeometry,
+  roundTreeGeometry,
+  Trees,
+} from '../Trees';
 import type { IvyLayout } from './IvyLayout';
 import { BOX_STRIDE, IvyScatter, KINDS, P, PROP_STRIDE, type IvyChunk } from './IvyScatter';
 import { createFacadeMaterial } from './materials';
@@ -36,7 +42,20 @@ const CAP = [1400, 1500, 200, 2500, 300, 3000, 1500, 1500, 600, 900, 600, 6000];
 const CASTS = [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 1, 0];
 /** Per kind: contact-shadow radius at scale 1 (0 = none). */
 const BLOB = [0, 0, 0, 2.4, 4, 0, 2.2, 0, 0.9, 0.9, 0, 0];
-const NAMES = ['deck', 'column', 'slab', 'car', 'bus', 'lamp', 'rubble', 'lily', 'deer', 'deer-grazing', 'tank', 'ivy-curtain'];
+const NAMES = [
+  'deck',
+  'column',
+  'slab',
+  'car',
+  'bus',
+  'lamp',
+  'rubble',
+  'lily',
+  'deer',
+  'deer-grazing',
+  'tank',
+  'ivy-curtain',
+];
 /** Faded paint for the cars and buses (multiplied into their pale bodies). */
 const RUST = ['#b0563d', '#7f8f9a', '#c9b48a', '#6f7f5a', '#a87a55', '#d9d2c4', '#5e6f86'].map(
   (h) => new THREE.Color(h),
@@ -128,7 +147,10 @@ export class IvyDecor implements ChunkDecor<IvyChunk> {
     for (let k = 0; k < KINDS; k++) {
       const mat = k === P.Vine ? this.vineMaterial : this.material;
       const mesh = new THREE.InstancedMesh(geos[k], mat, CAP[k]);
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP[k] * 3).fill(1), 3);
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(
+        new Float32Array(CAP[k] * 3).fill(1),
+        3,
+      );
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.name = NAMES[k];
@@ -237,7 +259,8 @@ export class IvyDecor implements ChunkDecor<IvyChunk> {
       m.compose(p.set(x, y, z), q, sc.set(list[k + 6], list[k + 7], list[k + 8]));
       mesh.setMatrixAt(idx, m);
       const t = list[k + 9];
-      if (kind === P.Car || kind === P.Bus) col.copy(RUST[Math.floor(t * RUST.length) % RUST.length]);
+      if (kind === P.Car || kind === P.Bus)
+        col.copy(RUST[Math.floor(t * RUST.length) % RUST.length]);
       else col.setRGB(0.92 + t * 0.14, 0.93 + t * 0.1, 0.9 + (1 - t) * 0.12);
       mesh.setColorAt(idx, col);
       this.counts[kind] = idx + 1;

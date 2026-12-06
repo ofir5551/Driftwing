@@ -238,6 +238,34 @@ you back to choose again).
 | **A balloon over the swell**                      | **And after dark, a lantern**                  |
 | ![Balloon](docs/screenshots/dunes-balloon.jpg)    | ![Lantern](docs/screenshots/dunes-lantern.jpg) |
 
+- **Storm Coast**: a wild Atlantic coast as a storm breaks into light, after the Cliffs of
+  Moher. The stirring one: big swells, gusts that lift you and shafts of sun through torn cloud.
+  Sheer walls of weathered sandstone up to 175 m high run for kilometres along one endless
+  coast, ribbed and streaked by the rain, with grass and seabirds on their ledges, above a
+  heaving sea running high with whitecaps. The swell rolls in and climbs the walls and stacks in
+  sheets of white water that tear into froth and pour back down the rock, the big waves of each
+  set highest. The flight opens low along the wall toward the Old
+  Man, a great stack standing off the cliff, and through the narrow sound inside it. A round stone
+  tower watches from the cliff top, with a flagstone fence along the path. Up top lies a green
+  plateau of walled fields, sheep and gorse; harbour villages sit where the cliffs come down to a
+  beach, and lighthouses keep the headlands. Squalls drift along the coast, dark cloud trailing
+  curtains of rain: fly into one and the rain streaks past and the light dims, lightning strikes
+  the sea and the cliff tops, and the thunder rolls in after it. Gusts lift and rock you. A
+  rainbow stands opposite the low sun. After dark the lighthouses sweep their
+  beams over the water. The music is a tin whistle over a drone and the bodhrán. Wisps run along
+  the foot of the wall, low over the breaking waves or halfway up the face, past the stacks; updrafts
+  rise off the high cliffs and launch you up the face.
+
+![Storm Coast title screen](docs/screenshots/coast-title.jpg)
+
+| Along the wall to the Old Man              | The Old Man before the cliffs                 |
+| ------------------------------------------ | --------------------------------------------- |
+| ![Run](docs/screenshots/coast-run.jpg)     | ![Old Man](docs/screenshots/coast-oldman.jpg) |
+| **The tower on the cliff top**             | **The wall from over the lip**                |
+| ![Tower](docs/screenshots/coast-tower.jpg) | ![Wall](docs/screenshots/coast-wall.jpg)      |
+| **A lighthouse's beam by night**           |                                               |
+| ![Night](docs/screenshots/coast-night.jpg) |                                               |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -291,7 +319,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -367,6 +395,16 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   (`src/world/dunes/`). The wind's ripples are painted
   per pixel; camels are placed each frame and walk in the vertex shader; the far ridges and the
   Milky Way are the `dunes` backdrop.
+- **Storm Coast**: the coast, cliffs, stacks, tower, lighthouses and harbour villages are pure
+  functions of position (`src/world/coast/`). The cliffs are terrain on a finer lattice than
+  other levels (sheer walls saw their tops into teeth on the usual one), their line pushed in
+  and out into ribs and gullies, painted per pixel as weathered sandstone and lit with a smooth
+  seaward normal turned by the ribs (the lattice's own facets glinted under the toon ramp); one
+  swell (`world/swell.ts`) heaves the water (a ring mesh round the eye), times the surf and
+  the crashes, a sheet per stretch of shore climbing the face, timed per pixel from the swell; the
+  squalls are a pure field drifting with the wind (rain, strikes, gusts) drawn as billboard
+  cloud, slanted rain cylinders shaded by the chord through them, and streaks round the eye;
+  the far headlands and rainbow are the `storm` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

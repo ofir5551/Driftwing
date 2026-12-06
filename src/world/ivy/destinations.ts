@@ -3,7 +3,18 @@ import { landmarkDestinations, landmarkName } from '../landmarks';
 import type { DestinationSource } from '../Destinations';
 import { BK, type IvyLayout } from './IvyLayout';
 
-const TOWER_FIRST = ['Old', 'Glass', 'Ivy', 'Signal', 'Union', 'Clock', 'Bell', 'Copper', 'Sky', 'Fern'];
+const TOWER_FIRST = [
+  'Old',
+  'Glass',
+  'Ivy',
+  'Signal',
+  'Union',
+  'Clock',
+  'Bell',
+  'Copper',
+  'Sky',
+  'Fern',
+];
 const TOWER_KIND = ['Tower', 'Tower', 'Building', 'Spire'];
 const PARK_FIRST = ['Heron', 'Willow', 'Lily', 'Fern', 'Moss', 'Swan', 'Linden', 'Elm', 'Deer'];
 const PARK_KIND = ['Park', 'Gardens', 'Pond', 'Green'];
@@ -31,7 +42,12 @@ export function ivyDestinations(L: IvyLayout): DestinationSource {
             x: tx,
             z: tz,
             end: { x: ax, z: tz },
-            roost: { x: rx, y: Math.max(L.height(rx, tz), 0.2), z: tz, yaw: left ? Math.PI / 2 : -Math.PI / 2 },
+            roost: {
+              x: rx,
+              y: Math.max(L.height(rx, tz), 0.2),
+              z: tz,
+              yaw: left ? Math.PI / 2 : -Math.PI / 2,
+            },
           });
         }
         const p = b.pond;

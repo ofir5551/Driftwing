@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-06',
+    title: 'Storm Coast',
+    items: [
+      'Feature: New level — Storm Coast, towering sea cliffs, lightning squalls and waves bursting up the walls.',
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-03',
     title: 'Four new wings',

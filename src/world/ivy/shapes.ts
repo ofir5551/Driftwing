@@ -150,7 +150,10 @@ export function lilyGeometry(): THREE.BufferGeometry {
         .translate((rand() - 0.5) * 4, 0.04 + k * 0.004, (rand() - 0.5) * 4),
     );
   }
-  parts.push(box(0.35, 0.2, 0.35, '#f3e7ef', 0.6, 0.05, -0.4), box(0.3, 0.18, 0.3, '#f2d27a', -1, 0.05, 0.8));
+  parts.push(
+    box(0.35, 0.2, 0.35, '#f3e7ef', 0.6, 0.05, -0.4),
+    box(0.3, 0.18, 0.3, '#f2d27a', -1, 0.05, 0.8),
+  );
   return merge(parts);
 }
 
@@ -220,14 +223,25 @@ export function poplarGeometry(detail: boolean): THREE.BufferGeometry {
     lobe(1.7, 0, 4.8, 0, '#6f9a45', 11, 1.5),
     lobe(1.4, 0.3, 7.4, 0.1, '#82aa52', 12, 1.5),
   ];
-  if (detail) parts.push(lobe(1.0, -0.2, 9.2, -0.1, '#8fb55c', 13, 1.4), lobe(1.2, -0.5, 6.0, 0.4, '#6a9442', 14, 1.3));
+  if (detail)
+    parts.push(
+      lobe(1.0, -0.2, 9.2, -0.1, '#8fb55c', 13, 1.4),
+      lobe(1.2, -0.5, 6.0, 0.4, '#6a9442', 14, 1.3),
+    );
   return topLit(merge(parts));
 }
 
 /** A low bush of two or three lobes (rooftop gardens, the edges of the woods). */
 export function bushGeometry(detail: boolean): THREE.BufferGeometry {
-  const parts = [lobe(1.3, 0, 0.9, 0, '#5d8a3e', 21, 0.75), lobe(1.0, 1.0, 0.7, 0.3, '#73a04a', 22, 0.7)];
-  if (detail) parts.push(lobe(0.9, -0.8, 0.6, -0.5, '#6a9744', 23, 0.7), lobe(0.6, 0.2, 1.6, -0.2, '#86b05a', 24, 0.8));
+  const parts = [
+    lobe(1.3, 0, 0.9, 0, '#5d8a3e', 21, 0.75),
+    lobe(1.0, 1.0, 0.7, 0.3, '#73a04a', 22, 0.7),
+  ];
+  if (detail)
+    parts.push(
+      lobe(0.9, -0.8, 0.6, -0.5, '#6a9744', 23, 0.7),
+      lobe(0.6, 0.2, 1.6, -0.2, '#86b05a', 24, 0.8),
+    );
   return topLit(merge(parts), 0.7, 1.1);
 }
 
@@ -309,7 +323,9 @@ export function wheelGeometry(r: number, foot: number): THREE.BufferGeometry {
       const g = painted(new THREE.BoxGeometry(0.7, len, 0.7), (_x, y, _z, out) =>
         out.set(white).lerp(new THREE.Color('#5c8a3e'), 1 - smoothstep(-len / 2, -len / 2 + 6, y)),
       );
-      g.translate(0, len / 2, 0).rotateZ(Math.atan2(dx, h)).translate(dx, -h, z);
+      g.translate(0, len / 2, 0)
+        .rotateZ(Math.atan2(dx, h))
+        .translate(dx, -h, z);
       parts.push(g);
     }
   return topLit(merge(parts), 0.8, 1.05);

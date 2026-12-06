@@ -35,7 +35,11 @@ export function ivyColor(
   out: THREE.Color,
 ): THREE.Color {
   const t = f.tint(x, z);
-  if (y < 0) return out.copy(C.bed).lerp(C.bedDeep, smoothstep(-0.4, -2, y)).multiplyScalar(0.96 + 0.05 * t);
+  if (y < 0)
+    return out
+      .copy(C.bed)
+      .lerp(C.bedDeep, smoothstep(-0.4, -2, y))
+      .multiplyScalar(0.96 + 0.05 * t);
   const d = L.kerb(x, z);
   if (d < 0) {
     const wild = L.wild(x, z);

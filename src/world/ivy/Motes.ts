@@ -129,7 +129,10 @@ export class Motes {
       const g0 = this.ground(c.x, c.z);
       const e = 8;
       u.uGround.value = g0;
-      u.uSlope.value.set((this.ground(c.x + e, c.z) - g0) / e, (this.ground(c.x, c.z + e) - g0) / e);
+      u.uSlope.value.set(
+        (this.ground(c.x + e, c.z) - g0) / e,
+        (this.ground(c.x, c.z + e) - g0) / e,
+      );
       this.height = c.y - g0;
     };
   }

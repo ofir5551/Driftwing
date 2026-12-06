@@ -69,7 +69,8 @@ export class IvyPlanner implements WispPlanner {
       this.intro(c);
       if (this.commit(c, spawn)) {
         this.pts.length = 0;
-        if (this.swing(c, L.crown.x, L.crown.z, L.crown.half * 1.42, 58, -1)) this.commitSwing(c, spawn);
+        if (this.swing(c, L.crown.x, L.crown.z, L.crown.half * 1.42, 58, -1))
+          this.commitSwing(c, spawn);
         return true;
       }
       this.pts.length = 0;
@@ -87,7 +88,11 @@ export class IvyPlanner implements WispPlanner {
     }
     // A journey whose way lies well off the ribbon's heading: over the roofs toward it.
     if (goal !== null && Math.abs(angleDelta(c.heading, goal)) > 0.6) {
-      const turnBy = clamp(angleDelta(c.heading, goal), -Config.wisps.goalTurn, Config.wisps.goalTurn);
+      const turnBy = clamp(
+        angleDelta(c.heading, goal),
+        -Config.wisps.goalTurn,
+        Config.wisps.goalTurn,
+      );
       const y0 = c.y;
       for (const lift of [0, 1]) {
         this.pts.length = 0;
@@ -113,7 +118,8 @@ export class IvyPlanner implements WispPlanner {
     const q = (goal ?? c.heading) / (Math.PI / 2);
     const near = Math.round(q);
     const axes = [near, q > near ? near + 1 : near - 1];
-    const turn = goal !== null ? Math.abs(angleDelta(near * (Math.PI / 2), goal)) > 0.55 : rand() < 0.35;
+    const turn =
+      goal !== null ? Math.abs(angleDelta(near * (Math.PI / 2), goal)) > 0.55 : rand() < 0.35;
     const canyon = 9 + rand() * 9;
     const len = 8 + Math.floor(rand() * 7);
     const alts: [number, number][] = [
@@ -226,7 +232,14 @@ export class IvyPlanner implements WispPlanner {
    * Round a tower (centre, half diagonal) at height Y, about half a turn, approaching and
    * leaving on the tangent.
    */
-  private swing(c: WispCursor, tx: number, tz: number, half: number, Y: number, side: number): boolean {
+  private swing(
+    c: WispCursor,
+    tx: number,
+    tz: number,
+    half: number,
+    Y: number,
+    side: number,
+  ): boolean {
     const sp = Config.wisps.spacing;
     const R0 = half + 36;
     let x = c.x;

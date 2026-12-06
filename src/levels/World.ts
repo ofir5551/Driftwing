@@ -21,6 +21,7 @@ export type LevelId =
   | 'maple'
   | 'salt'
   | 'dunes'
+  | 'coast'
   | 'ivy'
   | 'eden';
 
@@ -81,9 +82,27 @@ export interface World {
   readonly destinations?: DestinationSource | null;
   /** A journey of this level's ended at destination `id` (a level's own celebration). */
   arrived?(id: string): void;
+  /** The weather where the bird is, for a level with a storm (light, sound; read each frame). */
+  readonly weather?: Weather;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
+}
+
+/** A stormy level's weather at the bird, written by the World each frame. */
+export interface Weather {
+  /** 0..1: lightning lighting the scene now. */
+  flash: number;
+  /** 0..1: how far a squall overhead dims the light. */
+  gloom: number;
+  /** 0..1: how hard it rains on the bird (its hiss). */
+  rain: number;
+  /** 0..1: how hard the wind gusts (its rush). */
+  wind: number;
+  /** Loudness 0..1 of a thunderclap due now (0: none); the reader sounds it and clears it. */
+  thunder: number;
+  /** 0..1: how close that thunder struck (a sharp crack, or a far rumble). */
+  thunderNear: number;
 }
 
 export interface Spawn {
@@ -153,6 +172,12 @@ export interface LevelDef {
    * every frame, so a getter onto Config stays live in the debug panel).
    */
   readonly mirror?: number;
+  /**
+   * How rough the sea runs (0..1, default 0: the painted calm): a heavier swell in the water's
+   * ripples and whitecaps breaking on them (read every frame, so a getter onto Config stays
+   * live in the debug panel).
+   */
+  readonly rough?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */
   readonly personal?: PersonalStage;
   /** Soft ceiling, m above water (copied into Config.flight.maxAltitude on a level switch). */

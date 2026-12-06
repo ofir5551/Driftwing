@@ -63,7 +63,9 @@ export class IvyWorld implements World {
       decor: this.decor,
       material: withIvyLand(
         withGroundDetail(
-          withMist(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() })),
+          withMist(
+            new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() }),
+          ),
         ),
         L,
       ),

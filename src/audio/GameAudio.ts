@@ -57,6 +57,12 @@ export class GameAudio {
     let last = 0;
     game.onFrame(() => {
       if (this.speciesId !== game.species.id) this.setSpecies(game.species.id);
+      // A storm's thunder sounds the frame it arrives.
+      const w = game.world.weather;
+      if (w && w.thunder > 0) {
+        if (this.engine.ready && game.mode !== 'paused') this.sfx.thunder(w.thunder, w.thunderNear);
+        w.thunder = 0;
+      }
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;
@@ -70,6 +76,7 @@ export class GameAudio {
       p.paused = game.mode === 'paused';
       this.music.setParams(p);
       this.sfx.update(p.speed, p.paused);
+      this.sfx.weather(w ? w.rain : 0, w ? w.wind : 0, p.paused);
       // Inside a cloud everything sounds thick and close, deepest a few metres down.
       this.engine.setMuffle(s.cloud / c.cloudMuffle, c.cloudCutoff, 0.08);
       // Under deep water, now and then a bubble rises past the bird.

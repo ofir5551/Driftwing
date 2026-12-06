@@ -202,6 +202,10 @@ export class Sfx {
   private lastSplash = 0;
   private lastLevel = -1;
   private lastFreq = -1;
+  private rainGain: GainNode | null = null;
+  private gustGain: GainNode | null = null;
+  private lastRain = -1;
+  private lastGust = -1;
 
   constructor(private readonly engine: AudioEngine) {}
 
@@ -491,5 +495,98 @@ export class Sfx {
     } else {
       this.burst('lowpass', 900, 250, 0.7, 0.14 * s, 0.4, 0.01);
     }
+  }
+
+  /**
+   * A storm's weather, ~10 times a second: the hiss of rain (0..1) and the rush of a gust
+   * (0..1), two looping noises faded to their levels (silent on a level without weather).
+   */
+  weather(rain: number, gust: number, paused: boolean): void {
+    const ctx = this.engine.ctx;
+    if (!ctx) return;
+    if (!this.rainGain) {
+      if (rain <= 0 && gust <= 0) return;
+      this.rainGain = this.loop('highpass', 2600, 0.5, 'lowpass', 9000);
+      this.gustGain = this.loop('bandpass', 260, 0.6, 'lowpass', 1200);
+    }
+    const t = ctx.currentTime;
+    const r = paused ? 0 : rain * 0.16;
+    const g = paused ? 0 : gust * 0.11;
+    if (Math.abs(r - this.lastRain) > 0.002) {
+      this.lastRain = r;
+      this.rainGain.gain.setTargetAtTime(r, t, 0.6);
+    }
+    if (Math.abs(g - this.lastGust) > 0.002) {
+      this.lastGust = g;
+      this.gustGain!.gain.setTargetAtTime(g, t, 0.4);
+    }
+  }
+
+  /** Looping noise through two filters into a gain (starting silent). */
+  private loop(
+    t1: BiquadFilterType,
+    f1: number,
+    q: number,
+    t2: BiquadFilterType,
+    f2: number,
+  ): GainNode {
+    const ctx = this.engine.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    src.loop = true;
+    const a = ctx.createBiquadFilter();
+    a.type = t1;
+    a.frequency.value = f1;
+    a.Q.value = q;
+    const b = ctx.createBiquadFilter();
+    b.type = t2;
+    b.frequency.value = f2;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(a).connect(b).connect(gain).connect(this.engine.sfxBus);
+    src.start(0, Math.random() * 1.5);
+    return gain;
+  }
+
+  /**
+   * Thunder: near, a crack and then the roll; far, only a low rumble that swells and rolls on
+   * for seconds (`loud` 0..1, `near` 0..1).
+   */
+  thunder(loud: number, near: number): void {
+    const ctx = this.engine.ctx;
+    if (!ctx || loud <= 0) return;
+    const t = ctx.currentTime + 0.01;
+    if (near > 0.2) {
+      // The crack: bright noise snapping down.
+      this.burst('lowpass', 4200, 700, 0.6, 0.32 * loud * near, 0.5, 0.004);
+      this.burst('bandpass', 1800, 300, 0.9, 0.18 * loud * near, 0.9, 0.01, 0.05);
+    }
+    // The roll: a long low rumble in a few swells.
+    const dur = 3.5 + 2.5 * (1 - near) + Math.random();
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(220 + 500 * near, t);
+    lp.frequency.exponentialRampToValueAtTime(70, t + dur);
+    const env = ctx.createGain();
+    const peak = 0.55 * loud;
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(peak, t + 0.08 + 0.5 * (1 - near));
+    let at = t + 0.3 + 0.5 * (1 - near);
+    for (let k = 0; k < 3; k++) {
+      at += 0.5 + Math.random() * 0.9;
+      env.gain.exponentialRampToValueAtTime(peak * (0.35 + Math.random() * 0.3), at);
+      at += 0.3 + Math.random() * 0.5;
+      env.gain.exponentialRampToValueAtTime(peak * (0.6 - k * 0.15), at);
+    }
+    env.gain.exponentialRampToValueAtTime(0.0001, Math.max(at + 0.5, t + dur));
+    src.connect(lp).connect(env).connect(this.engine.sfxBus);
+    env.connect(this.engine.sfxSend);
+    src.onended = () => env.disconnect();
+    src.start(t, Math.random() * 1.5);
+    src.stop(Math.max(at + 0.6, t + dur + 0.1));
   }
 }

@@ -283,6 +283,7 @@ describe('parseJourney', () => {
               'maple',
               'salt',
               'dunes',
+              'coast',
               'ivy',
             ].includes(id),
         ),

@@ -264,11 +264,12 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   sand between), `DuneWorld`. The far ridges and the Milky Way are the `dunes` backdrop in `Sky`; the fiddle is
   `Music`'s `imzad` voice, the drum its `tende` beat.
 - `world/coast/`: after the Cliffs of Moher. `CoastLayout` (pure: land and sea split on a noise's
-  zero contour (`coast`, the signed distance; a small noise near the shore bites bays and
-  buttresses), cliffs 60-175 m (`cliffH`) as terrain that `solidTop` reports, a plateau of walled
+  zero contour, tilted into one endless coast (`coast`, the signed distance; a small noise near
+  the shore bites bays and buttresses), cliffs 60-175 m (`cliffH`) as terrain that `solidTop`
+  reports, their face ribbed (`rib`), a plateau of walled
   fields inland (its rise capped by the noise value: the distance leaps where the gradient
-  vanishes); a few stacks only under the high walls, slabs (`sq`, collisions in their own
-  stretched plan) of tiers within `stackProfile`; the Old Man ahead of the spawn with the opening
+  vanishes); a few stacks only under the high walls, each within `STACK_STRAY` of its cell,
+  slabs (`sq`, collisions in their own stretched plan) of tiers within `stackProfile`; the Old Man ahead of the spawn with the opening
   lane through the sound inside it, the tower (`tower`) on the cliff top, lighthouses on
   headlands, harbour villages where the cliffs come down to a beach; `standingTop` for what stands
   up, which the wisps' `clear` uses), `CoastScatter` (pure, per chunk: houses, chapels, piers,
@@ -276,8 +277,9 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   by it, glows, and the shoreline traced by marching squares for the surf), `CoastDecor`
   (instancing, near/far stacks, casters, contact shadows), `Surf` (foam rows and low spray
   leaning out from the high walls, refilled from the chunks' shoreline), `land` (ground colour,
-  `aCoast` and `aSea`: the cliffs lit with a smooth seaward normal), `materials` (the shared
-  sandstone-and-shale paint for cliffs and stacks; the beams' soft-edged shader), `cover`,
+  `aCoast` and `aSea`: the cliffs lit with a smooth seaward normal turned by the ribs),
+  `materials` (the shared weathered-sandstone paint for cliffs and stacks; the beams'
+  soft-edged shader), `cover`,
   `shapes`, `CoastWisps` (cliff runs in one sense round the coast within a glide's climb, stack
   slaloms and swings, the opening along the wall, a run along the route through a beacon;
   seaward rather than generic near the wall), `finds`, `destinations` (a sea lane inside the

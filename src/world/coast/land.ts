@@ -103,10 +103,17 @@ export function fillCoast(
     for (let i = 0; i < n; i++) {
       const k = j * n + i;
       L.landAt(ox + i * step, oz + j * step, P[k * 3 + 1], a3, k * 3);
-      // The way out to sea (landAt left the shore's gradient): the cliffs' smooth facing.
+      // The way out to sea (landAt left the shore's gradient): the cliffs' smooth facing,
+      // turned by the slope of the face's ribs, so they catch the light as they jut and recede.
       const g = Math.hypot(L.cgx, L.cgz) || 1;
-      s2[k * 2] = -L.cgx / g;
-      s2[k * 2 + 1] = -L.cgz / g;
+      const sx = ox + i * step;
+      const sz = oz + j * step;
+      const r0 = L.rib(sx, sz);
+      const rx = -L.cgx / g - (L.rib(sx + 1, sz) - r0);
+      const rz = -L.cgz / g - (L.rib(sx, sz + 1) - r0);
+      const rl = Math.hypot(rx, rz) || 1;
+      s2[k * 2] = rx / rl;
+      s2[k * 2 + 1] = rz / rl;
     }
   attr.needsUpdate = true;
   seaAttr.needsUpdate = true;

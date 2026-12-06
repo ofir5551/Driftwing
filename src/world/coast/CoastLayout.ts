@@ -89,6 +89,8 @@ export const STACK_SHAPES = [
   { foot: 1.24, top: 0.74 }, // stepped back in tiers toward the top
   { foot: 1.38, top: 0.95 }, // a stout block on a skirt of fallen rock
 ] as const;
+/** m beyond its own grid cell a stack may stand (stacksNear searches that much further). */
+const STACK_STRAY = 480;
 /** Metres every stack reaches under the sea. */
 const STACK_FOOT = -14;
 /** Deck height of the piers over the water, their half width and length out to sea. */
@@ -155,6 +157,9 @@ export class CoastLayout {
   /** The opening run, from the spawn along the wall through the sound and on past it. */
   private readonly run = { x0: 0, z0: 0, x1: 0, z1: 0 };
   private readonly fieldAngle: number;
+  /** The way inland, across the coast as a whole (the ocean lies the other way). */
+  private readonly oceanX: number;
+  private readonly oceanZ: number;
 
   constructor(seed: number) {
     this.seed = seed;
@@ -167,6 +172,9 @@ export class CoastLayout {
     this.nField = createNoise2D(seed + 807);
     this.nGorse = createNoise2D(seed + 808);
     this.fieldAngle = hash2(3, 5, seed + 810) * Math.PI;
+    const ocean = hash2(7, 11, seed + 811) * Math.PI * 2;
+    this.oceanX = Math.sin(ocean);
+    this.oceanZ = Math.cos(ocean);
     this.placeOpening();
     // The lighthouse on the cliff top further along (inland of the lip).
     const lx = this.lx;
@@ -194,10 +202,16 @@ export class CoastLayout {
   private coastNoise(x: number, z: number): number {
     const K = Config.coast;
     const s = K.coastScale;
+    // One endless coast, the ocean to one side: a gentle tilt across the land-and-sea noise,
+    // so its zero contour meanders in headlands and bays but never closes round on itself.
+    // Without it the sea came in enclosed bays a few kilometres round, and a journey walking
+    // the shore of the one the bird started in found nothing further to fly to.
+    const across = (x * this.oceanX + z * this.oceanZ) * K.tilt;
     const base =
       fbm(this.nCoast, x * s, z * s, 3) +
       K.wiggle * 0.5 * this.nWig(x * s * 3.7, z * s * 3.7) +
-      K.landBias;
+      K.landBias +
+      across;
     // Bays and buttresses tens of metres across in the wall's line (a smooth line read as a
     // dam), too slight to turn the coast's direction, and only near the shore: out on the
     // plateau, where the noise lies near zero over a flat, they raised little pits ringed with
@@ -417,7 +431,10 @@ export class CoastLayout {
     if (d <= 0) return lerp(foot, bed, smoothstep(0, -90, d));
     const top = this.cliffH(x, z);
     const W = K.wall + top * 0.05 + Math.max(0, 18 - top) * 2.6;
-    const t = Math.min(d / W, 1);
+    // Ribs and gullies down the face, a few metres in and out every couple of dozen metres
+    // along it: the wall's line pushed back and forth (on a face this steep a change in height
+    // would move it by a hand's breadth), so the face is broken rock and not a smooth panel.
+    const t = clamp((d + this.rib(x, z)) / W, 0, 1);
     const u = 1 - (1 - t) * (1 - t);
     const crag =
       (1 - softAbs(this.nCrag(x * 0.05, z * 0.05), 0.02)) * K.crag * top * Math.sin(Math.PI * t);
@@ -430,6 +447,15 @@ export class CoastLayout {
       y += this.moor(x, z) * ramp * (0.25 + 0.75 * this.cove(x, z));
     }
     return y;
+  }
+
+  /** m the face's ribs and gullies push the wall's line out (+) or in (-) at (x, z). */
+  rib(x: number, z: number): number {
+    return (
+      Config.coast.rib *
+      (this.nCrag(x * 0.045 + 13.1, z * 0.045 - 7.7) +
+        0.45 * this.nCrag(x * 0.11 - 3.3, z * 0.11 + 9.9))
+    );
   }
 
   /** 0..1: walled fields, on the lower moor away from the cliff edge and round the villages. */
@@ -714,6 +740,10 @@ export class CoastLayout {
     const out = K.stackNear + across + (K.stackFar - K.stackNear) * cellHash(i, j, s + 844);
     const x = p.x + nx * out;
     const z = p.z + nz * out;
+    // Near its own cell (the walk to the shore can carry it far off): stacksNear finds a stack
+    // by its cell, and one beyond the cells it searched had no rock to glance off.
+    const M = STACK_STRAY;
+    if (x < i * C - M || x > (i + 1) * C + M || z < j * C - M || z > (j + 1) * C + M) return null;
     // Water all round it (a stack in a bay's mouth could otherwise stand in the shallows).
     if (this.coast(x, z) > -(K.stackNear + across * 0.8)) return null;
     // Off the opening run, the Old Man and the harbours' water.
@@ -745,8 +775,8 @@ export class CoastLayout {
     if (Math.hypot(O.x - x, O.z - z) < O.r * 1.5 + pad) out.push(O);
     const K = Config.coast;
     const C = K.stackCell;
-    // A stack stands up to stackFar and a bit out from the shore point its cell picked.
-    const R = K.stackMax * 1.5 + K.stackFar + K.stackMax + C * 0.2 + pad;
+    // Every stack stands within STACK_STRAY of its own cell.
+    const R = K.stackMax * 1.5 + STACK_STRAY + pad;
     for (let j = Math.floor((z - R) / C); j <= Math.floor((z + R) / C); j++)
       for (let i = Math.floor((x - R) / C); i <= Math.floor((x + R) / C); i++) {
         const st = this.stack(i, j);

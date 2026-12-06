@@ -9,7 +9,7 @@ export const coastTime = { value: 0 };
 /** The rock's colours and how far its detail is drawn (shared by the cliffs, stacks and arch). */
 export const rockUniforms = {
   uCtBasalt: { value: new THREE.Color('#4b4540') },
-  uCtBasaltLight: { value: new THREE.Color('#8e8371') },
+  uCtBasaltLight: { value: new THREE.Color('#857a6a') },
   uCtScoria: { value: new THREE.Color('#7d5b43') },
   uCtTurf: { value: new THREE.Color('#5e8a3a') },
   uCtTurfLight: { value: new THREE.Color('#86a64e') },
@@ -23,12 +23,13 @@ export const rockUniforms = {
 
 /**
  * The cliffs' paint, in world space, for the terrain and the stacks alike, so a stack reads as a
- * piece broken off the cliff beside it. After the Cliffs of Moher: beds of buff sandstone a few
- * metres to a dozen thick between thin dark bands of shale, the shale weathered back so every
- * sandstone bed stands out as a ledge; the sandstone split by vertical joints into blocks, rusty
- * stains seeping down from some beds, grass and thrift on the ledges in patches, the seabirds'
- * whitewash below their ledges, black wet rock in the spray band at the foot. Turf on anything
- * flat enough. `al` is the distance along the face (its horizontal tangent), so nothing streaks.
+ * piece broken off the cliff beside it. After the Cliffs of Moher, as weathered rock rather than
+ * ruled stripes (players found evenly lined beds unreal): one sandstone whose beds differ by a
+ * shade and blend into each other, now and then a soft darker bed of shale, partings showing
+ * only in stretches; big weathered patches; streaks and flutes down the face where water runs
+ * off it; joints splitting it into tall blocks; grey-green lichen up the face and orange low
+ * down; grass on a ledge here and there, the seabirds' whitewash below, black wet rock in the
+ * spray band at the foot. Turf on anything flat enough.
  */
 export const ROCK_PARS = /* glsl */ `
 uniform vec3 uCtBasalt;
@@ -60,64 +61,84 @@ float ctAlong(vec3 p, vec3 n) {
   return (p.x * wx + s * p.z * wz) / max(wx + wz, 1e-4);
 }
 // The bed a point lies in (its id) and how far up it (0 at its foot .. 1 at its top). The beds
-// dip and swell gently, and thin and thicken: a slower set of beds warps the first. Warped by
-// world x and z, not the distance along the face: that turns with the face at every buttress,
-// and kinked the beds into Vs there.
+// dip and swell gently, pinch and thicken over tens of metres: warped by world x and z, not the
+// distance along the face (that turns with the face at every buttress and kinked them into Vs).
 float ctBand(vec3 p, out float id) {
   float y = p.y;
   float w = y + ctNoise(p.xz * 0.004 + y * 0.004) * 5.0
-    + 3.0 * sin(y * 0.083 + ctNoise(p.xz * 0.002 + 7.0) * 3.0);
+    + 3.0 * sin(y * 0.083 + ctNoise(p.xz * 0.002 + 7.0) * 3.0)
+    + (ctNoise(p.xz * 0.025 + y * 0.012) - 0.5) * 3.0;
   float b = w / 6.5;
   id = floor(b);
   return fract(b);
 }
-// Shale: the thin dark beds (about one in three), and where in a bed its shale band sits.
-float ctShale(float id, float f) {
-  float thick = 0.08 + 0.16 * ctHash(vec2(id, 9.1));
-  return ctHash(vec2(id, 4.3)) < 0.16 ? 0.8 : 1.0 - smoothstep(thick - 0.05, thick, f);
+// Where a bed's parting (the line between two beds) shows: in stretches, not ruled across the
+// whole face, which read as stripes painted on a wall.
+float ctParting(vec3 p, float id, float f) {
+  float line = 1.0 - smoothstep(0.0, 0.06, f);
+  return line * smoothstep(0.6, 0.85, ctNoise(p.xz * 0.012 + vec2(id * 2.3, id * 1.1)));
 }
-// Relief of the face: the shale weathered back under each sandstone bed, which stands out.
+// Fluting down the face, from rain and spray running off it: noise stretched upright, in world
+// x and in z so a face of any facing shows it.
+float ctFlute(vec3 p) {
+  return 0.35 * (ctNoise(vec2(p.x * 0.22, p.y * 0.02)) + ctNoise(vec2(p.z * 0.22, p.y * 0.02 + 7.0)))
+    + 0.15 * (ctNoise(vec2(p.x * 0.07, p.y * 0.008 + 3.0)) + ctNoise(vec2(p.z * 0.07, p.y * 0.008 + 11.0)));
+}
+// Relief of the face: the partings weathered back, the flutes, blocks of rock.
 float ctRelief(vec3 p) {
   float id;
   float f = ctBand(p, id);
-  return -0.7 * ctShale(id, f) + 0.2 * ctNoise(vec2(p.x * 0.3 + p.z * 0.23, p.y * 0.3));
+  return -0.3 * ctParting(p, id, f) + 0.9 * (ctFlute(p) - 0.5)
+    + 0.2 * ctNoise(vec2(p.x * 0.3 + p.z * 0.23, p.y * 0.3));
 }
 // The rock's colour at world point p with world normal n (turf where it is flat enough).
 vec3 ctRock(vec3 p, vec3 n, float near, out float turf) {
   float al = ctAlong(p, n);
   float id;
   float f = ctBand(p, id);
-  float tone = ctHash(vec2(id, 3.7));
-  float shale = ctShale(id, f);
-  vec3 sand = mix(uCtBasaltLight * 0.72, uCtBasaltLight * 1.06, tone);
-  sand *= 0.9 + 0.2 * ctNoise(vec2(al * 0.04, p.y * 0.06) + id);
-  vec3 c = mix(sand, uCtBasalt * (0.85 + 0.3 * tone), shale * 0.85);
-  // Vertical joints split the sandstone into blocks: darker seams, now and then a deep gully.
-  float jn = ctNoise(vec2(al * 0.11, id * 0.61));
-  float joint = smoothstep(0.8, 0.93, jn) * (1.0 - shale);
-  c *= 1.0 - 0.35 * joint * (0.4 + 0.6 * near);
-  float gully = smoothstep(0.72, 0.9, ctNoise(vec2(al * 0.018, 3.3)));
-  c *= 1.0 - 0.22 * gully;
-  // Rust seeping down from some beds.
-  float rust = smoothstep(0.62, 0.9, ctNoise(vec2(al * 0.05, id * 0.37)))
-    * smoothstep(0.55, 0.95, ctNoise(vec2(al * 0.4, p.y * 0.04)));
-  c = mix(c, uCtScoria, rust * 0.45 * (1.0 - shale));
-  // Grass and thrift on the sandstone's top where it overhangs the shale, in patches; the
-  // birds' whitewash streaking down below the ledges they nest on.
-  float patchy = smoothstep(0.45, 0.75, ctNoise(vec2(al * 0.07, id * 1.31)));
-  float ledge = smoothstep(0.86, 0.97, f) * (1.0 - ctShale(id + 1.0, 0.0)) * patchy;
+  // One sandstone, its beds a shade apart (blending into the next, not ruled off from it), now
+  // and then a darker bed of shale.
+  float tone = mix(ctHash(vec2(id, 3.7)), ctHash(vec2(id + 1.0, 3.7)), smoothstep(0.55, 1.0, f));
+  float shale = step(ctHash(vec2(id, 4.3)), 0.12) * smoothstep(0.05, 0.3, f) * (1.0 - smoothstep(0.7, 0.95, f))
+    * smoothstep(0.35, 0.7, ctNoise(p.xz * 0.008 + id));
+  vec3 c = uCtBasaltLight * (0.8 + 0.26 * tone);
+  c = mix(c, uCtBasalt * 1.2, shale * 0.4);
+  // Big weathered patches, warmer and cooler, lighter and darker, across beds and down them.
+  float m1 = ctNoise(p.xz * 0.011 + vec2(p.y * 0.008, -p.y * 0.006));
+  float m2 = ctNoise(vec2(al * 0.05, p.y * 0.035));
+  c *= 0.74 + 0.36 * m1 + 0.16 * (m2 - 0.5);
+  c = mix(c, c * vec3(1.06, 0.98, 0.9), smoothstep(0.4, 0.8, ctNoise(p.xz * 0.006 + 3.1)));
+  // Streaks down the face: dark where water runs off, pale between.
+  float fl = ctFlute(p);
+  c *= 0.68 + 0.55 * fl;
+  float stain = smoothstep(0.6, 0.85, ctNoise(vec2(al * 0.09, p.y * 0.006)));
+  c *= 1.0 - 0.25 * stain;
+  // Joints splitting the rock into tall blocks: dark seams spanning a few beds.
+  float jn = ctNoise(vec2(al * 0.13, floor(id / 3.0) * 1.7));
+  c *= 1.0 - 0.32 * smoothstep(0.82, 0.94, jn) * (0.4 + 0.6 * near);
+  // The partings, in stretches, a little darker under a sliver of light where the bed above
+  // overhangs; grass and thrift on them here and there.
+  float part = ctParting(p, id, f);
+  c *= 1.0 - 0.2 * part;
+  c *= 1.0 + 0.1 * smoothstep(0.93, 1.0, f) * smoothstep(0.52, 0.78, ctNoise(p.xz * 0.012 + vec2((id + 1.0) * 2.3, (id + 1.0) * 1.1)));
   vec3 tc = mix(uCtTurf, uCtTurfLight, ctNoise(vec2(al * 0.2, p.y * 0.3)));
-  c = mix(c, tc * 0.85, ledge * smoothstep(6.0, 12.0, p.y));
-  float streak = smoothstep(0.7, 0.92, ctNoise(vec2(al * 0.14, id * 3.7)))
-    * smoothstep(0.35, 0.95, f) * patchy * smoothstep(10.0, 25.0, p.y);
-  c = mix(c, uCtGuano, streak * 0.4 * (0.4 + 0.6 * near));
+  float grass = part * smoothstep(0.62, 0.82, ctNoise(vec2(al * 0.09, id * 1.31)));
+  c = mix(c, tc * 0.85, grass * 0.8 * smoothstep(8.0, 14.0, p.y));
+  // Lichen: grey-green patches up the face, orange low down where the spray reaches.
+  float lich = smoothstep(0.66, 0.86, ctNoise(p.xz * 0.05 + vec2(p.y * 0.05, 0.0)));
+  c = mix(c, vec3(0.42, 0.45, 0.36), lich * 0.35 * smoothstep(20.0, 50.0, p.y));
+  c = mix(c, uCtScoria * 1.25, lich * 0.4 * (1.0 - smoothstep(6.0, 22.0, p.y)) * smoothstep(3.0, 6.0, p.y));
+  // The seabirds' whitewash streaking down below the ledges they nest on.
+  float streak = smoothstep(0.72, 0.92, ctNoise(vec2(al * 0.16, id * 3.7)))
+    * smoothstep(0.2, 0.9, f) * smoothstep(12.0, 30.0, p.y) * smoothstep(0.5, 0.8, ctNoise(p.xz * 0.01 + id));
+  c = mix(c, uCtGuano, streak * 0.35 * (0.4 + 0.6 * near));
   // The spray band: black, wet rock at the foot, with a green weed line at the waterline.
   float wet = 1.0 - smoothstep(0.5, 6.0 + 3.0 * ctNoise(vec2(al * 0.1, 1.0)), p.y);
   c *= 1.0 - 0.6 * wet;
   c = mix(c, vec3(0.16, 0.22, 0.12), (1.0 - smoothstep(0.0, 0.9, abs(p.y - 0.6))) * 0.5);
-  // Far off the paint calms to its banding alone.
-  vec3 far = mix(uCtBasaltLight * 0.85, uCtBasalt, shale * 0.5);
-  c = mix(far, c, 0.45 + 0.55 * near);
+  // Far off the fine detail calms; the big patches and streaks stay.
+  vec3 far = uCtBasaltLight * (0.8 + 0.3 * m1) * (0.86 + 0.25 * fl);
+  c = mix(far, c, 0.4 + 0.6 * near);
   turf = smoothstep(0.62, 0.82, n.y + 0.18 * (ctNoise(p.xz * 0.15) - 0.5)) * smoothstep(3.0, 7.0, p.y);
   return mix(c, tc, turf);
 }`;

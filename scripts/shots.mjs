@@ -361,38 +361,38 @@ const shots = [
     place: { x: 115, y: 90, z: 322, yaw: 0.33, pitch: 0.06, phase: 0.9 },
   },
   // Storm Coast (default seed): the opening run along the wall to the Old Man, the Old Man
-  // before the cliffs from the sea, the tower on the cliff top, the wall from over the lip, and
-  // a lighthouse's beam by night.
+  // before the cliffs from the sea, the tower on the cliff top, the cliff face close, and a
+  // lighthouse's beam by night.
   { name: 'coast-title', query: '?level=coast', wait: 4500 },
   {
     name: 'coast-run',
     query: '?level=coast&autopilot',
     wait: 3000,
-    place: { x: 713, y: 12, z: -434, yaw: -0.94, pitch: 0.04, phase: 0.42 },
+    place: { x: -112, y: 12, z: -35, yaw: -1.97, pitch: 0.04, phase: 0.42 },
   },
   {
     name: 'coast-oldman',
     query: '?level=coast&autopilot',
     wait: 3000,
-    place: { x: 192, y: 26, z: -484, yaw: 0.41, pitch: 0.14, phase: 0.45 },
+    place: { x: -278, y: 26, z: -485, yaw: -0.94, pitch: 0.14, phase: 0.45 },
   },
   {
     name: 'coast-tower',
     query: '?level=coast&autopilot',
     wait: 3000,
-    place: { x: 454, y: 162, z: -222, yaw: -0.44, pitch: -0.08, phase: 0.33 },
+    place: { x: -483, y: 168, z: -173, yaw: -1.47, pitch: -0.08, phase: 0.33 },
   },
   {
     name: 'coast-wall',
     query: '?level=coast&autopilot',
     wait: 3000,
-    place: { x: 409, y: 175, z: -207, yaw: 1.76, pitch: -0.12, phase: 0.4 },
+    place: { x: -500, y: 40, z: -246, yaw: 0.09, pitch: 0.15, phase: 0.35 },
   },
   {
     name: 'coast-night',
     query: '?level=coast&autopilot',
     wait: 3000,
-    place: { x: -169, y: 70, z: -238, yaw: -0.3, pitch: 0.12, phase: 0.86 },
+    place: { x: -814, y: 70, z: -788, yaw: -0.83, pitch: 0.12, phase: 0.86 },
   },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },

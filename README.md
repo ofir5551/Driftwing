@@ -240,8 +240,9 @@ you back to choose again).
 
 - **Storm Coast**: a wild Atlantic coast as a storm breaks into light, after the Cliffs of
   Moher. The stirring one: big swells, gusts that lift you and shafts of sun through torn cloud.
-  Sheer walls of layered sandstone and shale up to 175 m high run for kilometres, every bed a
-  ledge, with grass and seabirds on them, above a sea running high with whitecaps. Surf breaks at
+  Sheer walls of weathered sandstone up to 175 m high run for kilometres along one endless
+  coast, ribbed and streaked by the rain, with grass and seabirds on their ledges, above a sea
+  running high with whitecaps. Surf breaks at
   their feet and throws spray up the faces. The flight opens low along the wall toward the Old
   Man, a great stack standing off the cliff, and through the narrow sound inside it. A round stone
   tower watches from the cliff top, with a flagstone fence along the path. Up top lies a green
@@ -393,9 +394,9 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   Milky Way are the `dunes` backdrop.
 - **Storm Coast**: the coast, cliffs, stacks, tower, lighthouses and harbour villages are pure
   functions of position (`src/world/coast/`). The cliffs are terrain on a finer lattice than
-  other levels (sheer walls saw their tops into teeth on the usual one), painted per pixel as
-  beds of sandstone and shale and lit with a smooth seaward normal (the lattice's own facets
-  glinted under the toon ramp); the surf and spray are one mesh refilled from the shoreline the
+  other levels (sheer walls saw their tops into teeth on the usual one), their line pushed in
+  and out into ribs and gullies, painted per pixel as weathered sandstone and lit with a smooth
+  seaward normal turned by the ribs (the lattice's own facets glinted under the toon ramp); the surf and spray are one mesh refilled from the shoreline the
   chunks trace; the rough sea (swells, whitecaps) is the shared water's `rough`; the squalls,
   rain, far headlands and rainbow are the `storm` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.

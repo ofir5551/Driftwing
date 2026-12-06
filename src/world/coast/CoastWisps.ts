@@ -80,11 +80,17 @@ export class CoastPlanner implements WispPlanner {
         const p = this.shoreP;
         p.x = c.x;
         p.z = c.z;
-        for (let k = 0; k < 6; k++) L.toShore(p.x, p.z, p);
+        for (let k = 0; k < 10; k++) L.toShore(p.x, p.z, p);
         L.coast(p.x, p.z);
         const g = Math.hypot(L.cgx, L.cgz) || 1;
         c.x = p.x - (L.cgx / g) * 40;
         c.z = p.z - (L.cgz / g) * 40;
+        // Deep inland the projection may fall short: step on out until over open water.
+        for (let k = 0; k < 20 && L.coast(c.x, c.z) > -30; k++) {
+          const gg = Math.hypot(L.cgx, L.cgz) || 1;
+          c.x -= (L.cgx / gg) * 20;
+          c.z -= (L.cgz / gg) * 20;
+        }
         c.heading = L.along(c.x, c.z, c.heading);
         c.y = Math.min(c.y, 24);
       }
@@ -217,8 +223,31 @@ export class CoastPlanner implements WispPlanner {
         this.glide(c, base + angleDelta(base, seaward) * f, 8, 8);
         if (this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
       }
+      // Land that way too (an inlet, an islet off the point): bank round over the water,
+      // either way, as far as a turn back the way it came.
+      for (const n of [10, 6])
+        for (const total of [0.8, -0.8, 1.6, -1.6, 2.6, -2.6]) {
+          this.pts.length = 0;
+          this.arc(c, base, total, n);
+          if (this.climb(c) < GLIDE_CLIMB && this.commit(c, spawn)) return true;
+        }
     }
     return false;
+  }
+
+  /** A steady bank from `heading`, turning `total` radians over `n` wisps, draped low. */
+  private arc(c: WispCursor, heading: number, total: number, n: number): void {
+    const sp = Config.wisps.spacing;
+    let x = c.x;
+    let z = c.z;
+    let h = heading;
+    for (let i = 1; i <= n; i++) {
+      h += total / n;
+      x += Math.sin(h) * sp;
+      z += Math.cos(h) * sp;
+      this.pts.push(x, 0, z);
+    }
+    this.drape(c, 8);
   }
 
   /** How far (m) the planned points climb above the cursor at their highest. */

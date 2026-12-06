@@ -810,6 +810,7 @@ export const Config = {
     wiggle: 0.12, // strength of the finer noise that bites coves and pushes out points
     jag: 0.0045, // bays and buttresses tens of metres across in the wall's line
     landBias: 0.04, // added to the noise: a little more land than sea
+    tilt: 0.00045, // per m across the coast: one endless coastline, never enclosed bays
     cliffMin: 60, // m, the lowest cliff away from a cove
     cliffMax: 175, // m, the highest
     cliffScale: 0.0009, // frequency of the cliffs' height along the coast
@@ -818,12 +819,13 @@ export const Config = {
     nearRes: 52, // quads per terrain chunk side near the bird (finer than other levels: sheer walls)
     farRes: 24, // quads per side beyond the LOD distance
     crag: 0.05, // buttresses and gullies down the face, as a share of its height
+    rib: 5, // m the face's ribs and gullies push its line in and out
     moor: 34, // m the plateau rises inland, in long swells
     bed: -24, // m, the sea floor off the cliffs
     stackCell: 420, // m, grid cell that may hold one sea stack
-    stackChance: 0.3, // share of the cells with one (only under walls over stackCliff)
+    stackChance: 0.5, // share of the cells with one (only under walls over stackCliff)
     stackCliff: 110, // m, the least cliff a stack stands under
-    stackNear: 62, // m, the least water between a stack and its cliff's foot (the low runs pass inside)
+    stackNear: 85, // m, the least water between a stack and its cliff's foot (the low runs pass inside)
     stackFar: 50, // m, the most water added at random
     stackMin: 12, // m, the shortest stack's half length
     stackMax: 22, // m, the longest
@@ -831,10 +833,10 @@ export const Config = {
     oldManAhead: 520, // m from the spawn to the Old Man, along the coast
     oldManGap: 30, // m of sea between the lane and the Old Man's flank
     lightAhead: 650, // m beyond the Old Man to the home lighthouse, along the coast
-    lightCell: 2300, // m, grid cell that may hold a lighthouse on a headland
-    lightChance: 0.6,
-    villageCell: 2400, // m, grid cell that may hold a harbour village in a cove
-    villageChance: 0.5,
+    lightCell: 1500, // m, grid cell that may hold a lighthouse on a headland
+    lightChance: 0.8,
+    villageCell: 1900, // m, grid cell that may hold a harbour village in a cove
+    villageChance: 0.6,
     villageReach: 95, // m, a village's houses reach this far from its harbour
     fieldCell: 46, // m between the walls of the clifftop fields
     canopy: 2.5, // m, gorse counts as soft ground this high where it grows thickest

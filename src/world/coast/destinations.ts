@@ -30,7 +30,7 @@ const STACK_FIRST = ['Old', 'Grey', 'Lone', 'Giant', 'Witch', 'Fiddler', 'Kittiw
 const STACK_KIND = ['Stack', 'Pillar', 'Needle', 'Maiden'];
 /**
  * The sea lane the journeys follow: this far (m) out from the cliff foot, where the low runs
- * fly, inside the stacks (which stand 62 m out or more: on a lane further out a beacon beside
+ * fly, inside the stacks (which stand 85 m out or more: on a lane further out a beacon beside
  * one stood in reach of its rock, where no ribbon could thread it).
  */
 const LANE = 38;

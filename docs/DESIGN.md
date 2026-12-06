@@ -1294,21 +1294,27 @@ A cold, clearing dawn of pewter and rose; by day slate cloud with silvery light 
 in the golden hour; bruised violet and amber at dusk; a deep blue night of wind-torn stars with
 the lighthouses sweeping it.
 
-Plan (`CoastLayout`, pure): land and sea split along the zero contour of a low, smooth noise, so
-the coast runs in long walls with a headland every few kilometres; `coast` is the signed distance
-to the shore. A small noise near the shore only bites bays and pushes out buttresses tens of
+Plan (`CoastLayout`, pure): land and sea split along the zero contour of a low, smooth noise
+tilted gently across a seeded direction, so there is one endless coast with the ocean on one
+side, running in long walls with a headland every few kilometres; `coast` is the signed distance
+to the shore. (Untilted, the sea came in enclosed bays a few kilometres round; the bird started
+in one, and after its single landmark a journey found nothing further to fly to.) A small noise near the shore only bites bays and pushes out buttresses tens of
 metres across into the wall's line (smooth, it read as a dam). The land ends in sheer cliffs
 60-175 m high, wandering slowly along the coast, a face a few metres wide at its foot rounding
-over only at the lip, then a green plateau rising gently inland (34 m over 700 m) with walled
+over only at the lip, its line pushed in and out by up to 7 m into ribs and gullies every couple
+of dozen metres (on a face that steep a change of height moves it by a hand's breadth), then a green plateau rising gently inland (34 m over 700 m) with walled
 fields. Where a harbour village sits the cliffs come down over a few hundred metres to its beach
 (a valley, not a ravine). Stacks are few and only under the high walls (over 110 m), pieces
-broken off them standing 62-112 m out from the foot, never out in open sea: slabs of the cliff's
+broken off them standing 85-135 m out from the foot (closer in they wedged the ribbons between
+rock and rock), never out in open sea, each within 480 m of its grid cell, which is how far
+`stacksNear` looks (one carried further by the walk to the shore had no rock to glance off): slabs of the cliff's
 beds, stepped back tier by tier, their long side along the wall. The Old Man (after
 Branaunmore) stands ahead of the spawn off the highest stretch of wall (at least 150 m), broadside
 to the bird; the opening runs along the wall 24 m off the foot and through the 30 m sound inside
 it. A round tower (after O'Brien's) stands on the cliff top just short of it, a flagstone fence
 along the path either side; the home lighthouse is 650 m further on. More lighthouses keep the
-headlands (a 2300 m grid).
+headlands (a 1500 m grid) and harbours the coves (1900 m), so a journey always has somewhere to
+go.
 
 The shore distance is the noise over its gradient, so it leaps where the gradient vanishes (a
 hollow or saddle in the noise inland): the plateau's rise is capped by the noise value itself,
@@ -1316,17 +1322,20 @@ smooth there. Following the distance alone stood needles of rock among the field
 looks for them).
 
 Ground (`land.ts`, `materials.ts`): vertex colour (spray-green turf, the plateau's greens and
-fields, the beaches' shingle) and per pixel the cliffs as Moher's beds: buff sandstone a few
-metres to a dozen thick between thin dark bands of shale, the shale weathered back so each
-sandstone bed stands out as a ledge (in the normal near the bird), vertical joints splitting the
-sandstone into blocks, rust seeping from some beds, grass and thrift on the ledges in patches,
-the seabirds' whitewash below them, black wet rock in the spray band at the foot. The beds dip
-and swell by world x and z (warped by the distance along the face, they kinked into Vs at every
-buttress). The stacks share the paint. The cliffs are lit with a smooth normal facing out to sea
-(a per-vertex `aSea` from the coast's gradient): the height field's own normals on a wall that
-steep faceted into V-shaped glints under the toon ramp. The terrain lattice is finer here than
-anywhere (52 quads a chunk side near, 24 far): on the usual one every cliff top was sawn into
-teeth, worst in the distance.
+fields, the beaches' shingle) and per pixel the cliffs as weathered rock: one sandstone whose
+beds differ by a shade and blend into each other, now and then a soft darker bed of shale,
+partings showing only in stretches; big weathered patches; streaks and flutes down the face
+where water runs off it (also bent into the normal near the bird); joints splitting it into
+tall blocks; grey-green lichen up the face and orange low down; grass on a ledge here and there,
+the seabirds' whitewash below, black wet rock in the spray band at the foot. The first paint,
+beds of buff sandstone between dark bands of shale, each a ledge, read as horizontal stripes
+ruled across a panel, and players found it unreal. The patterns run in world x and z, not the
+distance along the face (that turns at every buttress and kinked them into Vs). The stacks share
+the paint. The cliffs are lit with a smooth normal facing out to sea (a per-vertex `aSea` from
+the coast's gradient), turned by the slope of the ribs so they catch the light: the height
+field's own normals on a wall that steep faceted into V-shaped glints under the toon ramp. The
+terrain lattice is finer here than anywhere (52 quads a chunk side near, 24 far): on the usual
+one every cliff top was sawn into teeth, worst in the distance.
 
 Sea and sky: the shared water gets a `rough` (0.85 here): long swells under the ripples and
 whitecaps breaking on their crests in short-lived streaky patches, fewer far off and dim under a
@@ -1347,7 +1356,9 @@ lamp.
 Flight: nothing punishes. The cliffs are terrain flown with the city's look-ahead (it veers along
 the wall) and a glance off anything steep; stacks (as slabs, their own plan stretched round),
 towers and lighthouses are solids the bird glances off. Updrafts rise in the sea 12-70 m off
-cliffs over 35 m (`thermalOk`): the gusts that lift, launching the bird up the face. Music: a tin
+cliffs over 35 m (`thermalOk`): the gusts that lift, launching the bird up the face.
+When nothing fits near the wall, the ribbon banks round over the water (as far as a turn back the
+way it came) rather than hand over to the generic patterns. Music: a tin
 whistle (`whistle`: a breathy sine with a slide up into each note, cuts, a late vibrato) over a
 triangle pad and an open-fifth drone, the bodhrán (`bodhran`) under it, its tipped triplet rolls
 joining with flow, 74 BPM, a wide room; D suspended at dawn, E dorian by day, a dominant
@@ -1375,9 +1386,9 @@ down a sea lane 38 m out from the foot where the low runs fly (inside the stacks
 further out a beacon beside one stood in reach of its rock, where no ribbon could thread it), to
 the next harbour (cairn on its pier), lighthouse (cairn on the cliff top by it) or tall stack
 (cairn on its top), the beacon close beside it. Near the beacon the ribbon follows the route
-itself through its light (a cliff run's own offset passed it by 30 m). The lane follows every
-bay right round, so journeys are long: 8 arrivals over four seeds in six minutes, the first
-within 75-190 s.
+itself through its light (a cliff run's own offset passed it by 30 m). Every seed's bot raises a
+second beacon after the first; 8 arrivals over four seeds in six minutes, the first within
+60-110 s.
 
 - Code: `world/coast/`: `CoastLayout`, `CoastScatter`, `CoastDecor`, `Surf`, `land`, `materials`,
   `cover`, `shapes`, `CoastWisps`, `finds`, `destinations`, `CoastWorld`.
@@ -2686,3 +2697,7 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   opening runs along the wall through the sound inside the Old Man, with a round tower above.
   The cone hills, the sawtoothed cliff tops (a finer lattice), the needles of rock on the
   plateau, the floating walls and the waterfall-like spray were fixed on the way.
+- The Storm Coast's cliffs look like weathered rock, not stripes (0.13.0, before players): the
+  player disliked the horizontal lines. The beds blend, the partings show only in stretches,
+  and the face itself is ribbed and streaked; the land-and-sea noise is tilted into one endless
+  coast, after the opening bay turned out to be enclosed and the second beacon never rose.

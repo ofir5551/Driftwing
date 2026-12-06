@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-06',
+    title: 'Ivy City',
+    items: [
+      'Feature: New level — Ivy City, a quiet city the forest took back: flooded avenues, ivy towers, fallen highways and fireflies after dark.',
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-06',
     title: 'Storm Coast',

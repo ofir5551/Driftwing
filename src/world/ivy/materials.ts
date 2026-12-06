@@ -127,7 +127,12 @@ ${NOISE}`,
     float reach = vBox.y * uIvyCover * vExt.y * (0.55 + 0.7 * ivNoise(vec2(along * 0.045, seed * 17.0)));
     float edge = reach + (ivNoise(q * 0.18 + seed) - 0.5) * 9.0;
     float sheet = 1.0 - smoothstep(edge - 1.5, edge + 1.5, h);
-    float leaves = ivNoise(q * 1.7 + seed * 5.0);
+    // Leaves: two octaves of soft noise, rotated off the facade's grid so no rows show; the
+    // fine one fades out with distance before it can shimmer.
+    float nearLeaf = 1.0 - smoothstep(25.0, 110.0, distance(vWP, cameraPosition));
+    float coarse = ivNoise(mat2(0.8, -0.6, 0.6, 0.8) * q * 0.75 + seed * 3.0);
+    float fine = ivNoise(mat2(0.47, 0.88, -0.88, 0.47) * q * 2.3 + seed * 5.0);
+    float leaves = mix(coarse, coarse * 0.55 + fine * 0.45, nearLeaf);
     float patches = smoothstep(0.38, 0.62, ivNoise(q * 0.09 + seed * 3.0) + sheet * 0.45);
     float ivy = sheet * patches;
     // Tendrils hanging from the roofline.
@@ -135,7 +140,8 @@ ${NOISE}`,
       * step(0.5, ivNoise(vec2(along * 0.35, seed * 2.0))) * step(0.25, vBox.y);
     ivy = max(ivy, hang * smoothstep(0.3, 0.6, leaves));
     vec3 leaf = mix(vec3(0.24, 0.40, 0.18), vec3(0.46, 0.62, 0.28), leaves);
-    leaf = mix(leaf, vec3(0.62, 0.66, 0.3), step(0.88, ivHash(floor(q * 2.2) + seed)) * 0.6);
+    // Sunlit leaves catching the light here and there, close up.
+    leaf = mix(leaf, vec3(0.6, 0.68, 0.32), smoothstep(0.68, 0.84, fine) * nearLeaf * 0.5);
     c = mix(c, mix(leaf, vec3(0.34, 0.48, 0.24), far), ivy * smoothstep(0.0, 0.2, vBox.y));
   } else {
     // Moss and grass over the roofs, bare concrete showing through.

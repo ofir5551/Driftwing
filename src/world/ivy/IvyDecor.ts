@@ -23,6 +23,7 @@ import {
   columnGeometry,
   deckGeometry,
   deerGeometry,
+  distantTreeGeometries,
   lampGeometry,
   lilyGeometry,
   poplarGeometry,
@@ -90,10 +91,15 @@ export class IvyDecor implements ChunkDecor<IvyChunk> {
   private readonly casters: (ShadowCasters | null)[] = [];
   private readonly counts = new Array<number>(KINDS).fill(0);
   private readonly contact = new ContactShadows(2500);
+  private readonly distantTrees = distantTreeGeometries();
+  // The woods are dense: they cast their sun shadows from the distant shapes (a crown's
+  // silhouette is all a painted shadow needs).
   readonly trees = new Trees(
     14000,
     [roundTreeGeometry(), poplarGeometry(false), bushGeometry(false), pineGeometry()],
     [roundTreeDetailGeometry(), poplarGeometry(true), bushGeometry(true), pineDetailGeometry()],
+    this.distantTrees,
+    this.distantTrees,
   );
   private readonly treeLists: number[][] = [];
   /** The Crown Tower's own boxes (always drawn). */

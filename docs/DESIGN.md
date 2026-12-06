@@ -135,6 +135,8 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Storm Coast**: the great sea walls of an Atlantic coast as a storm breaks (the Cliffs of
   Moher), opening in the late afternoon. The stirring one: big swells, gusts that lift rather
   than punish, shafts of light through torn cloud.
+- **Ivy City**: a city long empty and taken back by the forest, on a morning after rain. The
+  quiet one: flooded avenues to glide down, ivy towers to swing round, fireflies after dark.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1423,6 +1425,76 @@ second beacon after the first; 8 arrivals over four seeds in six minutes, the fi
 - Code: `world/coast/`: `CoastLayout`, `CoastScatter`, `CoastDecor`, `Surf`, `land`, `materials`,
   `cover`, `shapes`, `CoastWisps`, `finds`, `destinations`, `CoastWorld`.
 - Cost at the review's viewpoints (whole frame): 135-280k triangles, 135-150 draw calls.
+
+## Ivy City
+
+Mood: quiet, wistful, not sad: the hush of a place people left a long time ago, and the green
+that came in after. Where Neon Bay is busy and lit, this one is still: no traffic, no windows
+lit, deer in the avenues, seeds drifting in the sun. It opens on a morning after rain (phase
+0.12), mist lying in the streets and lifting by midday; the day runs at 1.1x. A washed pale-gold
+dawn with a green bounce off the leaves; a clear blue day; a honeyed golden hour on the ivy; a
+mauve dusk; a deep teal night where the fireflies are the only lights left.
+
+Plan (`IvyLayout`, pure): a straight grid, avenues along z every 130 m and cross streets along
+x every 100 m, over gently rolling land. Low-frequency noise picks districts: downtown towers
+(60-150 m, a third with broken, fallen-in tops behind jagged walls), midtown, low blocks, and
+wild ones gone back to woods; another noise floods districts, their streets canals 2-3 m under
+the water. A block is cached by its index; it splits into lots (with jitter) or is a park with a
+pond, and each crossing keeps a plaza clear so a turn has room. Some avenues carry an elevated
+highway: a deck on columns, a span fallen here and there (tilted into the street), never on the
+opening avenues. The home: the opening avenue (x = 0) is always flooded, the Crown Tower 800 m
+ahead on an island in a round reflecting pool, a great tree growing out of its broken top; the
+old Ferris wheel stands in a park beside the avenue on the way.
+
+Buildings are boxes, all of them in one instanced mesh with a per-instance `aBox` (style, ivy
+share, seed, stub); the facade is painted per pixel in the box's own metres (each box is
+axis-aligned, so its unit shape times its scale is metres): a style's wall (concrete, brick,
+glass curtain, plaster), a window grid (dark and empty, some broken through, some green inside)
+that fades to its average far away so it never shimmers, sills, rain streaks, a damp foot, and
+ivy climbing from the ground in a ragged sheet to the building's share, leafy at its edge, with
+tendrils hanging from the roofline; moss over every roof. The leaves are two octaves of soft
+noise rotated off the window grid (a per-cell highlight read as square pixels, round dabs on a
+grid read as polka dots). The streets are painted in the terrain shader from the grid
+(`uIvyGrid`): pavement, kerbs, crossings, dashes, grass in the cracks, drifts of green taking
+the streets back, puddles. Trees: round, poplar, bush and pine, near shapes close, a ~20-triangle
+crown beyond `treeFar`, which is also what casts the woods' sun shadows (casting from the near
+shapes cost 350k triangles in the shadow pass alone).
+
+Solids: buildings, decks, columns, the Crown Tower, the great tree's crown (a cylinder) and the
+wheel (a slab in its plane) are solid on the city's contract, flown with its look-ahead
+(`avoidSolids`) and wall glance; a roof is touched like the ground, a deck's underside eases the
+nose down.
+
+Wisps (`IvyWisps`): the point is flying the empty streets. The opening runs down the flooded
+avenue low over the canal to the pool and swings round the Crown Tower high over it. Then street
+runs: onto the street nearest the ribbon's way with a shallow merge, at canyon height (9-18 m),
+low beside a highway's columns or over its deck, a quarter turn of 40 m radius at a crossing
+toward the way the ribbon trends (never back the way it came: picking the turn's side from the
+wrong axis laid a ribbon behind the bird, which re-anchored and split in two). Now and then half
+a turn round a tall tower among its upper floors, checked with a wider margin (the bird cuts a
+curve's inside). With no street clear, a glide over the roofs. Every pattern is planned whole and
+checked clear before anything spawns. The generic patterns (they bring the updrafts) run only over
+open parks and woods: their arcs ease toward the roofs too slowly to clear a tower. Over two
+minutes on five seeds the bot gathers ~1.6 wisps/s and glances off a wall about once in two
+minutes, when it overshoots a turn.
+
+Finds: atop the great tree on the Crown Tower (every ribbon rides well over it or swings round
+the tower far below), a full turn round the old wheel (the ribbons pass it, never circle it), and
+after dark a glide low over the reflecting pool among its fireflies for a few seconds.
+
+Journeys (`destinations`, on `landmarkDestinations`): to a tall tower (95 m and up: the beacon in
+the avenue at its foot, the cairn on the pavement) or a park's pond (the cairn on its bank). The
+Crown Tower, its pool and the wheel are the opening's and the finds', never a destination.
+
+Music: a felt piano (two sines a few cents apart, soft upper partials, a lowpass that closes as
+the note rings), as if from an open window of an empty flat, over a warm sine pad; 62 bpm; F
+suspended at dawn, C major by day, D dorian at the golden hour, A minor at dusk, C lydian under
+the fireflies.
+
+- Code: `world/ivy/`: `IvyLayout`, `IvyScatter`, `IvyDecor`, `materials`, `land`, `Motes`,
+  `shapes`, `IvyWisps`, `finds`, `destinations`, `IvyWorld`; the far towers are the `skyline`
+  backdrop in `Sky`.
+- Cost at the review's viewpoints (whole frame, High): 430-500k triangles, 150-165 draw calls.
 
 ## Eden
 
@@ -2737,3 +2809,12 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   the level is about the light breaking through. One swell drives the heaving sea, the surf and
   the crashes up the walls, so they keep one beat. Squall cells hash offset coordinates (a cell
   and its mirror through the origin were the same squall).
+- Ivy City paints every building in one instanced box mesh rather than modelling facades: a
+  city of thousands of buildings stays one draw call, and the ivy, windows and weathering are
+  per-pixel paint in the box's own metres, so they cost nothing in triangles.
+- Ivy City's ribbons keep to the streets (the point is flying between the towers), and its
+  generic patterns run only over parks and woods: a generic arc among towers eased toward the
+  roofs too slowly and led the bird into walls. A quarter turn picks its side from its own axis
+  and never turns back the way the ribbon came.
+- Ivy City's woods cast their sun shadows from ~20-triangle distant crowns, as Maple Valley's
+  forest does: the near shapes cost 350k triangles in the shadow pass alone.

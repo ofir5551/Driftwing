@@ -394,6 +394,39 @@ const shots = [
     wait: 3000,
     place: { x: -814, y: 70, z: -788, yaw: -0.83, pitch: 0.12, phase: 0.86 },
   },
+  // Ivy City (default seed): the flooded avenue at first light, the Crown Tower's great tree,
+  // the old wheel and the roofs in the golden hour, and the fireflies round the pool by night.
+  { name: 'ivy-title', query: '?level=ivy', wait: 4500 },
+  {
+    name: 'ivy-run',
+    query: '?level=ivy&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 12, z: 60, yaw: 0, pitch: 0.04, phase: 0.07 },
+  },
+  {
+    name: 'ivy-crown',
+    query: '?level=ivy&autopilot',
+    wait: 3000,
+    place: { x: -80, y: 150, z: 680, yaw: 0.59, pitch: -0.1, phase: 0.3 },
+  },
+  {
+    name: 'ivy-wheel',
+    query: '?level=ivy&autopilot',
+    wait: 3000,
+    place: { x: -10, y: 36, z: 262, yaw: 0.8, pitch: 0.05, phase: 0.47 },
+  },
+  {
+    name: 'ivy-roofs',
+    query: '?level=ivy&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 60, z: 150, yaw: 0, pitch: 0, phase: 0.5 },
+  },
+  {
+    name: 'ivy-night',
+    query: '?level=ivy&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 6, z: 690, yaw: 0.15, pitch: 0.1, phase: 0.88 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

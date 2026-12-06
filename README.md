@@ -266,6 +266,26 @@ you back to choose again).
 | **A lighthouse's beam by night**           |                                               |
 | ![Night](docs/screenshots/coast-night.jpg) |                                               |
 
+- **Ivy City**: a city long empty, taken back by the forest, on a morning after rain. The
+  quiet one: towers green with ivy to their roofs, avenues flooded into canals, broken
+  highways, deer in the streets and woods where the blocks were. The flight opens low down a
+  flooded avenue through the mist toward the Crown Tower, which stands on an island in its
+  reflecting pool with a great tree growing out of its broken top, and swings round it. An old
+  Ferris wheel stands in a park nearby. Wisps run down the streets and canals at canyon height,
+  under and over the fallen highways, turning at the crossings, and now and then round a tall
+  tower among its upper floors. Seeds drift in the sun; after dark the fireflies are the only
+  lights left in the city. The music is a soft felt piano, as if from an open window.
+
+![Ivy City title screen](docs/screenshots/ivy-title.jpg)
+
+| Down the flooded avenue at first light   | The Crown Tower's great tree             |
+| ---------------------------------------- | ---------------------------------------- |
+| ![Run](docs/screenshots/ivy-run.jpg)     | ![Crown](docs/screenshots/ivy-crown.jpg) |
+| **The old wheel in the golden hour**     | **Over the roofs**                       |
+| ![Wheel](docs/screenshots/ivy-wheel.jpg) | ![Roofs](docs/screenshots/ivy-roofs.jpg) |
+| **Fireflies round the pool by night**    |                                          |
+| ![Night](docs/screenshots/ivy-night.jpg) |                                          |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -319,7 +339,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -405,6 +425,11 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   squalls are a pure field drifting with the wind (rain, strikes, gusts) drawn as billboard
   cloud, slanted rain cylinders shaded by the chord through them, and streaks round the eye;
   the far headlands and rainbow are the `storm` backdrop.
+- **Ivy City**: the street grid, blocks, buildings, highways, parks and the Crown Tower are pure
+  functions of position (`src/world/ivy/`). Every building is one box in a single instanced
+  mesh, its facade (windows, rain streaks, the ivy climbing it, moss on the roof) painted per
+  pixel in the box's own metres; the streets are painted in the terrain shader from the grid.
+  Buildings and decks are solid, flown with the city's look-ahead and wall glance.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

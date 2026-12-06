@@ -330,3 +330,18 @@ export function wheelGeometry(r: number, foot: number): THREE.BufferGeometry {
     }
   return topLit(merge(parts), 0.8, 1.05);
 }
+
+/**
+ * The trees beyond render.treeFar, ~20 triangles each: one crown in its type's colour on no
+ * trunk (too far to see one). Also the woods' sun-shadow casters. Types as IvyScatter's.
+ */
+export function distantTreeGeometries(): THREE.BufferGeometry[] {
+  const crown = (r: number, sx: number, sy: number, hex: string, y: number) =>
+    topLit(colored(new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sx), hex, y), 0.7, 1.1);
+  return [
+    crown(3, 1, 1, '#94c56d', 5.6),
+    crown(1.6, 1, 2.6, '#76a24c', 6),
+    crown(1.3, 1.3, 0.7, '#66943f', 0.9),
+    topLit(colored(new THREE.ConeGeometry(2.6, 8, 5), '#55957a', 6), 0.7, 1.1),
+  ];
+}

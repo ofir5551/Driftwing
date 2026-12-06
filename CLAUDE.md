@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -70,7 +70,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `levels/`: `World` interface + `LevelDef`; `Highlands` (chunks, scenery, islands), `City`, `Karst`
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
-  `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast),
+  `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -295,6 +295,26 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   (`Sfx.thunder`/`weather`); the far squalls, headlands and rainbow are the `storm`
   backdrop in `Sky`; racing cloud shadows are `levelLight`'s `cover`/`drift`. The tin whistle is
   `Music`'s `whistle` voice, the bodhrán its `bodhran` beat.
+- `world/ivy/`: `IvyLayout` (pure: a straight grid of avenues along z and streets along x
+  over rolling land; districts (downtown towers, midtown, low, wild woods) and flooded ones
+  whose streets are canals (`wetness`, the opening avenue always wet); blocks (`block(i, j)`,
+  cached) split into buildings (towers with broken crowns and walls, roof gardens, an ivy share
+  and facade style) or parks with ponds; highways down some avenues (decks on columns, spans
+  fallen); the home: the Crown Tower on an island in its pool ahead of the spawn, its great
+  tree (`crown`), and the old Ferris wheel (`wheel`); `solidTop`/`pushPoint` on the city's
+  contract (buildings, decks, columns, tower, tree, wheel), `skyline`, `roofAt`, `clear`,
+  `towerNear`), `IvyScatter` (pure, per chunk: building boxes (`BOX_STRIDE`), woods, street
+  trees, highways; cars, buses, lamps, rubble, tanks, ivy curtains, lily pads and deer lazily),
+  `IvyDecor` (one instanced box mesh for every building in the facade material, trees with
+  distant shapes that also cast, props near/far, casters, contact shadows), `materials` (the
+  facade painted per pixel from `aBox`: windows, streaks, ivy, moss), `land` (the streets,
+  kerbs, crossings, cracks and puddles painted from `uIvyGrid`; `aIvy`), `Motes` (seeds by day,
+  fireflies by night round the camera; a swarm over the pool), `IvyWisps` (the opening down the
+  flooded avenue and round the Crown Tower, street and canal runs with quarter turns at the
+  crossings, swings round towers, glides over the roofs; generic patterns only over open
+  ground), `finds`, `destinations` (tall towers, park ponds), `shapes`, `IvyWorld` (morning mist
+  in the streets). The far towers are the `skyline` backdrop in `Sky`; the felt piano is
+  `Music`'s `piano` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

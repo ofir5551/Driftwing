@@ -4,6 +4,7 @@ import {
   CITY_KEYS,
   DAY_KEYS,
   DUNES_KEYS,
+  IVY_KEYS,
   EDEN_KEYS,
   type DayKey,
   FJORD_KEYS,
@@ -28,7 +29,8 @@ export type Voice =
   | 'horn'
   | 'harp'
   | 'panpipe'
-  | 'imzad';
+  | 'imzad'
+  | 'piano';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -299,4 +301,23 @@ export const DUNES_MUSIC: MusicStyle = {
   arp: { pattern: [0, 2, 1, 2, 0, 3, 2, 1], perStep: 1, octave: 0 },
   pulse: 0.55,
   beat: 'tende',
+};
+
+/**
+ * Ivy City: wistful and still. A felt piano, as if from an open window of an empty flat (a
+ * soft hammer, two strings a hair apart, a quick bright attack that mellows as it rings), over
+ * a warm sine pad, a slow arpeggio rising with flow, a mid-sized room with long walls.
+ */
+export const IVY_MUSIC: MusicStyle = {
+  keys: IVY_KEYS,
+  bpm: 62,
+  progression: [0, 3, 1, 4, 0, 2, 3, 0],
+  voice: 'piano',
+  density: 0.75,
+  grace: 0.08,
+  pad: { wave: 'sine', detune: 7, attack: 3.5, release: 5, level: 0.05 },
+  droneFifth: 0.2,
+  reverb: 1.25,
+  arp: { pattern: [0, 2, 4, 2, 5, 4, 2, 1], perStep: 1, octave: 12 },
+  pulse: 0,
 };

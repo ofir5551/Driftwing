@@ -398,6 +398,7 @@ export const Config = {
     maple: { shadows: 0.58, clouds: 0.28, shafts: 0.65 },
     salt: { shadows: 0.55, clouds: 0.3, shafts: 0.5 },
     dunes: { shadows: 0.6, clouds: 0.22, shafts: 0.55 },
+    ivy: { shadows: 0.55, clouds: 0.25, shafts: 0.7 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -801,6 +802,47 @@ export const Config = {
     milkyWay: 1, // brightness of the Milky Way after dark
     lights: 1, // brightness of the fires, windows and lanterns after dark
   },
+  ivy: {
+    // Plan (read when a level is created; the ground shader matches the grid).
+    avenuePitch: 130, // m between avenue centre lines (avenues run along z)
+    streetPitch: 100, // m between cross-street centre lines (streets run along x)
+    avenueHalf: 14, // half width of an avenue, kerb to kerb
+    streetHalf: 9, // half width of a cross street
+    setback: 4, // m every building keeps from the kerb
+    plaza: 30, // m round each crossing kept clear of buildings (room for a turn)
+    hills: 12, // m of rolling land under the city
+    wetScale: 0.0009, // frequency of the flooded districts
+    wet: 0.3, // flooded-district threshold on that noise (higher: fewer)
+    canal: 2.2, // m a flooded street lies under the water
+    districtScale: 0.0007, // frequency of downtown / midtown / wild districts
+    parkChance: 0.12, // share of built blocks that are parks gone wild
+    towerMin: 60, // m, the shortest tower downtown
+    towerMax: 150, // m, the tallest
+    broken: 0.35, // share of towers whose tops have fallen in
+    highwayChance: 0.16, // share of avenues carrying an elevated highway
+    deckClear: 12, // m from the street to a highway deck's underside
+    deckHalf: 9, // half width of a deck
+    deckThick: 1.6, // m, a deck's thickness (with its parapet)
+    span: 32, // m between a highway's columns
+    spanGone: 0.12, // share of spans that have fallen
+    homeAhead: 800, // m from the spawn to the Crown Tower, down the flooded avenue
+    crownHeight: 150, // m, the Crown Tower's broken roof
+    crownHalf: 16, // half width of the Crown Tower
+    crownTree: 30, // m, the great tree's crown over the roof
+    pond: 72, // m, the reflecting pool round the Crown Tower
+    wheelRadius: 26, // m, the old Ferris wheel
+    canopy: 9, // m, a thick wood counts as soft ground this high
+    trees: 1, // trees everywhere (density multiplier)
+    deer: 1, // deer in the streets and parks (density multiplier)
+    // Look.
+    mist: 0.55, // morning mist lying in the streets
+    mistTop: 16, // m, the mist's top
+    haze: 0.05, // distance haze (the far skyline fades into it)
+    skylineDistance: 7000, // m, how far the painted skyline pretends to be
+    ivy: 1, // how much of each wall the ivy covers (multiplier)
+    motes: 360, // seeds drifting in the sun by day, fireflies by night
+    fireflies: 1, // brightness of the fireflies after dark
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -989,7 +1031,8 @@ export const Config = {
     maple: 3550,
     salt: 3800,
     kestrel: 3925, // hoverer & vertical climber
-    dunes: 4050, // the newest level, just before the final bird
+    dunes: 4050,
+    ivy: 4175, // the newest level, just before the final bird
     phoenix: 4300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {

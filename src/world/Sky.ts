@@ -49,6 +49,8 @@ uniform float uVolcanoes;
 uniform float uVolcanoBase;
 uniform float uDunes;
 uniform float uDunesBase;
+uniform float uSkyline;
+uniform float uSkylineBase;
 uniform vec3 uSand;
 uniform float uMilky;
 varying vec3 vDir;
@@ -169,6 +171,34 @@ float summit(float az, float n, float seed, out float side) {
     if (v > h) {
       h = v;
       side = sign(q);
+    }
+  }
+  return h;
+}
+
+// The far towers of an empty city: n cells of azimuth, most holding one block of random width
+// and height, some with a stepped crown, some with a broken, jagged top. Writes the tower's id.
+// Periodic in azimuth.
+float farTowers(float az, float n, float seed, out float vid) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  vid = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    if (hash1(id + 2.3) < 0.25) continue;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.6;
+    float w = 0.22 + 0.45 * hash1(id + 1.7);
+    float q = abs(x - centre);
+    if (q > w) continue;
+    float tall = 0.2 + 0.8 * pow(hash1(id + 3.1), 1.6);
+    float v = tall;
+    if (hash1(id + 4.4) < 0.4 && q > w * 0.55) v *= 0.86;
+    if (hash1(id + 5.9) < 0.35) v -= 0.14 * tall * fract((x - centre) * 4.3 + id * 0.37);
+    if (v > h) {
+      h = v;
+      vid = id;
     }
   }
   return h;
@@ -624,6 +654,27 @@ void main() {
     col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
   }
 
+  // Ivy City: the rest of the empty city to the horizon, towers in two washes (the farther
+  // taller and paler), green with ivy, dissolving into the haze at their feet.
+  if (uSkyline > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uSkylineBase;
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float amp = 0.032 - 0.012 * fi;
+      float vid;
+      float top = farTowers(az + fi * 1.7, 70.0 - fi * 26.0, fi * 9.0, vid) * amp;
+      float m = smoothstep(top + 0.0007, top - 0.0007, hm);
+      if (m <= 0.0) continue;
+      vec3 tc = mix(uFog, uInk, 0.14 + 0.1 * fi) * (0.96 + 0.06 * hash1(vid + 8.0));
+      tc *= mix(vec3(1.0), vec3(0.9, 1.04, 0.88), 0.4 + 0.4 * fi);
+      tc = mix(tc, uFog, (1.0 - smoothstep(-0.003, top * 0.7, hm)) * 0.75);
+      col = mix(col, tc, m);
+      peak = max(peak, m);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+  }
+
   // The Milky Way after dark: a soft band up from the horizon ahead and to the left (clear of
   // the moon, which rides ahead), arching overhead, brightest toward its core near the horizon,
   // clotted into clouds and split by dark lanes of dust, thick with faint stars.
@@ -681,8 +732,8 @@ void main() {
 /**
  * What a level paints into the sky beyond its world: nothing, Fuji, karst ridges, the aurora,
  * rolling hills, desert mesas, great snow peaks beyond a cloud sea, cumulus over the ocean, or
- * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat, or
- * far dune ridges (with the Milky Way after dark).
+ * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat,
+ * far dune ridges (with the Milky Way after dark), or the far towers of an empty city.
  */
 export type Backdrop =
   | 'none'
@@ -696,7 +747,8 @@ export type Backdrop =
   | 'giant'
   | 'maples'
   | 'volcanoes'
-  | 'dunes';
+  | 'dunes'
+  | 'skyline';
 
 const RUST = new THREE.Color('#9a4a30');
 const SAND = new THREE.Color('#e3a463');
@@ -747,6 +799,8 @@ export class Sky {
       uVolcanoBase: { value: 0 },
       uDunes: { value: 0 },
       uDunesBase: { value: 0 },
+      uSkyline: { value: 0 },
+      uSkylineBase: { value: 0 },
       uSand: { value: new THREE.Color() },
       uMilky: { value: 0 },
     };
@@ -787,6 +841,7 @@ export class Sky {
     this.u.uMaples.value = this.backdrop === 'maples' ? 1 : 0;
     this.u.uVolcanoes.value = this.backdrop === 'volcanoes' ? 1 : 0;
     this.u.uDunes.value = this.backdrop === 'dunes' ? 1 : 0;
+    this.u.uSkyline.value = this.backdrop === 'skyline' ? 1 : 0;
     // The Milky Way comes out once the sky is properly dark.
     this.u.uMilky.value =
       this.backdrop === 'dunes' ? Math.max(0, (p.stars - 0.4) / 0.6) * Config.dunes.milkyWay : 0;
@@ -819,6 +874,7 @@ export class Sky {
     this.u.uMaplesBase.value = drop / Math.hypot(drop, Config.maple.ridgeDistance);
     this.u.uVolcanoBase.value = drop / Math.hypot(drop, Config.salt.volcanoDistance);
     this.u.uDunesBase.value = drop / Math.hypot(drop, Config.dunes.ridgeDistance);
+    this.u.uSkylineBase.value = drop / Math.hypot(drop, Config.ivy.skylineDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));

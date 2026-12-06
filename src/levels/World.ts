@@ -21,6 +21,7 @@ export type LevelId =
   | 'maple'
   | 'salt'
   | 'dunes'
+  | 'ivy'
   | 'eden';
 
 /**

@@ -520,6 +520,10 @@ export class Music {
         return this.harp(t, midi, vel, pan, dur, level);
       case 'imzad':
         return this.imzad(t, midi, vel, pan, dur, level);
+      case 'piano':
+        // A long note is now and then struck with its octave below, softly, as a left hand would.
+        if (dur > 3 && this.rand() < 0.3) this.piano(t, midi - 12, vel * 0.45, pan * 0.6, dur, level);
+        return this.piano(t, midi, vel, pan, dur, level);
       case 'marimba':
         this.marimba(t, midi, vel, pan, level);
         // A long note is rolled: soft quick re-strikes, as a player sustains a wooden bar.
@@ -1005,6 +1009,61 @@ export class Music {
       firstOsc ??= o; // fundamental has the longest decay (1.1 s)
     }
     this.out(env, pan, firstOsc ?? undefined);
+  }
+
+  /**
+   * Felt piano: two sines a few cents apart (a piano's paired strings beating slowly) with a
+   * soft second and third partial that die away first, a quick felt thump at the strike (a
+   * short lowpassed noise-free triangle blip an octave up), and a lowpass that starts bright
+   * and closes as the note rings, so each note is round and a little muffled, like a piano
+   * with its felt down, heard through a wall.
+   */
+  private piano(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 1.1, 1.6), 5.5);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.75, t + 0.005);
+    env.gain.exponentialRampToValueAtTime(level * vel * 0.3, t + 0.5);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.5;
+    lp.frequency.setValueAtTime(Math.min(f * 7, 9000), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.min(f * 2.5, 6000), t + 0.8);
+    lp.connect(env);
+    let lastOsc: OscillatorNode | null = null;
+    for (const [type, ratio, gain, cents, decay] of [
+      ['sine', 1, 0.8, -2.5, 1],
+      ['sine', 1, 0.8, 2.5, 1],
+      ['triangle', 2, 0.22, 0, 0.35],
+      ['sine', 3, 0.08, 0, 0.2],
+      ['triangle', 4, 0.12, 0, 0.03],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f * ratio;
+      o.detune.value = cents;
+      const g = ctx.createGain();
+      const stop = t + Math.max(len * decay, 0.06);
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, stop);
+      o.connect(g).connect(lp);
+      o.start(t);
+      o.stop(stop + 0.05);
+      if (decay === 1) lastOsc = o;
+    }
+    this.out(env, pan, lastOsc ?? undefined);
   }
 
   /**

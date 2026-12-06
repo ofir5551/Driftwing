@@ -200,6 +200,19 @@ export const DUNES_KEYS: DayKey[] = [
   { root: 62, mode: 'hijaz' }, // D, twilight
 ];
 
+/**
+ * Ivy City: wistful, not sad; the quiet of a place people left. Suspended at first light (the
+ * morning it opens on), a plain major by day, dorian's bittersweet in the golden hour, the
+ * minor pentatonic at dusk, and lydian's floating brightness under the fireflies.
+ */
+export const IVY_KEYS: DayKey[] = [
+  { root: 65, mode: 'susPenta' }, // F, dawn
+  { root: 60, mode: 'majorPenta' }, // C, day
+  { root: 62, mode: 'dorianPenta' }, // D, golden hour
+  { root: 57, mode: 'minorPenta' }, // A, dusk
+  { root: 60, mode: 'lydianPenta' }, // C, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

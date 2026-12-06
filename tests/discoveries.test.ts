@@ -31,6 +31,8 @@ import { saltFinds } from '../src/world/salt/finds';
 import { DuneLayout } from '../src/world/dunes/DuneLayout';
 import { campfire } from '../src/world/dunes/DuneScatter';
 import { dunesFinds } from '../src/world/dunes/finds';
+import { ivyFinds } from '../src/world/ivy/finds';
+import { IvyLayout } from '../src/world/ivy/IvyLayout';
 import { mapleFinds } from '../src/world/maple/finds';
 import { EdenLayout, VENUE } from '../src/world/eden/EdenLayout';
 import { edenFinds } from '../src/world/eden/finds';
@@ -362,6 +364,31 @@ describe('Each level’s finds can be made', () => {
     expect(circle((x, yy, z) => night.look(x, yy, z, 1), f.x, f.z, 30, y)).toEqual(['dunes.fire']);
     const day = tracker(defs.filter((d) => d.id === 'dunes.fire'));
     expect(circle(day.look, f.x, f.z, 30, y)).toEqual([]);
+  });
+
+  it('Ivy City: atop the great tree, round the wheel, and low over the pool only at night', () => {
+    const L = new IvyLayout(SEED);
+    const defs = ivyFinds(L);
+    const C = L.crown;
+    expect(makes(defs, 'crown', C.x, C.treeTop + 4, C.z)).toBe(true);
+    expect(makes(defs, 'crown', C.x, C.treeTop + 20, C.z)).toBe(false);
+    const W = L.wheel;
+    const wheel = tracker(defs.filter((d) => d.id === 'ivy.wheel'));
+    expect(circle(wheel.look, W.x, W.z, 50, W.y)).toEqual(['ivy.wheel']);
+    // A glide low round the pool, held a few seconds, after dark.
+    const skim = (y: number, stars: number, seconds: number) => {
+      const t = tracker(defs.filter((d) => d.id === 'ivy.fireflies'));
+      let found = false;
+      for (let k = 0; k * STEP < seconds; k++) {
+        const a = k * 0.05;
+        found ||= t.look(C.x + Math.sin(a) * 50, y, C.z + Math.cos(a) * 50, stars) !== null;
+      }
+      return found;
+    };
+    expect(skim(3, 1, 4)).toBe(true);
+    expect(skim(3, 1, 1.5)).toBe(false);
+    expect(skim(3, 0, 4)).toBe(false);
+    expect(skim(12, 1, 4)).toBe(false);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

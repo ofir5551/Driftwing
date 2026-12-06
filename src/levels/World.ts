@@ -81,9 +81,27 @@ export interface World {
   readonly destinations?: DestinationSource | null;
   /** A journey of this level's ended at destination `id` (a level's own celebration). */
   arrived?(id: string): void;
+  /** The weather where the bird is, for a level with a storm (light, sound; read each frame). */
+  readonly weather?: Weather;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
+}
+
+/** A stormy level's weather at the bird, written by the World each frame. */
+export interface Weather {
+  /** 0..1: lightning lighting the scene now. */
+  flash: number;
+  /** 0..1: how far a squall overhead dims the light. */
+  gloom: number;
+  /** 0..1: how hard it rains on the bird (its hiss). */
+  rain: number;
+  /** 0..1: how hard the wind gusts (its rush). */
+  wind: number;
+  /** Loudness 0..1 of a thunderclap due now (0: none); the reader sounds it and clears it. */
+  thunder: number;
+  /** 0..1: how close that thunder struck (a sharp crack, or a far rumble). */
+  thunderNear: number;
 }
 
 export interface Spawn {

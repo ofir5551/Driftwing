@@ -274,9 +274,12 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   headlands, harbour villages where the cliffs come down to a beach; `standingTop` for what stands
   up, which the wisps' `clear` uses), `CoastScatter` (pure, per chunk: houses, chapels, piers,
   boats, walls (off steep ground), sheep, gorse, rocks, gannets, the tower and the flagstone fence
-  by it, glows, and the shoreline traced by marching squares for the surf), `CoastDecor`
-  (instancing, near/far stacks, casters, contact shadows), `Surf` (foam rows and low spray
-  leaning out from the high walls, refilled from the chunks' shoreline), `land` (ground colour,
+  by it, glows, and the shoreline traced by marching squares for the surf, stacks' waterlines
+  included), `CoastDecor` (instancing, near/far stacks, casters, contact shadows), `Surf` (foam
+  rows on the swell's beat, refilled from the chunks' shoreline), `Crashes` (spray thrown up a
+  wall when a crest meets it: GPU puffs from their birth in a ring), `weather` (pure: squalls
+  drifting with the wind, rain, strikes, gusts), `Storm` (squall clouds, slanted rain
+  cylinders, streaks round the eye, bolts, thunder's delay; writes `World.weather`), `land` (ground colour,
   `aCoast` and `aSea`: the cliffs lit with a smooth seaward normal turned by the ribs),
   `materials` (the shared weathered-sandstone paint for cliffs and stacks; the beams'
   soft-edged shader), `cover`,
@@ -285,7 +288,10 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   seaward rather than generic near the wall), `finds`, `destinations` (a sea lane inside the
   stacks on `walkDestinations`), `CoastWorld` (a finer terrain lattice via `ChunkOptions.res`;
   beams per frame; updrafts off the high cliffs via `thermalOk`). The rough sea is `Water`'s
-  `rough` (`LevelDef.rough`); the squalls, rain, far headlands and rainbow are the `storm`
+  `rough` (`LevelDef.rough`) heaving on `world/swell.ts` (shared uniforms + GLSL + TS: the
+  water's ring mesh, the surf and the crashes keep one beat); the gusts are in `assist`; the
+  weather's flash and gloom are applied by `Game`, its thunder, rain and wind by `GameAudio`
+  (`Sfx.thunder`/`weather`); the far squalls, headlands and rainbow are the `storm`
   backdrop in `Sky`; racing cloud shadows are `levelLight`'s `cover`/`drift`. The tin whistle is
   `Music`'s `whistle` voice, the bodhrán its `bodhran` beat.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on

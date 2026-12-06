@@ -1337,15 +1337,40 @@ field's own normals on a wall that steep faceted into V-shaped glints under the 
 terrain lattice is finer here than anywhere (52 quads a chunk side near, 24 far): on the usual
 one every cliff top was sawn into teeth, worst in the distance.
 
-Sea and sky: the shared water gets a `rough` (0.85 here): long swells under the ripples and
-whitecaps breaking on their crests in short-lived streaky patches, fewer far off and dim under a
-night sky; a dark Atlantic slate-green. Surf (`Surf`) breaks along every shore near the bird in
-foam rows; before the high walls the bigger waves throw a low sheet of spray leaning out to sea
-(upright and tall it read as a row of waterfalls). The `storm` backdrop: squalls trailing
-curtains of rain over the sea, far headlands in two washes, and a rainbow opposite a low sun
-(never by the moon). Cloud shadows race over the land (`levelLight`'s `cover` and `drift`); the
-light shafts are strong; the clouds float 170 m higher than elsewhere, over the walls rather than
-across their faces. A thin haze of spray over the sea.
+Sea and sky: the shared water gets a `rough` (0.85 here) and a swell (`world/swell.ts`): two
+long trains from about the same quarter, rolling in across the coast (130 m crests, a 9 s
+period at deep water's speed). The water heaves on it (2.4 m crest to trough, never above the
+still water, so a bird skimming the sea is never under a crest), on a ring mesh round the eye
+fine near it; dark slate troughs, the crests' thin faces lit through green, whitecaps spilling
+off them and a lace of foam trailing behind, gale streaks along the wind. Every fifth wave or so
+is the big one of a set, the sets arriving at different times along the coast. The surf
+(`Surf`) keeps the same beat: each crest comes in as a line of white, breaks at the foot in a
+boil that spreads back out and thins to lace. When a crest reaches a wall that faces it the
+wall throws spray (`Crashes`): white water erupting up the face along the stretch hit (racing
+along it, the swell meeting the coast a little aslant), up to 60 m on the tallest walls for a
+set's big wave, hanging, blowing downwind and falling back, a boil spreading over the water at
+the foot. Stacks are rung by the surf and crash too. Puffs are placed on the GPU from their
+birth; the CPU only watches the shore for crests. The low sheet of spray before it read as a
+row of waterfalls; an upright one too.
+
+Weather (`weather.ts`, pure; `Storm` draws it): the storm passes rather than sits. Squalls
+drift along the coast with the wind (11 m/s, a little onshore) on a grid that drifts with them,
+each building, raining and dying over four minutes or so before another forms elsewhere, so the
+light keeps breaking through between them. Each is a dark cloud (billboard puffs, lit on top,
+lit from inside by its lightning) with a curtain of rain slanting downwind under it, a cylinder
+shaded by how much rain the eye looks through (dense across its middle, thin at its edge; from
+inside, a grey veil all round). Flying in, rain streaks past the bird (stretched along the way
+it moves past), the mist closes in grey and the light dims. A squall at its height strikes now
+and then: a bolt down to the sea or the cliff top, or a flash inside the cloud, lighting the
+scene cold and white for a few flickering strokes (`World.weather`'s flash, applied by Game);
+its thunder arrives at the speed of sound, a crack and a roll near, a low rumble far. Gusts come
+in bursts, more round a squall's edge: they lift (never push down), carry the bird a little
+along the wind (along the coast, never into the rock) and rock it; their rush and the rain's
+hiss are in the sound. The `storm` backdrop paints far headlands, more squalls on the horizon and
+a rainbow opposite a low sun (never by the moon). Cloud shadows race over the land
+(`levelLight`'s `cover` and `drift`); the light shafts are strong; the clouds float 170 m higher
+than elsewhere, over the walls rather than across their faces. A thin haze of spray over the
+sea.
 
 Life: sheep and gorse (green bushes knotted with yellow) on the plateau, drystone walls (never on
 steep ground, where a straight piece hung in the air), gannets wheeling round the stacks, fishing
@@ -2701,3 +2726,9 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   player disliked the horizontal lines. The beds blend, the partings show only in stretches,
   and the face itself is ribbed and streaked; the land-and-sea noise is tilted into one endless
   coast, after the opening bay turned out to be enclosed and the second beacon never rose.
+- The Storm Coast's storm is in the world, not only on the horizon (0.13.0, before players): the
+  player found "0 storm elements" and wanted better waves and waves meeting the cliffs. Squalls
+  pass over (rain round the bird, lightning, thunder, gusts that lift), never a storm that sits:
+  the level is about the light breaking through. One swell drives the heaving sea, the surf and
+  the crashes up the walls, so they keep one beat. Squall cells hash offset coordinates (a cell
+  and its mirror through the origin were the same squall).

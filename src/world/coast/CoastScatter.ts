@@ -95,7 +95,38 @@ export class CoastScatter {
       this.village(c, v, size);
     this.trawlers(c, size);
     this.shoreline(c, size);
+    for (const st of c.stacks) this.stackSurf(c, st);
     return c;
+  }
+
+  /**
+   * A stack's waterline as shoreline too (an ellipse round its foot, turned to its yaw): the
+   * surf rings it and the swell crashes up its seaward side.
+   */
+  private stackSurf(c: CoastChunk, st: Stack): void {
+    const R = this.L.stackR(st, 0);
+    const a = R * st.sq;
+    const n = Math.max(12, Math.ceil((Math.PI * (a + R)) / SURF_STEP));
+    const cy = Math.cos(st.yaw);
+    const sy = Math.sin(st.yaw);
+    let px = 0;
+    let pz = 0;
+    for (let k = 0; k <= n; k++) {
+      const t = (k / n) * Math.PI * 2;
+      const u = a * Math.cos(t);
+      const v = R * Math.sin(t);
+      const x = st.x + u * cy + v * sy;
+      const z = st.z - u * sy + v * cy;
+      if (k > 0) {
+        const tm = ((k - 0.5) / n) * Math.PI * 2;
+        const gu = Math.cos(tm) / a;
+        const gv = Math.sin(tm) / R;
+        const g = Math.hypot(gu, gv);
+        c.surf.push(px, pz, x, z, (gu * cy + gv * sy) / g, (-gu * sy + gv * cy) / g, st.top);
+      }
+      px = x;
+      pz = z;
+    }
   }
 
   private inChunk(c: CoastChunk, size: number, x: number, z: number): boolean {

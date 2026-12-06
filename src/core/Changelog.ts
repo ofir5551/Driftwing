@@ -26,7 +26,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: '2026-12-06',
     title: 'Storm Coast',
     items: [
-      'Feature: New level — Storm Coast, towering Atlantic sea cliffs as the storm breaks into light.',
+      'Feature: New level — Storm Coast, towering sea cliffs, lightning squalls and waves bursting up the walls.',
     ],
   },
   {

@@ -24,6 +24,10 @@ import { coastDestinations } from './destinations';
 import { coastFinds } from './finds';
 import { coastColor, createCoastGeometry, fillCoast, withCoastLand } from './land';
 import { beamMaterial, coastTime } from './materials';
+import { Storm } from './Storm';
+import { resetSwell, swellUniforms } from '../swell';
+import { STEP } from '../../core/Loop';
+import type { Weather } from '../../levels/World';
 
 const WHITE = new THREE.Color('#fff');
 const DAY_LAMP = new THREE.Color('#d8dde2');
@@ -62,6 +66,12 @@ export class CoastWorld implements World {
   private readonly n = { x: 0, y: 0, z: 0 };
   private lx = NaN;
   private lz = NaN;
+  private readonly storm: Storm;
+  /** The storm's clock (the game's time, set each frame; the gusts read it each step). */
+  time = 0;
+  private bx = 0;
+  private by = 0;
+  private bz = 0;
 
   constructor(seed: number) {
     const L = (this.layout = new CoastLayout(seed));
@@ -104,7 +114,18 @@ export class CoastWorld implements World {
       mesh.count = 0;
       mesh.frustumCulled = false;
     }
-    this.group.add(this.chunks.group, this.lamps, this.beams);
+    this.storm = new Storm(seed, L.inlandX, L.inlandZ, (x, z) => L.ground(x, z));
+    this.group.add(this.chunks.group, this.lamps, this.beams, this.storm.group);
+  }
+
+  get weather(): Weather {
+    return this.storm.weather;
+  }
+
+  bird(x: number, y: number, z: number): void {
+    this.bx = x;
+    this.by = y;
+    this.bz = z;
   }
 
   flightGround(x: number, z: number): number {
@@ -163,23 +184,43 @@ export class CoastWorld implements World {
     this.lamps.instanceMatrix.needsUpdate = true;
   }
 
-  frame(_dt: number, time: number, day: DayCycle): void {
+  frame(dt: number, time: number, day: DayCycle): void {
     const K = Config.coast;
     const pal = day.palette;
     const night = smoothstep(0.08, 0.6, pal.stars);
+    this.time = time;
     coastTime.value = time;
     propTime.value = time;
+    // The swell rolls in from the open sea, a little across the coast as a whole.
+    const L = this.layout;
+    const sw = swellUniforms;
+    const turn = 0.25;
+    sw.uSwellDir.value.set(
+      L.inlandX * Math.cos(turn) + L.inlandZ * Math.sin(turn),
+      -L.inlandX * Math.sin(turn) + L.inlandZ * Math.cos(turn),
+    );
+    sw.uSwellK.value = (Math.PI * 2) / K.swellLength;
+    sw.uSwellW.value = Math.sqrt(9.8 * sw.uSwellK.value);
+    sw.uSwellAmp.value = K.swell;
+    this.storm.bird(this.bx, this.by, this.bz, dt);
+    this.storm.frame(dt, time, day);
+    const rain = this.storm.weather.rain;
     // Spray hangs over the sea as a haze, a little thicker low over the water; at first light a
-    // breath of mist lies in the coves.
+    // breath of mist lies in the coves. In a squall the rain closes the view in, grey.
     const u = mistUniforms;
     const morning = Math.pow(0.5 + 0.5 * Math.cos(day.phase * Math.PI * 2), 4);
-    u.uMist.value = 0.03 + 0.12 * morning;
+    u.uMist.value = 0.03 + 0.12 * morning + 0.35 * rain;
     u.uMistBase.value = 0;
-    u.uMistTop.value = 10;
-    u.uMistFar.value = K.haze;
-    u.uMistColor.value.copy(pal.fog).lerp(pal.skyHorizon, 0.35);
+    u.uMistTop.value = 10 + 220 * rain;
+    u.uMistFar.value = K.haze + 0.3 * rain;
+    u.uMistColor.value
+      .copy(pal.fog)
+      .lerp(pal.skyHorizon, 0.35 * (1 - rain))
+      .multiplyScalar(1 - 0.3 * rain);
     u.uMistTime.value = time;
     this.decor.frame(day, time);
+    const F = this.storm.field;
+    this.decor.crashes.frame(time, this.bx, this.bz, F.windX * K.wind, F.windZ * K.wind);
     (this.lamps.material as THREE.MeshBasicMaterial).color
       .copy(DAY_LAMP)
       .lerp(NIGHT_LAMP, night * K.lights);
@@ -202,7 +243,25 @@ export class CoastWorld implements World {
   }
 
   assist(s: FlightState, input: FlightInput): void {
+    this.gust(s, input);
     avoidSolids(s, input, this.layout);
+  }
+
+  /**
+   * The storm's gusts: they lift (never push down), carry the bird a little along the wind (it
+   * blows along the coast, so never into the cliffs) and rock it, more round the squalls.
+   */
+  private gust(s: FlightState, input: FlightInput): void {
+    const K = Config.coast;
+    if (K.gust <= 0) return;
+    const F = this.storm.field;
+    const g = F.gustAt(s.x, s.z, this.time) * K.gust;
+    if (g <= 0.01) return;
+    const lift = K.gustLift * g;
+    if (s.liftVy < lift) s.liftVy = Math.min(lift, s.liftVy + lift * 2.5 * STEP);
+    s.x += F.windX * K.gustDrift * g * STEP;
+    s.z += F.windZ * K.gustDrift * g * STEP;
+    input.steerX += Math.sin(this.time * 2.3 + s.x * 0.013) * Math.sin(this.time * 0.9) * 0.18 * g;
   }
 
   collide(s: FlightState): number {
@@ -251,6 +310,8 @@ export class CoastWorld implements World {
 
   dispose(): void {
     this.chunks.dispose();
+    this.storm.dispose();
+    resetSwell();
     for (const mesh of [this.lamps, this.beams]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();

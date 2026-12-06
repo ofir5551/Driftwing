@@ -241,14 +241,16 @@ you back to choose again).
 - **Storm Coast**: a wild Atlantic coast as a storm breaks into light, after the Cliffs of
   Moher. The stirring one: big swells, gusts that lift you and shafts of sun through torn cloud.
   Sheer walls of weathered sandstone up to 175 m high run for kilometres along one endless
-  coast, ribbed and streaked by the rain, with grass and seabirds on their ledges, above a sea
-  running high with whitecaps. Surf breaks at
-  their feet and throws spray up the faces. The flight opens low along the wall toward the Old
+  coast, ribbed and streaked by the rain, with grass and seabirds on their ledges, above a
+  heaving sea running high with whitecaps. The swell rolls in and bursts in white water up the
+  walls and stacks, the big waves of each set highest. The flight opens low along the wall toward the Old
   Man, a great stack standing off the cliff, and through the narrow sound inside it. A round stone
   tower watches from the cliff top, with a flagstone fence along the path. Up top lies a green
   plateau of walled fields, sheep and gorse; harbour villages sit where the cliffs come down to a
-  beach, and lighthouses keep the headlands. Squalls trail curtains of rain over the far
-  headlands, and a rainbow stands opposite the low sun. After dark the lighthouses sweep their
+  beach, and lighthouses keep the headlands. Squalls drift along the coast, dark cloud trailing
+  curtains of rain: fly into one and the rain streaks past and the light dims, lightning strikes
+  the sea and the cliff tops, and the thunder rolls in after it. Gusts lift and rock you. A
+  rainbow stands opposite the low sun. After dark the lighthouses sweep their
   beams over the water. The music is a tin whistle over a drone and the bodhrán. Wisps run along
   the foot of the wall, low over the breaking waves or halfway up the face, past the stacks; updrafts
   rise off the high cliffs and launch you up the face.
@@ -396,9 +398,12 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   functions of position (`src/world/coast/`). The cliffs are terrain on a finer lattice than
   other levels (sheer walls saw their tops into teeth on the usual one), their line pushed in
   and out into ribs and gullies, painted per pixel as weathered sandstone and lit with a smooth
-  seaward normal turned by the ribs (the lattice's own facets glinted under the toon ramp); the surf and spray are one mesh refilled from the shoreline the
-  chunks trace; the rough sea (swells, whitecaps) is the shared water's `rough`; the squalls,
-  rain, far headlands and rainbow are the `storm` backdrop.
+  seaward normal turned by the ribs (the lattice's own facets glinted under the toon ramp); one
+  swell (`world/swell.ts`) heaves the water (a ring mesh round the eye), times the surf and
+  throws the crashes, puffs placed on the GPU from their birth when a crest meets a wall; the
+  squalls are a pure field drifting with the wind (rain, strikes, gusts) drawn as billboard
+  cloud, slanted rain cylinders shaded by the chord through them, and streaks round the eye;
+  the far headlands and rainbow are the `storm` backdrop.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

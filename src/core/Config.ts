@@ -843,7 +843,29 @@ export const Config = {
     // Look.
     rough: 0.85, // how rough the sea runs: swell, whitecaps (0 calm)
     surf: 1, // the foam breaking at the cliffs' feet
-    spray: 1, // the spray thrown up the cliffs by the bigger waves
+    swell: 2.4, // m from crest to trough of the swell the sea heaves on
+    swellLength: 130, // m between crests (deep water: a 9 s swell running in at 14 m/s)
+    crash: 1, // how much spray a crest throws up a cliff it meets (0 none)
+    crashDensity: 1, // spray puffs per metre of wall hit head on by a set's big wave
+    crashHeight: 60, // m, the most spray thrown up the tallest walls
+    crashRange: 700, // m from the bird within which crests throw spray
+    // The storm (squalls passing over: rain, lightning, gusts).
+    wind: 11, // m/s the squalls drift and the rain slants with (along the coast, a little onshore)
+    squallCell: 1000, // m, grid cell (drifting with the wind) that may hold one squall
+    squallChance: 0.7, // share of the cells with one at a time
+    squallMin: 170, // m, radius of the smallest squall's rain
+    squallMax: 300, // m, the largest
+    squallLife: 260, // s a squall builds, rains and dies over (then another forms elsewhere)
+    squallBase: 205, // m, the dark cloud base the rain falls from
+    rainDensity: 1.3, // how thick a curtain looks seen across its middle
+    rainNear: 1, // the streaks of rain round the bird inside a squall
+    rainGloom: 0.4, // how much a squall's shadow dims the light on the bird inside it
+    strikeGap: 6, // s, a squall at its height may strike once in each such span
+    strikeChance: 0.55, // share of those spans that strike, at full strength
+    flash: 1, // how brightly a strike lights the scene (near it)
+    gust: 1, // how hard the gusts lift and rock the bird (0 still air)
+    gustLift: 3.2, // m/s of lift at the top of a gust
+    gustDrift: 2.5, // m/s the gusts carry the bird along the wind
     haze: 0.016, // distance haze over the sea
     headlandsDistance: 8000, // m, how far the painted headlands pretend to be
     rain: 0.75, // the rain curtains hanging under the far squalls

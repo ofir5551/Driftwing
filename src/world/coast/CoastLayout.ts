@@ -197,6 +197,15 @@ export class CoastLayout {
   private lx = 0;
   private lz = 0;
 
+  /** The way inland across the coast as a whole (unit x, z): the swell and the storm come in on it. */
+  get inlandX(): number {
+    return this.oceanX;
+  }
+
+  get inlandZ(): number {
+    return this.oceanZ;
+  }
+
   // --- The coast -------------------------------------------------------------------------------
 
   private coastNoise(x: number, z: number): number {

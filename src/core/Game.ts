@@ -33,6 +33,9 @@ const params = new URLSearchParams(location.search);
 
 export type Mode = 'menu' | 'playing' | 'paused';
 
+/** Lightning's light (a storm's weather). */
+const FLASH_LIGHT = new THREE.Color('#dfe6ff');
+
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -552,6 +555,16 @@ export class Game {
     this.hemi.color.copy(pal.hemiSky);
     this.hemi.groundColor.copy(pal.hemiGround);
     this.hemi.intensity = pal.hemiIntensity;
+    // A storm's weather: a squall overhead dims the light (the sun most), lightning lights
+    // everything cold and white for a moment.
+    const w = this.world.weather;
+    if (w) {
+      this.sun.intensity *= 1 - w.gloom * 1.4;
+      this.hemi.intensity *= 1 - w.gloom * 0.5;
+      this.hemi.color.lerp(FLASH_LIGHT, Math.min(1, w.flash * 0.7));
+      this.hemi.intensity += w.flash * 1.6;
+      fog.color.lerp(FLASH_LIGHT, w.flash * 0.18);
+    }
     const cam = this.chase.camera;
     const far = Config.render.drawDistance * 1.3;
     if (cam.far !== far) {

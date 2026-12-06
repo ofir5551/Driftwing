@@ -3,12 +3,18 @@ import { Config } from '../core/Config';
 import type { DayCycle } from './DayCycle';
 import { MIST_PARS, mistUniforms } from './Mist';
 import { mirrorUniforms } from '../fx/Mirror';
+import { SWELL_PARS, swellUniforms } from './swell';
 
 const vert = /* glsl */ `
 #include <fog_pars_vertex>
+${SWELL_PARS}
+uniform float uTime;
+uniform float uFar;
 varying vec3 vWorld;
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  // A rough sea heaves (on the fine ring mesh it gets; a calm one stays a flat plane).
+  if (uSwellAmp > 0.0) wp.y += swellLift(wp.xz, uTime, uFar);
   vWorld = wp.xyz;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -20,6 +26,7 @@ void main() {
 const frag = /* glsl */ `
 #include <fog_pars_fragment>
 ${MIST_PARS}
+${SWELL_PARS}
 uniform vec3 uColor;
 uniform vec3 uSky;
 uniform vec3 uSun;
@@ -52,28 +59,44 @@ void main() {
   g += vec2(cos(p.x * 0.11 + t * 0.9), cos(p.y * 0.13 + t * 0.7)) * 0.45;
   g += vec2(cos((p.x + p.y) * 0.21 - t * 1.3), cos((p.x - p.y) * 0.19 + t * 1.1)) * 0.25;
   g += vec2(cos(p.y * 0.53 + t * 2.1), cos(p.x * 0.47 - t * 1.7)) * 0.08;
-  // A rough sea (the Storm Coast): long swells rolling in under the ripples, steeper normals,
-  // and whitecaps breaking on their crests in short-lived patches, combed by the wind.
+  // A rough sea (the Storm Coast): the swell rolling in under the ripples (the same swell
+  // the surface heaves on and the surf breaks to), whitecaps spilling off its crests and
+  // trailing foam behind them, and streaks of foam combed out along the wind.
   float cap = 0.0;
+  float hgt = 0.0;
   if (uRough > 0.0) {
-    float sw = p.x * 0.031 + p.y * 0.017 - t * 0.55;
-    float sw2 = p.x * 0.012 - p.y * 0.027 - t * 0.37;
-    g += vec2(0.031, 0.017) / 0.035 * cos(sw) * 0.9 * uRough;
-    g += vec2(0.012, -0.027) / 0.03 * cos(sw2) * 0.6 * uRough;
-    float crest = max(sin(sw), 0.0) * 0.6 + max(sin(sw2), 0.0) * 0.4;
-    // Caps in small, short-lived patches combed out along the wind, fewer far off (they would
-    // shimmer), dim in the dark.
-    vec2 wq = vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6);
-    float patchN = wvNoise(wq * vec2(0.05, 0.14) + vec2(t * 0.11, -t * 0.07));
-    float fleck = wvNoise(wq * vec2(0.22, 0.6) - vec2(t * 0.4, t * 0.2));
-    float farCap = 1.0 - smoothstep(120.0, 420.0, distance(cameraPosition.xz, p));
-    cap = smoothstep(0.7, 0.95, crest) * smoothstep(0.56, 0.8, patchN) * smoothstep(0.35, 0.7, fleck)
-      * farCap * uRough;
+    hgt = swellHeight(p, t);
+    // Normals exaggerated well past the true slope: the painted look wants the swell's faces
+    // to read from the air.
+    g += swellSlope(p, t) / uSwellK * 1.3 * uRough;
+    float since = fract(swellCount(p, t));
+    float n = floor(swellCount(p, t));
+    float big = swellSet(n, p);
+    float farCap = 1.0 - smoothstep(160.0, 520.0, distance(cameraPosition.xz, p));
+    // Foam patches ride with the crests (a frame moving at the swell's speed).
+    vec2 wq = vec2(dot(p, uSwellDir) - uSwellW / uSwellK * t, dot(p, vec2(-uSwellDir.y, uSwellDir.x)));
+    float patchN = wvNoise(wq * vec2(0.03, 0.07)) * 0.6
+      + wvNoise(wq * vec2(0.09, 0.21) - vec2(0.0, t * 0.05)) * 0.4;
+    float fleck = wvNoise(wq * vec2(0.21, 0.47) - vec2(t * 0.5, t * 0.15)) * 0.6
+      + wvNoise(wq * vec2(0.53, 1.1) + vec2(t * 0.3, 0.0)) * 0.4;
+    // Spilling on the crest, a fading lace behind it.
+    float spill = smoothstep(0.6, 0.95, hgt) * smoothstep(0.4, 0.75, patchN + big * 0.2);
+    float lace = exp(-since * 6.0) * smoothstep(0.0, 0.06, since) * smoothstep(0.42, 0.8, patchN + big * 0.15) * smoothstep(0.3, 0.75, fleck) * 0.4;
+    // Streaks along the wind (gale foam): faint, broken, drifting with the swell.
+    float streak = smoothstep(0.62, 0.9, wvNoise(wq * vec2(0.02, 0.22) + vec2(t * 0.3, 0.0)))
+      * smoothstep(0.45, 0.8, wvNoise(wq * vec2(0.035, 0.06) + 9.1)) * smoothstep(0.25, 0.7, fleck) * 0.22;
+    cap = clamp(max(spill * smoothstep(0.25, 0.7, fleck), lace) + streak, 0.0, 1.0) * farCap * uRough;
   }
   vec3 n = normalize(vec3(-g.x * 0.12, 1.0, -g.y * 0.12));
   vec3 v = normalize(cameraPosition - vWorld);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 col = mix(uColor, uSky * 0.9, 0.1 + fres * 0.55);
+  // The swell's shape in its colour: dark slate in the troughs, the crests' thin faces lit
+  // through with the sea's own green.
+  if (uRough > 0.0) {
+    col *= 1.0 + 0.16 * hgt * uRough;
+    col = mix(col, uColor * vec3(1.15, 1.55, 1.4) + vec3(0.0, 0.02, 0.015), smoothstep(0.45, 1.0, hgt) * 0.4 * uRough * (1.0 - fres));
+  }
   vec3 h = normalize(uSunDir + v);
   float glint = pow(max(dot(n, h), 0.0), 220.0);
   col += uSun * glint * 1.4 * smoothstep(-0.05, 0.1, uSunDir.y);
@@ -110,6 +133,10 @@ void main() {
 export class Water {
   readonly mesh: THREE.Mesh;
   private readonly u: Record<string, THREE.IUniform>;
+  /** The calm sea: one quad. */
+  private readonly flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  /** A heaving sea: rings round the camera, fine near it (made on first need). */
+  private rings: THREE.BufferGeometry | null = null;
 
   constructor() {
     this.u = THREE.UniformsUtils.merge([
@@ -122,10 +149,11 @@ export class Water {
         uTime: { value: 0 },
         uClarity: { value: 0 },
         uRough: { value: 0 },
+        uFar: { value: 900 },
       },
     ]);
-    // Shared (not cloned by merge), so the level's mist reaches the water too.
-    Object.assign(this.u, mistUniforms, mirrorUniforms);
+    // Shared (not cloned by merge), so the level's mist and swell reach the water too.
+    Object.assign(this.u, mistUniforms, mirrorUniforms, swellUniforms);
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
       vertexShader: vert,
@@ -134,7 +162,7 @@ export class Water {
       fog: true,
       depthWrite: false,
     });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
+    this.mesh = new THREE.Mesh(this.flat, mat);
     this.mesh.renderOrder = 1; // after terrain so the lakebed shows through near shores
   }
 
@@ -150,7 +178,46 @@ export class Water {
     this.u.uSunDir.value.copy(day.sunDir);
     this.u.uTime.value = time;
     const size = Config.render.drawDistance * 2.2;
+    const heave = rough > 0 && swellUniforms.uSwellAmp.value > 0;
+    if (heave && !this.rings) this.rings = ringGeometry();
+    const geo = heave ? this.rings! : this.flat;
+    if (this.mesh.geometry !== geo) this.mesh.geometry = geo;
+    this.u.uFar.value = Math.min(900, size * 0.4);
     this.mesh.scale.set(size, 1, size);
     this.mesh.position.set(cam.position.x, Config.world.waterLevel, cam.position.z);
   }
+}
+
+/** Rings of the heaving sea: from the centre out to radius 0.5, spaced wider as they go. */
+const RINGS = 60;
+const SPOKES = 128;
+const GROW = 0.058;
+
+function ringGeometry(): THREE.BufferGeometry {
+  const pos = new Float32Array((RINGS * SPOKES + 1) * 3);
+  const span = Math.exp(RINGS * GROW) - 1;
+  let o = 3;
+  for (let i = 1; i <= RINGS; i++) {
+    const r = (0.5 * (Math.exp(i * GROW) - 1)) / span;
+    for (let k = 0; k < SPOKES; k++) {
+      const a = (k / SPOKES) * Math.PI * 2;
+      pos[o++] = Math.cos(a) * r;
+      pos[o++] = 0;
+      pos[o++] = Math.sin(a) * r;
+    }
+  }
+  const idx: number[] = [];
+  for (let k = 0; k < SPOKES; k++) idx.push(0, 1 + ((k + 1) % SPOKES), 1 + k);
+  for (let i = 0; i < RINGS - 1; i++)
+    for (let k = 0; k < SPOKES; k++) {
+      const a = 1 + i * SPOKES + k;
+      const b = 1 + i * SPOKES + ((k + 1) % SPOKES);
+      const c = a + SPOKES;
+      const d = b + SPOKES;
+      idx.push(a, b, c, b, d, c);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
 }

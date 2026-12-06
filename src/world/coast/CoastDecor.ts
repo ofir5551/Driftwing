@@ -34,6 +34,7 @@ import {
   turfHouseGeometry,
 } from './shapes';
 import { Surf } from './Surf';
+import { Crashes } from './Crashes';
 
 /** How far each prop kind is drawn: 0 always, 1 within propDistance, 2 within smallPropDistance. */
 const RANGE = [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 2];
@@ -67,6 +68,8 @@ const WHITE_BIRD = new THREE.Color(3.6, 3.6, 3.5);
 export class CoastDecor implements ChunkDecor<CoastChunk> {
   readonly group = new THREE.Group();
   readonly surf = new Surf();
+  readonly crashes = new Crashes();
+  private time = 0;
   private readonly material = propMaterial();
   private readonly rock = rockMaterial();
   private readonly paneMaterial = new THREE.MeshBasicMaterial({ color: DAY_PANE.clone() });
@@ -134,7 +137,7 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     }
     this.birds = this.make(flockBirdGeometry(), 3000, 'gannets', this.material);
     this.panes = this.make(glassGeometry(), 1500, 'glow', this.paneMaterial);
-    this.group.add(this.contact.mesh, this.surf.mesh);
+    this.group.add(this.contact.mesh, this.surf.mesh, this.crashes.mesh);
   }
 
   private make(
@@ -246,6 +249,7 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     commitInstances(this.panes, np);
     this.contact.end();
     this.surf.rebuild(items, px, pz);
+    this.crashes.rebuild(items, px, pz, this.time);
   }
 
   private readonly ground = (x: number, z: number): number => this.layout.height(x, z);
@@ -284,6 +288,8 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     const night = smoothstep(0.08, 0.6, day.palette.stars) * Config.coast.lights;
     this.paneMaterial.color.copy(DAY_PANE).lerp(NIGHT_PANE, night);
     this.surf.frame(time, day);
+    this.crashes.light(this.surf.lit, this.surf.shade);
+    this.time = time;
   }
 
   dispose(): void {
@@ -304,5 +310,6 @@ export class CoastDecor implements ChunkDecor<CoastChunk> {
     this.rock.dispose();
     this.paneMaterial.dispose();
     this.surf.dispose();
+    this.crashes.dispose();
   }
 }

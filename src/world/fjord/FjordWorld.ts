@@ -19,7 +19,7 @@ import { fjordFinds } from './finds';
 import { withFjordRock } from './rock';
 import { fjordCover } from './cover';
 import { AuroraReflection, FogBanks } from './atmosphere';
-import { fallUniforms, fjordUniforms } from './materials';
+import { fjordUniforms, setFallLight } from './materials';
 import { fjordDestinations } from './destinations';
 import type { DestinationSource } from '../Destinations';
 
@@ -264,20 +264,7 @@ export class FjordWorld implements World {
     // The aurora in the calm water near the shore, as bright as the sky's own (Sky's rule).
     this.reflection.frame(Math.max(0, (p.stars - 0.25) / 0.75) * K.aurora * LL.reflect, time);
     fjordUniforms.uFjTime.value = time;
-    // Waterfalls: white water lit by the hour (the sun and the sky), shaded by the sky alone.
-    const F = fallUniforms;
-    tmp.copy(p.sun).multiplyScalar(p.sunIntensity * 0.35 * smoothstep(-0.05, 0.25, day.sunDir.y));
-    F.uLight.value
-      .copy(p.hemiSky)
-      .multiplyScalar(p.hemiIntensity * 0.55)
-      .add(tmp);
-    F.uShade.value
-      .copy(p.hemiSky)
-      .multiplyScalar(p.hemiIntensity * 0.42)
-      .lerp(p.water, 0.3);
-    F.uFogColor.value.copy(p.fog);
-    F.uFogFar.value = Config.render.drawDistance;
-    F.uFalls.value = K.falls;
+    setFallLight(day, K.falls);
     this.decor.frame(day);
     (this.lamp.material as THREE.MeshBasicMaterial).color
       .copy(DAY_LAMP)

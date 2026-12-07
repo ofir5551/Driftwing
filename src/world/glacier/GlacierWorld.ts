@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Config } from '../../core/Config';
 import { smoothstep } from '../../core/math';
-import type { World } from '../../levels/World';
+import type { Rumble, World } from '../../levels/World';
 import type { FlightInput, FlightState } from '../../player/FlightModel';
 import { avoidSolids, glanceOffWall } from '../city/collide';
 import { ChunkManager } from '../ChunkManager';
@@ -17,9 +17,13 @@ import { Dust } from './Dust';
 import { glacierFinds } from './finds';
 import { GlacierDecor, type GlacierChunk } from './GlacierDecor';
 import { GlacierLayout, type Berg, type Station } from './GlacierLayout';
+import type { Ship } from './GlacierSites';
 import { GlacierPlanner } from './GlacierWisps';
 import { createGlacierGeometry, fillGlacier, glacierColor, withGlacierLand } from './land';
 import { iceUniforms } from './materials';
+import { setFallLight } from '../fjord/materials';
+import { Calving } from './Calving';
+import { GlacierLife } from './Life';
 import { Whales } from './Whales';
 
 const WHITE = new THREE.Color('#fff');
@@ -47,9 +51,12 @@ export class GlacierWorld implements World {
   private readonly decor: GlacierDecor;
   private readonly whales: Whales;
   private readonly dust: Dust;
+  private readonly calving: Calving;
+  private readonly life: GlacierLife;
   private readonly n = { x: 0, y: 0, z: 0 };
   private readonly bergs: Berg[] = [];
   private readonly stations: Station[] = [];
+  private readonly ships: Ship[] = [];
 
   constructor(seed: number) {
     const L = (this.layout = new GlacierLayout(seed));
@@ -83,7 +90,15 @@ export class GlacierWorld implements World {
     this.planner = new GlacierPlanner(L);
     this.whales = new Whales(L);
     this.dust = new Dust(seed);
-    this.group.add(this.chunks.group, this.whales.group, this.dust.mesh);
+    this.calving = new Calving(L);
+    this.life = new GlacierLife(L);
+    this.group.add(
+      this.chunks.group,
+      this.whales.group,
+      this.dust.mesh,
+      this.calving.group,
+      this.life.group,
+    );
   }
 
   flightGround(x: number, z: number): number {
@@ -113,7 +128,7 @@ export class GlacierWorld implements World {
     let g = L.ground(x, z);
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2;
-      g = Math.max(g, L.height(x + Math.sin(a) * 22, z + Math.cos(a) * 22) + 4);
+      g = Math.max(g, L.ground(x + Math.sin(a) * 22, z + Math.cos(a) * 22) + 4);
     }
     for (const b of L.bergsNear(x, z, 24, this.bergs)) g = Math.max(g, b.h + 8);
     for (const a of L.nearArches(x, z)) {
@@ -124,20 +139,33 @@ export class GlacierWorld implements World {
     if (Math.hypot(x - G.x, z - G.z) < G.r * 2) g = Math.max(g, G.y0 + G.h * 1.2 + 24);
     for (const s of L.stationsNear(x, z, 30, this.stations))
       g = Math.max(g, s.mast.y0 + s.mast.h + 8);
+    if (L.sites.shipsNear(x, z, 20, this.ships).length > 0) g = Math.max(g, 40);
     return g;
+  }
+
+  /** A calving's boom, for the audio. */
+  get rumble(): Rumble {
+    return this.calving.rumble;
   }
 
   prime(px: number, pz: number): void {
     this.chunks.prime(px, pz);
     this.whales.update(px, pz);
+    this.life.update(px, pz);
   }
 
   update(px: number, pz: number): void {
     this.chunks.update(px, pz);
     this.whales.update(px, pz);
+    this.life.update(px, pz);
   }
 
-  frame(_dt: number, time: number, day: DayCycle): void {
+  bird(x: number, y: number, z: number, yaw: number, speed: number): void {
+    this.calving.bird(x, z, yaw);
+    this.life.bird(x, y, z, yaw, speed);
+  }
+
+  frame(dt: number, time: number, day: DayCycle): void {
     const K = Config.glacier;
     const pal = day.palette;
     const night = smoothstep(0.08, 0.6, pal.stars);
@@ -157,9 +185,13 @@ export class GlacierWorld implements World {
     I.uIceDeep.value.copy(DEEP).lerp(DEEP_NIGHT, night);
     I.uIceGlow.value = K.iceGlow;
     I.uGlints.value = K.glints * (1 - 0.6 * night);
+    I.uIceTime.value = time;
+    setFallLight(day, K.falls);
     this.decor.frame(day, time);
     this.whales.frame(time, day);
     this.dust.frame(time, day);
+    this.calving.frame(dt, day);
+    this.life.frame(dt, time);
   }
 
   assist(s: FlightState, input: FlightInput): void {
@@ -231,6 +263,8 @@ export class GlacierWorld implements World {
     this.chunks.dispose();
     this.whales.dispose();
     this.dust.dispose();
+    this.calving.dispose();
+    this.life.dispose();
     mistUniforms.uMist.value = 0;
     mistUniforms.uMistFar.value = 0;
     mistUniforms.uMistColor.value.copy(WHITE);

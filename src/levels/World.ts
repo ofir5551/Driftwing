@@ -85,6 +85,8 @@ export interface World {
   arrived?(id: string): void;
   /** The weather where the bird is, for a level with a storm (light, sound; read each frame). */
   readonly weather?: Weather;
+  /** A rumble due now (ice calving), sounded once by the audio, which clears it. */
+  readonly rumble?: Rumble;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
@@ -104,6 +106,12 @@ export interface Weather {
   thunder: number;
   /** 0..1: how close that thunder struck (a sharp crack, or a far rumble). */
   thunderNear: number;
+}
+
+/** A one-off rumble for the audio: loudness 0..1 (0: none) and how near (0 far .. 1 close). */
+export interface Rumble {
+  loud: number;
+  near: number;
 }
 
 export interface Spawn {

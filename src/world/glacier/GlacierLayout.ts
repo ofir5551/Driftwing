@@ -2,6 +2,7 @@ import { Config } from '../../core/Config';
 import { angleDelta, clamp, lerp, smoothstep } from '../../core/math';
 import { softAbs } from '../fjord/FjordLayout';
 import { createNoise2D, fbm, hash2, type Noise2D } from '../noise';
+import { GlacierSites } from './GlacierSites';
 
 /**
  * The Glacier Shelf's plan as one pure, seeded function of position (no Three.js,
@@ -125,8 +126,8 @@ const CELL_CACHE = 6000;
  * hash2 of a grid cell, offset far from the origin: hash2(-x, -z) equals hash2(x, z) when both
  * are odd, which would place identical things in cells mirrored through the spawn.
  */
-const cellHash = (i: number, j: number, seed: number) => hash2(i + 7919, j + 4513, seed);
-const cellKey = (i: number, j: number) => (i + 0x8000) * 0x10000 + (j + 0x8000);
+export const cellHash = (i: number, j: number, seed: number) => hash2(i + 7919, j + 4513, seed);
+export const cellKey = (i: number, j: number) => (i + 0x8000) * 0x10000 + (j + 0x8000);
 
 /** Smooth minimum: min(a, b) with the corner rounded over `k`. */
 function smin(a: number, b: number, k: number): number {
@@ -174,6 +175,13 @@ export class GlacierLayout {
   private readonly nNun: Noise2D;
   private readonly nPeak: Noise2D;
   private readonly nField: Noise2D;
+  private readonly nMelt: Noise2D;
+  private readonly nStream: Noise2D;
+  private readonly nMeander: Noise2D;
+  /** Kept dry round the home station and huddle (set as they are placed). */
+  private readonly dry: number[] = [];
+  /** Seracs, sled tracks, ships and the meltwater falls (pure; reads this layout). */
+  readonly sites: GlacierSites;
   private readonly arches = new Map<number, IceArch | null>();
   private readonly bergs = new Map<number, Berg | null>();
   private readonly stations = new Map<number, Station | null>();
@@ -195,11 +203,15 @@ export class GlacierLayout {
     this.nNun = createNoise2D(seed + 1107);
     this.nPeak = createNoise2D(seed + 1108);
     this.nField = createNoise2D(seed + 1109);
+    this.nMelt = createNoise2D(seed + 1110);
+    this.nStream = createNoise2D(seed + 1111);
+    this.nMeander = createNoise2D(seed + 1112);
     this.findSpawn();
     this.placeGate();
     this.home = this.placeHome();
     this.huddle = this.placeHuddle();
     this.placing = false;
+    this.sites = new GlacierSites(this);
   }
 
   // --- Rifts and the sea -----------------------------------------------------------------------
@@ -307,7 +319,7 @@ export class GlacierLayout {
   }
 
   /** Walk `dist` m down the rift from (x, z) heading `yaw`; writes the end and heading. */
-  private walk(
+  walk(
     x: number,
     z: number,
     yaw: number,
@@ -405,6 +417,7 @@ export class GlacierLayout {
       x += rx * 3;
       z += rz * 3;
     }
+    this.dry.push(x - rx * 20, z - rz * 20, 95);
     return this.makeStation(x, z, Math.atan2(-rx, -rz), 0.61, true);
   }
 
@@ -421,6 +434,7 @@ export class GlacierLayout {
       x += rx * 3;
       z += rz * 3;
     }
+    this.dry.push(x, z, 40);
     return { x, z, y: this.height(x, z), r: 11, seed: 0.42, home: true };
   }
 
@@ -462,7 +476,68 @@ export class GlacierLayout {
     const top = this.top(x, z);
     const t = Math.min(b / K.face, 1);
     const u = 1 - (1 - t) * (1 - t) * (1 - t);
-    return lerp(0.6, top, u) + this.peak(x, z, b);
+    const pk = this.peak(x, z, b);
+    const y = lerp(0.6, top, u) + pk;
+    if (b < 7) return y;
+    // Meltwater lies a little below the snow, its banks rounding down into it.
+    const m = this.melt(x, z, b, pk);
+    return m > -1.5 ? y - K.meltDepth * smoothstep(-1.5, 2, m) : y;
+  }
+
+  // --- Meltwater -------------------------------------------------------------------------------
+
+  /**
+   * Signed metres into a meltwater stream at (x, z) (positive in its water), from the streams'
+   * noise alone: they run along its zero contour, meandering (the line is warped by a finer
+   * noise), right across the shelf and over the lip wherever they meet an edge.
+   */
+  stream(x: number, z: number): number {
+    const K = Config.glacier;
+    const f = K.streamScale;
+    const wx = x + 38 * this.nMeander(x * 0.0055, z * 0.0055);
+    const wz = z + 38 * this.nMeander(x * 0.0055 + 9.1, z * 0.0055 - 3.7);
+    const e = 3;
+    const v = this.nStream(wx * f, wz * f);
+    const gx = (this.nStream((wx + e) * f, wz * f) - v) / e;
+    const gz = (this.nStream(wx * f, (wz + e) * f) - v) / e;
+    // The width breathes along the stream.
+    const w = K.streamWidth * (0.75 + 0.5 * this.nMeander(x * 0.012 + 4, z * 0.012));
+    return w - Math.abs(v) / Math.max(Math.hypot(gx, gz), 1e-7);
+  }
+
+  /** Signed metres into a meltwater pool at (x, z) (positive in its water), from its noise. */
+  private pool(x: number, z: number): number {
+    const K = Config.glacier;
+    const f = K.poolScale;
+    const e = 4;
+    const v = this.nMelt(x * f, z * f) - K.pools;
+    const gx = (this.nMelt((x + e) * f, z * f) - v - K.pools) / e;
+    const gz = (this.nMelt(x * f, (z + e) * f) - v - K.pools) / e;
+    return v / Math.max(Math.hypot(gx, gz), 1e-7);
+  }
+
+  /**
+   * Signed metres into the meltwater at (x, z), given its bank and nunatak height (positive
+   * in the water of a pool or stream; -8 far from any): turquoise pools back from the edges,
+   * streams running off the lip. None on the rock, round the home station and huddle, or
+   * within a few metres of the edge (a stream stops at the lip, where it falls).
+   */
+  melt(x: number, z: number, b: number, pk: number): number {
+    if (b < 7 || pk > 3) return -8;
+    const K = Config.glacier;
+    let m = Math.min(this.stream(x, z), b - 8.5);
+    if (b > K.poolBack) m = Math.max(m, Math.min(this.pool(x, z), b - K.poolBack));
+    m = Math.min(m, 2 - pk);
+    const D = this.dry;
+    for (let k = 0; k < D.length; k += 3)
+      m = Math.min(m, Math.hypot(x - D[k], z - D[k + 1]) - D[k + 2]);
+    return clamp(m, -8, 8);
+  }
+
+  /** The meltwater at (x, z) (see `melt`), its bank and peak found. */
+  meltAt(x: number, z: number): number {
+    const b = this.bank(x, z);
+    return this.melt(x, z, b, b > 7 ? this.peak(x, z, b) : 0);
   }
 
   /** What the bird flies over: the terrain, or a hut's roof or a radome. */
@@ -489,7 +564,7 @@ export class GlacierLayout {
         if (q < d.r) y = Math.max(y, d.y0 + Math.sqrt(d.r * d.r - q * q));
       }
     }
-    return y;
+    return this.placing ? y : Math.max(y, this.sites.seracTop(x, z));
   }
 
   /** 0..1: a field of crevasses here (in bands near the edges, where the ice flexes). */
@@ -500,14 +575,16 @@ export class GlacierLayout {
 
   /**
    * The terrain's painted-ground attribute at a vertex (land.ts): distance from the water's
-   * edge (m, clamped), the share of bare rock (a nunatak's flank), and the crevasse field.
+   * edge (m, clamped), the share of bare rock (a nunatak's flank), the crevasse field, and
+   * the meltwater (signed metres into it).
    */
   landAt(x: number, z: number, out: Float32Array, o: number): void {
     const b = this.bank(x, z);
     out[o] = clamp(b, -40, 250);
-    const pk = b > 80 ? this.peak(x, z, b) : 0;
+    const pk = b > 7 ? this.peak(x, z, b) : 0;
     out[o + 1] = smoothstep(3, 18, pk);
     out[o + 2] = b > 8 ? this.crevasses(x, z, b) : 0;
+    out[o + 3] = this.melt(x, z, b, pk);
   }
 
   // --- Arches ----------------------------------------------------------------------------------
@@ -802,19 +879,22 @@ export class GlacierLayout {
     const C = K.stationCell;
     const s = this.seed;
     if (cellHash(i, j, s + 1151) > K.stationChance) return null;
-    const x = (i + 0.2 + 0.6 * cellHash(i, j, s + 1152)) * C;
-    const z = (j + 0.2 + 0.6 * cellHash(i, j, s + 1153)) * C;
-    const b = this.bank(x, z);
-    if (b < 40 || b > 130 || this.peak(x, z, b) > 0.5) return null;
-    if (Math.hypot(x - this.home.x, z - this.home.z) < 900) return null;
-    // Facing the water: down the bank's slope.
-    const e = 4;
-    const gx = this.bank(x + e, z) - this.bank(x - e, z);
-    const gz = this.bank(x, z + e) - this.bank(x, z - e);
-    const st = this.makeStation(x, z, Math.atan2(-gx, -gz), cellHash(i, j, s + 1154), false);
-    // Every hut on the shelf's flat top, back from the lip.
-    for (const h of st.huts) if (this.bank(h.x, h.z) < 22) return null;
-    return st;
+    // A few tries round the cell for a site back from an edge, clear of rock and meltwater.
+    for (let t = 0; t < 6; t++) {
+      const x = (i + 0.15 + 0.7 * cellHash(i, j, s + 1152 + t * 7)) * C;
+      const z = (j + 0.15 + 0.7 * cellHash(i, j, s + 1153 + t * 7)) * C;
+      const b = this.bank(x, z);
+      if (b < 40 || b > 130 || this.peak(x, z, b) > 0.5) continue;
+      if (Math.hypot(x - this.home.x, z - this.home.z) < 900) continue;
+      // Facing the water: down the bank's slope.
+      const e = 4;
+      const gx = this.bank(x + e, z) - this.bank(x - e, z);
+      const gz = this.bank(x, z + e) - this.bank(x, z - e);
+      const st = this.makeStation(x, z, Math.atan2(-gx, -gz), cellHash(i, j, s + 1154), false);
+      // Every hut on the shelf's flat top, back from the lip.
+      if (st.huts.every((h) => this.bank(h.x, h.z) >= 22 && this.meltAt(h.x, h.z) < -5)) return st;
+    }
+    return null;
   }
 
   /** Every station within `radius` (m) of (x, z), the home one included, into `out`. */
@@ -951,7 +1031,7 @@ export class GlacierLayout {
 
   /**
    * Top of whatever solid contains the point grown by `margin`, or -Infinity: an arch, an
-   * iceberg, a mast, or a cliff (terrain above the water), so the city's look-ahead veers
+   * iceberg, a mast, a ship, or a cliff (terrain above the water), so the city's look-ahead veers
    * along the rift instead of climbing into the ice, and eases under an arch's span. Same
    * contract as the city's boxes.
    */
@@ -959,6 +1039,7 @@ export class GlacierLayout {
     for (const a of this.nearArches(x, z)) if (this.inArch(a, x, y, z, margin)) return this.hit[4];
     if (y < 80 && this.bergAt(x, y, z, margin)) return this.hit[4];
     if (this.mastAt(x, y, z, margin)) return this.hit[4];
+    if (this.sites.shipAt(x, y, z, margin)) return this.hit[4];
     const g = this.height(x, z);
     if (g < 2.5 || y > g + margin) return -Infinity;
     const H = this.hit;
@@ -972,7 +1053,7 @@ export class GlacierLayout {
   }
 
   /**
-   * Push a point out of an arch, a berg or a mast (grown by margin), the shortest way: for an
+   * Push a point out of an arch, a berg, a mast or a ship (grown by margin), the shortest way: for an
    * arch up over its back, down under its span, out of its legs or off its faces; for a berg
    * or a mast straight out from its axis or up over its top. Terrain is the flight model's
    * floor, not pushed here. Returns the distance moved; the normal goes in `n`.
@@ -998,6 +1079,8 @@ export class GlacierLayout {
     if (b) moved += this.pushBerg(b, p, margin, n);
     const st = this.mastAt(p.x, p.y, p.z, margin);
     if (st) moved += this.pushMast(st, p, margin, n);
+    const ship = this.sites.shipAt(p.x, p.y, p.z, margin);
+    if (ship) moved += this.sites.pushShip(ship, p, margin, n);
     return moved;
   }
 
@@ -1130,10 +1213,11 @@ export class GlacierLayout {
     if (y < Math.max(this.ground(x, z), Config.world.waterLevel) + margin) return false;
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2;
-      if (this.height(x + Math.sin(a) * margin, z + Math.cos(a) * margin) > y - 2) return false;
+      if (this.ground(x + Math.sin(a) * margin, z + Math.cos(a) * margin) > y - 2) return false;
     }
     for (const a of this.nearArches(x, z)) if (this.inArch(a, x, y, z, margin)) return false;
     if (y < 80 && this.bergAt(x, y, z, margin)) return false;
+    if (this.sites.shipAt(x, y, z, margin)) return false;
     return !this.mastAt(x, y, z, margin);
   }
 }

@@ -290,23 +290,28 @@ you back to choose again).
   the sun skimming the horizon in peach and gold and never quite setting. The silent one: rifts
   between sheer cliffs of blue ice, arches of ice over them to thread, crevasse fields and dark
   peaks standing out of the snow, and beyond the calving front a dark sea of icebergs, tabular,
-  peaked and domed, with whales blowing among them. The flight opens low down a rift toward the
-  Blue Gate, a great arch with the sun behind it; a research station of red and yellow huts
-  stands on the shelf beside it, and an emperor huddle a little further on. Wisps run down the
-  rifts, lining up to thread every arch, and out at sea round the bergs and along the face.
-  Diamond dust glints in the air, a halo and sundogs ring the low sun, and sea smoke lies on
-  the water in the polar night. The music is a glass harmonica, each note bowed rather than
-  struck.
+  peaked and domed, with whales and pods of orcas among them. The flight opens low down a rift
+  toward the Blue Gate, a great arch with the sun behind it; a research station of red and
+  yellow huts stands on the shelf beside it, its red icebreaker moored at the ice below, and an
+  emperor huddle a little further on; past the gate an old sailing ship lies frozen into the
+  rift. The shelf's top holds turquoise meltwater lakes and streams that pour off the lips as
+  falls, leaning seracs along the edges, and sled tracks flagged out to field camps of tents.
+  Now and then a slab of cliff calves into the sea with a boom; bands of penguins porpoise down
+  the rifts, others toboggan from the huddles, and snow petrels come to fly alongside. Wisps
+  run down the rifts, lining up to thread every arch, and out at sea round the bergs and along
+  the face. Diamond dust glints in the air, a halo and sundogs ring the low sun, and sea smoke
+  lies on the water in the polar night, the station's lamps lit. The music is a glass
+  harmonica, each note bowed rather than struck.
 
 ![Glacier Shelf title screen](docs/screenshots/glacier-title.jpg)
 
-| Down the rift to the Blue Gate                | The station on the shelf                         |
-| --------------------------------------------- | ------------------------------------------------ |
-| ![Gate](docs/screenshots/glacier-gate.jpg)    | ![Station](docs/screenshots/glacier-station.jpg) |
-| **A berg off the calving front, and sundogs** | **The rifts by day**                             |
-| ![Sea](docs/screenshots/glacier-sea.jpg)      | ![Rifts](docs/screenshots/glacier-rifts.jpg)     |
-| **The polar night**                           |                                                  |
-| ![Night](docs/screenshots/glacier-night.jpg)  |                                                  |
+| Down the rift to the Blue Gate               | The station and its icebreaker                   |
+| -------------------------------------------- | ------------------------------------------------ |
+| ![Gate](docs/screenshots/glacier-gate.jpg)   | ![Station](docs/screenshots/glacier-station.jpg) |
+| **Meltwater falls, seracs and lakes**        | **A berg off the calving front, and sundogs**    |
+| ![Shelf](docs/screenshots/glacier-shelf.jpg) | ![Sea](docs/screenshots/glacier-sea.jpg)         |
+| **The rifts by day**                         | **The polar night**                              |
+| ![Rifts](docs/screenshots/glacier-rifts.jpg) | ![Night](docs/screenshots/glacier-night.jpg)     |
 
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
@@ -455,8 +460,12 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
 - **Glacier Shelf**: the rifts, the sea, the arches, bergs, stations and life are pure
   functions of position (`src/world/glacier/`). Rifts run along a noise's zero contour between
   cliffs that are terrain on a fine lattice, painted per pixel as blue ice (strata, flutes, a
-  wave-cut notch); arches, bergs and masts are solids the bird glances off, skims or slips
-  under. The halo and sundogs are painted in the sky round the low sun.
+  wave-cut notch); arches, bergs, masts and ships are solids the bird glances off, skims or
+  slips under. Meltwater and sled tracks are painted in the terrain shader from per-vertex
+  signed distances; the falls reuse Aurora Fjords' ribbons on their own path off the lip.
+  Calving picks a cliff ahead that faces the bird, and its boom reaches the bird as long after
+  as sound takes to cross the water. The halo and sundogs are painted in the sky round the low
+  sun.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

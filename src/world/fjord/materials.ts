@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { Config } from '../../core/Config';
+import { smoothstep } from '../../core/math';
+import type { DayCycle } from '../DayCycle';
 import { withMist } from '../Mist';
 import { getToonGradient } from '../Terrain';
 
@@ -120,6 +123,29 @@ export const fallUniforms = {
   uFogFar: { value: 1000 },
   uFalls: { value: 1 },
 };
+
+const fallSun = new THREE.Color();
+
+/**
+ * Light the falls for the hour (each world with falls calls it every frame): white water lit
+ * by the sun and the sky, shaded by the sky alone, fogged as far as the view reaches.
+ */
+export function setFallLight(day: DayCycle, strength: number): void {
+  const p = day.palette;
+  const F = fallUniforms;
+  fallSun.copy(p.sun).multiplyScalar(p.sunIntensity * 0.35 * smoothstep(-0.05, 0.25, day.sunDir.y));
+  F.uLight.value
+    .copy(p.hemiSky)
+    .multiplyScalar(p.hemiIntensity * 0.55)
+    .add(fallSun);
+  F.uShade.value
+    .copy(p.hemiSky)
+    .multiplyScalar(p.hemiIntensity * 0.42)
+    .lerp(p.water, 0.3);
+  F.uFogColor.value.copy(p.fog);
+  F.uFogFar.value = Config.render.drawDistance;
+  F.uFalls.value = strength;
+}
 
 const FALL_FOG = /* glsl */ `
 uniform vec3 uFogColor;

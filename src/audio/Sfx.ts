@@ -589,4 +589,31 @@ export class Sfx {
     src.start(t, Math.random() * 1.5);
     src.stop(Math.max(at + 0.6, t + dur + 0.1));
   }
+  /**
+   * Ice calving off a cliff into the sea, as it reaches the bird: a sharp crack when near, a
+   * deep boom felt more than heard (a sine sinking under the low rumble of the slab going
+   * down), and the slap and wash of the water thrown up.
+   */
+  calve(loud: number, near: number): void {
+    const ctx = this.engine.ctx;
+    if (!ctx || loud <= 0) return;
+    const t = ctx.currentTime + 0.01;
+    if (near > 0.3) this.burst('bandpass', 2600, 500, 1.1, 0.16 * loud * near, 0.45, 0.003);
+    // The boom.
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(62, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 2.2);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.5 * loud, t + 0.05);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    osc.connect(og).connect(this.engine.sfxBus);
+    osc.onended = () => og.disconnect();
+    osc.start(t);
+    osc.stop(t + 2.5);
+    // The rumble, and the water's slap and wash after it.
+    this.burst('lowpass', 260, 60, 0.8, 0.45 * loud, 3.2, 0.06);
+    this.burst('bandpass', 1100, 260, 0.7, 0.22 * loud, 2.4, 0.12, 0.25);
+  }
 }

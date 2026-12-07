@@ -10,6 +10,17 @@ import {
   tableBergGeometry,
 } from '../src/world/glacier/geometry';
 import { GlacierScatter } from '../src/world/glacier/GlacierScatter';
+import {
+  calveSpot,
+  orcaPose,
+  penguinPose,
+  SHIP,
+  SHIP_PARTS,
+  TRACK_PTS,
+  type PenguinPose,
+} from '../src/world/glacier/GlacierSites';
+import type { Fall } from '../src/world/fjord/FjordSites';
+import { PS, PTS, WALL } from '../src/world/fjord/Waterfalls';
 import { GlacierWorld } from '../src/world/glacier/GlacierWorld';
 import { flyBot } from './helpers';
 
@@ -111,6 +122,124 @@ describe('glacier layout', () => {
     expect(a).toEqual(b);
     // The home station's huts are in it.
     expect(a.sites.length).toBeGreaterThan(0);
+  });
+});
+
+describe('glacier sites', () => {
+  it('moors an icebreaker below the home station and freezes an old ship in down the rift', () => {
+    for (const seed of SEEDS) {
+      const L = new GlacierLayout(seed);
+      const ship = L.sites.shipOf(L.home);
+      expect(ship, `seed ${seed}`).not.toBeNull();
+      expect(ship!.kind).toBe(SHIP.Icebreaker);
+      // On the water, near its station, its near side clear of the ice.
+      expect(L.bank(ship!.x, ship!.z)).toBeLessThan(-5);
+      expect(Math.hypot(ship!.x - L.home.x, ship!.z - L.home.z)).toBeLessThan(150);
+      const W = L.sites.wreckHome;
+      expect(W, `seed ${seed}`).not.toBeNull();
+      expect(L.bank(W!.x, W!.z)).toBeLessThan(-3);
+    }
+  });
+
+  it("pushes the bird off a ship's side and up over its deck", () => {
+    const L = new GlacierLayout(1337);
+    const s = L.sites.shipOf(L.home)!;
+    const n = { x: 0, y: 0, z: 0 };
+    const hull = SHIP_PARTS[SHIP.Icebreaker][0];
+    // Beside the hull just inside its side, low: out sideways.
+    const ux = Math.cos(s.yaw);
+    const uz = -Math.sin(s.yaw);
+    const side = { x: s.x + ux * (hull[0] - 0.3), y: 3, z: s.z + uz * (hull[0] - 0.3) };
+    expect(L.pushPoint(side, 1.5, n)).toBeGreaterThan(0);
+    expect(n.y).toBe(0);
+    expect(n.x * ux + n.z * uz).toBeGreaterThan(0.99);
+    expect(L.solidTop(side.x, side.y, side.z, 1.4)).toBe(-Infinity);
+    // Just below the deck aft, mid-ship: up.
+    const deck = { x: s.x - Math.sin(s.yaw) * 30, y: hull[4] - 0.5, z: s.z - Math.cos(s.yaw) * 30 };
+    expect(L.pushPoint(deck, 1.5, n)).toBeGreaterThan(0);
+    expect(n.y).toBe(1);
+    expect(deck.y).toBeGreaterThanOrEqual(hull[4] + 1.4);
+    expect(L.clear(s.x, 40, s.z, 5)).toBe(true);
+  });
+
+  it('pours the meltwater streams off the lips, every fall held clear of the ice face', () => {
+    const L = new GlacierLayout(1337);
+    const falls: Fall[] = [];
+    for (let j = -3; j < 3; j++)
+      for (let i = -3; i < 3; i++) L.sites.falls(i * 160, j * 160, 160, falls);
+    expect(falls.length).toBeGreaterThan(3);
+    const path = new Float32Array(PTS * PS);
+    for (const f of falls) {
+      L.sites.fallPath(f, 0, path);
+      for (let k = 0; k < PTS; k++) {
+        const o = k * PS;
+        for (let q = 0; q < PS; q++) expect(Number.isFinite(path[o + q])).toBe(true);
+        // Every point of the falling water stands in the air in front of the ice.
+        if (k > 0 && k <= WALL)
+          expect(path[o + 1]).toBeGreaterThan(L.height(path[o], path[o + 2]) - 0.05);
+      }
+      // It reaches the sea.
+      expect(path[WALL * PS + 1]).toBeLessThan(1);
+    }
+  });
+
+  it('lays meltwater on the shelf but none round the home station, and sled tracks on the ice', () => {
+    const L = new GlacierLayout(1337);
+    let wet = 0;
+    let n = 0;
+    for (let z = -1500; z < 1500; z += 25)
+      for (let x = -1500; x < 1500; x += 25) {
+        if (L.bank(x, z) < 50) continue;
+        n++;
+        if (L.meltAt(x, z) > 0) wet++;
+      }
+    expect(wet / n).toBeGreaterThan(0.02);
+    expect(wet / n).toBeLessThan(0.25);
+    for (const h of L.home.huts) expect(L.meltAt(h.x, h.z)).toBeLessThan(-4);
+    // Every track keeps to the shelf, well back from its edges.
+    const tracks = L.sites.tracksIn(-3000, -3000, 3000, 3000, 0, []);
+    expect(tracks.length).toBeGreaterThan(0);
+    for (const t of tracks)
+      for (let q = 0; q < TRACK_PTS; q++)
+        expect(L.bank(t.pts[q * 2], t.pts[q * 2 + 1])).toBeGreaterThan(18);
+  });
+
+  it('moves the penguins and orcas smoothly, and finds a cliff to calve that faces the bird', () => {
+    const L = new GlacierLayout(1337);
+    const groups = L.sites.penguinsNear(0, 300, 1500, []);
+    expect(groups.some((g) => g.swim)).toBe(true);
+    const a: PenguinPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, lie: 0 };
+    const b: PenguinPose = { ...a };
+    for (const g of groups)
+      for (let t = 0; t < 200; t += 0.7) {
+        penguinPose(g, 1, t, a);
+        penguinPose(g, 1, t + 1 / 60, b);
+        expect(Number.isFinite(a.x + a.y + a.z + a.yaw)).toBe(true);
+        expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThan(0.5);
+        // Swimmers stay on the water, never up on the ice.
+        if (g.swim) expect(L.bank(a.x, a.z)).toBeLessThan(0);
+      }
+    const pods = L.sites.podsNear(0, 0, 6000, []);
+    expect(pods.length).toBeGreaterThan(0);
+    const o = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, blow: 0 };
+    for (let t = 0; t < 60; t += 0.5) {
+      orcaPose(pods[0], 0, t, o);
+      expect(L.sea(o.x, o.z)).toBeLessThan(-10);
+    }
+    let found = 0;
+    const spot = { x: 0, z: 0, nx: 0, nz: 0, w: 0, h: 0, d: 0 };
+    let r = 0.37;
+    const rand = () => (r = (r * 9301 + 0.49297) % 1);
+    for (let k = 0; k < 20; k++) {
+      const x = L.spawn.x;
+      const z = L.spawn.z + k * 40;
+      if (!calveSpot(L, x, z, L.spawn.yaw, rand, spot)) continue;
+      found++;
+      // The face looks toward the bird, and its foot is at the water's edge.
+      expect((x - spot.x) * -spot.nx + (z - spot.z) * -spot.nz).toBeGreaterThan(0);
+      expect(Math.abs(L.bank(spot.x, spot.z))).toBeLessThan(2);
+    }
+    expect(found).toBeGreaterThan(10);
   });
 });
 

@@ -27,6 +27,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     title: 'Glacier Shelf',
     items: [
       'Feature: New level — Glacier Shelf, blue ice under the midnight sun: rifts between ice cliffs, arches to thread, icebergs and whales, and sundogs round a sun that never sets.',
+      'Feature: The Glacier Shelf comes alive: meltwater lakes and streams pouring off the cliffs, leaning seracs, sled tracks out to field camps, an icebreaker and an old frozen ship, cliffs calving into the sea with a boom, penguins porpoising and tobogganing, orcas, and snow petrels that fly alongside you.',
     ],
   },
   {

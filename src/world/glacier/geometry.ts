@@ -296,3 +296,136 @@ export function blowGeometry(): THREE.BufferGeometry {
   g.computeVertexNormals();
   return g;
 }
+
+/**
+ * A unit serac (about 1 wide, deep and high, its foot at 0): a cluster of ice blocks broken
+ * off along the crevasses and left standing, a tall one shouldered by two lower, faceted
+ * (flat-shaded), their faces knocked in and out, each top cut on its own slant and capped
+ * with snow, deep blue low on the flanks.
+ */
+export function seracGeometry(seed: number): THREE.BufferGeometry {
+  const n = createNoise2D(seed * 97 + 5);
+  const block = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    z: number,
+    tilt: number,
+    k: number,
+  ) => {
+    const g = new THREE.BoxGeometry(1, 1, 1, 2, 3, 2).translate(0, 0.5, 0);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const bx = p.getX(i);
+      const by = p.getY(i);
+      const bz = p.getZ(i);
+      // A function of position, so the box's split corners move together and stay closed.
+      const jx = 0.16 * n(by * 3.1 + bz * 2.3 + k, bx * 1.7 + 1);
+      const jz = 0.16 * n(bx * 2.9 + by * 2.1, bz * 1.3 + 7 + k);
+      // The top on a slant, broken; the block narrowing as the sun pares it.
+      const top = by > 0.99 ? tilt * (bx + 0.5 * bz) + 0.12 * n(bx * 3 + k, bz * 3) : 0;
+      const t = 1 - 0.22 * by;
+      p.setXYZ(i, (bx * t + jx) * w + x, (by + top) * h, (bz * t + jz) * d + z);
+    }
+    return g;
+  };
+  const parts = [
+    block(0.62, 1, 0.7, 0.05, 0, -0.32, 0),
+    block(0.5, 0.62, 0.55, -0.42, 0.18, 0.25, 3),
+    block(0.42, 0.4, 0.5, 0.3, -0.38, -0.2, 7),
+  ];
+  const ng = mergeGeometries(parts.map((g) => g.toNonIndexed()))!;
+  ng.computeVertexNormals();
+  const q = ng.getAttribute('position');
+  const col = new Float32Array(q.count * 3);
+  const nrm = ng.getAttribute('normal');
+  for (let i = 0; i < q.count; i++) {
+    const y = q.getY(i);
+    tmp.copy(DEEP).lerp(PALE, smoothstep(0.0, 0.8, y));
+    // Snow on whatever faces up.
+    tmp.lerp(SNOW, smoothstep(0.55, 0.85, nrm.getY(i)));
+    col.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  ng.deleteAttribute('uv');
+  return ng;
+}
+
+/**
+ * A unit bergy bit (radius 1, its waterline at 0): a lump of broken ice afloat, low and
+ * faceted, turquoise under the water and white above.
+ */
+export function bitGeometry(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const k =
+      0.8 + 0.35 * hash1(Math.round(x * 50) * 7 + Math.round(y * 50) * 13 + Math.round(z * 50));
+    p.setXYZ(i, x * k, (y > 0 ? y * 0.55 : y * 0.8) * k + 0.1, z * k);
+  }
+  const ng = g.index ? g.toNonIndexed() : g;
+  ng.computeVertexNormals();
+  const q = ng.getAttribute('position');
+  const col = new Float32Array(q.count * 3);
+  for (let i = 0; i < q.count; i++) {
+    const y = q.getY(i);
+    tmp
+      .copy(WATERLINE)
+      .lerp(PALE, smoothstep(-0.05, 0.25, y))
+      .lerp(SNOW, smoothstep(0.35, 0.6, y));
+    col.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  ng.deleteAttribute('uv');
+  return ng;
+}
+
+/**
+ * An orca (~7 m, ~220 tris), facing +z: black above, white below and in the patch behind the
+ * eye, a grey saddle behind the tall dorsal fin (a bull's, 1.6 m), broad paddle flippers.
+ */
+export function orcaGeometry(): THREE.BufferGeometry {
+  const body = new THREE.SphereGeometry(1, 12, 8);
+  const p = body.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i);
+    const taper = 0.4 + 0.6 * smoothstep(-1, 0.25, z);
+    p.setXYZ(i, p.getX(i) * 0.85 * taper, p.getY(i) * 0.9 * taper, z * 3.6);
+  }
+  const black = new THREE.Color('#15181d');
+  const white = new THREE.Color('#eef1f2');
+  const saddle = new THREE.Color('#7d848c');
+  const skin = painted(body, (x, y, z, out) => {
+    out.copy(black);
+    // The white belly, sweeping up the flank toward the tail.
+    out.lerp(white, smoothstep(-0.25, -0.4, y - 0.08 * z));
+    // The eye patch: high on the side, behind the eye.
+    const ex = Math.abs(x) - 0.45;
+    if (Math.hypot(z - 2.2, y - 0.25, ex) < 0.42) out.copy(white);
+    // The saddle behind the fin.
+    if (y > 0.55 && z < -0.4 && z > -1.6) out.lerp(saddle, 0.6);
+  });
+  const fin = painted(
+    new THREE.ConeGeometry(0.28, 1.6, 4).scale(0.35, 1, 1).translate(0, 1.55, -0.3),
+    (_x, _y, _z, o) => o.copy(black),
+  );
+  const flipper = (s: number) =>
+    painted(
+      new THREE.BoxGeometry(1.4, 0.12, 0.8).rotateZ(s * -0.4).translate(s * 0.95, -0.45, 1.6),
+      (_x, _y, _z, o) => o.copy(black),
+    );
+  const fluke = (s: number) =>
+    painted(
+      new THREE.BoxGeometry(1.2, 0.1, 0.6).rotateY(s * -0.4).translate(s * 0.6, 0, -3.7),
+      (_x, _y, _z, o) => o.copy(black),
+    );
+  return mergeGeometries(
+    [skin, fin, flipper(1), flipper(-1), fluke(1), fluke(-1)].map((g) =>
+      g.index ? g.toNonIndexed() : g,
+    ),
+  )!;
+}

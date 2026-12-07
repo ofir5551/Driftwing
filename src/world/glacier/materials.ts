@@ -14,6 +14,7 @@ export const iceUniforms = {
   uIceSky: { value: new THREE.Color() },
   uIceGlow: { value: 1 },
   uGlints: { value: 1 },
+  uIceTime: { value: 0 },
 };
 
 /**
@@ -29,6 +30,7 @@ uniform vec3 uIceDeep;
 uniform vec3 uIceSky;
 uniform float uIceGlow;
 uniform float uGlints;
+uniform float uIceTime;
 float iceHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;

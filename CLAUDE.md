@@ -333,8 +333,15 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   opening down the rift through the gate, rift runs threading arches, drop-ins from the shelf,
   wheels round, berg swings and front runs at sea; on a journey along the route itself; `trend`
   for the journeys' direction), `finds`, `destinations` (down the rift on `walkDestinations`),
-  `GlacierWorld`. The far range, far bergs, halo and sundogs are the `ice` backdrop in `Sky`;
-  the glass harmonica is `Music`'s `crystal` voice.
+  `GlacierWorld`. `GlacierSites` (pure, `layout.sites`): seracs (soft, via `built`), sled tracks
+  to camps and between stations (painted from `aFace.z`, flagged), ships (an icebreaker below
+  stations, wrecks frozen into rifts; solids in `solidTop`/`pushPoint`/`clear`), the meltwater
+  falls (`fallPath` for the fjords' shared `Waterfalls`), penguin bands and sliders
+  (`penguinPose`), orca pods (`orcaPose`) and `calveSpot`; the meltwater itself is the layout's
+  `melt` (`aGlacier.w`). `Calving` (a slab toppling into the sea, spray, `World.rumble` for
+  `Sfx.calve`), `Life` (moving penguins, petrels alongside, from `World.bird`). The far range,
+  far bergs, halo and sundogs are the `ice` backdrop in `Sky`; the glass harmonica is
+  `Music`'s `crystal` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

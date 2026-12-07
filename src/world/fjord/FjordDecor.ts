@@ -32,7 +32,7 @@ import {
   rackGeometry,
   sealGeometry,
 } from './shapes';
-import { Waterfalls } from './Waterfalls';
+import { strandPath, Waterfalls } from './Waterfalls';
 import { commitInstances } from '../instances';
 
 export interface FjordChunk {
@@ -164,7 +164,7 @@ export class FjordDecor implements ChunkDecor<FjordChunk> {
     const bergs = [bergGeometry(4), bergGeometry(7)];
     this.bergs = bergs.map((g, i) => this.make(g, this.ice, 300, `berg-${i}`, null));
     this.bergCasters = bergs.map((g) => new ShadowCasters(g, this.ice, 60));
-    this.falls = new Waterfalls(layout);
+    this.falls = new Waterfalls((f, s, out) => strandPath(layout, f, s, out));
     this.group.add(
       ...this.casters.flatMap((c) => (c ? [c.mesh] : [])),
       ...this.bergCasters.map((c) => c.mesh),

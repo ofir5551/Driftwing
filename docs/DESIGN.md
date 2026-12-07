@@ -1541,6 +1541,33 @@ Finds: atop the Blue Gate's crown (the opening threads under it and every glide 
 over it), a full turn round the emperor huddle, and after dark a low glide through the sea
 smoke out on the open water, held a few seconds.
 
+The shelf's top and its life (`GlacierSites`, pure; `Calving`, `Life`): the first cut felt
+empty, the shelf above all, so it was filled without adding anything to fly through.
+Meltwater: turquoise pools on one noise's peaks (back `poolBack` m from the lips) and streams on
+another's zero contour, meandering (a finer noise warps it), right across the shelf; both lie
+`meltDepth` below the snow, painted from `melt`, the signed metres into the water (a slushy
+rim, turquoise deepening to blue, the sky at a low angle, the sun's glitter), never round the
+home station and huddle. Where a stream reaches a lip it pours off as a fall: Aurora Fjords'
+`Waterfalls` on a path of its own that leaves the lip and drops clear of the face (found at
+every height from the sea side, so a stream's own bed never fools it). Seracs (clusters of
+leaning blocks, flat-shaded) stand along the lips and in the crevasse fields, leaning toward
+the water, taller near the edge; they are soft (`built`), so the bird skims them. Every station
+has a sled track out to a field camp (tents and a sledge) and one on to its neighbour east if a
+curve between them stays on the shelf; the tracks are painted (two treads) from a signed
+distance in `aFace`, flagged every `flagEvery` m, lamps lighting their first stretch. An
+icebreaker is moored at the ice below most stations (always the home one: the opening run
+passes it), laid along the wall, turned and stood off until the whole hull is clear of the
+ice with open water beyond; old ships are frozen into the rifts (one `wreckAhead` m down from
+the spawn, on the left), listing in their fast ice. Ships are solids (boxes per part, pushed
+out sideways or up). Bergy bits crowd the water under the cliffs; seals haul out on the
+bigger pans. Every half minute or so a slab of cliff calves (`Calving`): a face ahead within
+`calveNear..calveFar`, turned toward the bird, tall, with open water before it; it trembles,
+topples out from its foot and slaps flat into the sea under a plume of spray, then floats off
+and founders; its boom (`World.rumble`, `Sfx.calve`) sets out at the speed of sound. Bands of
+penguins porpoise up and down rift reaches and sea runs (leaping clear every second or so),
+lines toboggan from the huddles toward the lip and plod back, pods of orcas circle at sea, and
+now and then a few snow petrels come up from behind to fly alongside the bird for a while.
+
 Journeys (`destinations`, on `walkDestinations`): down the rift to the next arch over it (the
 beacon under the span, the cairn on the shelf at its end) or the next station beside it; never
 the Blue Gate or the home station. The walk sets off the way the ribbon runs (the planner's
@@ -1563,9 +1590,10 @@ turns), sparse and slow, over a barely moving sine pad, with the longest reverb 
 52 bpm; E suspended at dawn, D lydian by day, F# major under the midnight sun, B dorian at dusk,
 C# suspended in the polar night. No beat.
 
-- Code: `world/glacier/`: `GlacierLayout`, `GlacierScatter`, `GlacierDecor`, `land`,
-  `materials`, `geometry`, `shapes`, `Dust`, `Whales`, `GlacierWisps`, `finds`,
-  `destinations`, `GlacierWorld`; the `ice` backdrop in `Sky`; `crystal` in `Music`.
+- Code: `world/glacier/`: `GlacierLayout`, `GlacierSites`, `GlacierScatter`, `GlacierDecor`,
+  `land`, `materials`, `geometry`, `shapes`, `Dust`, `Whales`, `Calving`, `Life`,
+  `GlacierWisps`, `finds`, `destinations`, `GlacierWorld`; the `ice` backdrop in `Sky`;
+  `crystal` in `Music`; `calve` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 140-265k triangles, 90-145 draw calls.
 
 ## Eden
@@ -2899,3 +2927,8 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   step where the noise flattens leapt kilometres to another rift), and the lathe that shapes
   the bergs clamps its height (its last ring landed a hair past the top and the spire's
   profile went NaN, so spire bergs never drew).
+
+- The Glacier Shelf's first cut felt empty, above all on the shelf's top: it gained meltwater
+  lakes and streams with falls off the lips, seracs, sled tracks to field camps, icebreakers
+  and frozen ships, calving with a boom delayed by the sound's travel, and penguins, orcas and
+  petrels on the move, but nothing new to fly through: the rifts stay the thing to fly.

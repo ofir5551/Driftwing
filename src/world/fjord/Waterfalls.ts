@@ -1,16 +1,15 @@
 import * as THREE from 'three';
-import { Config } from '../../core/Config';
 import type { FjordLayout } from './FjordLayout';
 import type { Fall } from './FjordSites';
-import { fallMaterial, sprayMaterial } from './materials';
+import { fallMaterial, fallUniforms, sprayMaterial } from './materials';
 import { commitInstances } from '../instances';
 
 /** Points down a strand: on the wall from the lip to the foot, then the stream to the water. */
-const WALL = 22;
-const STREAM = 6;
-const PTS = WALL + STREAM + 1;
+export const WALL = 22;
+export const STREAM = 6;
+export const PTS = WALL + STREAM + 1;
 /** Floats per point in a strand's cached path: x, y, z, half width, way (0..1), across x, z. */
-const PS = 7;
+export const PS = 7;
 const MAX_STRANDS = 40;
 const PUFFS = 7;
 
@@ -75,7 +74,11 @@ export class Waterfalls {
   private ns = 0;
   private np = 0;
 
-  constructor(private readonly L: FjordLayout) {
+  /**
+   * `path` writes a strand's points (PS floats each, PTS of them; `strandPath` for the
+   * fjords' falls down their walls).
+   */
+  constructor(private readonly path: (f: Fall, strand: number, out: Float32Array) => void) {
     const g = new THREE.BufferGeometry();
     const nv = MAX_STRANDS * PTS * 2;
     this.pos = new THREE.BufferAttribute(new Float32Array(nv * 3), 3);
@@ -125,7 +128,7 @@ export class Waterfalls {
       const strands = f.strands > 1 ? [-1, 1] : [0];
       for (const s of strands) {
         const p = new Float32Array(PTS * PS);
-        strandPath(this.L, f, s, p);
+        this.path(f, s, p);
         list.push(p);
       }
       if (this.paths.size > 200) this.paths.clear();
@@ -172,7 +175,7 @@ export class Waterfalls {
     this.ribbon.geometry.setDrawRange(0, this.ns * (PTS - 1) * 6);
     for (const a of [this.pos, this.uv, this.way]) a.needsUpdate = true;
     commitInstances(this.spray, this.np);
-    this.ribbon.visible = this.ns > 0 && Config.fjord.falls > 0;
+    this.ribbon.visible = this.ns > 0 && fallUniforms.uFalls.value > 0;
     this.spray.visible = this.ribbon.visible;
   }
 

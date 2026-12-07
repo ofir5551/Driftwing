@@ -63,6 +63,12 @@ export class GameAudio {
         if (this.engine.ready && game.mode !== 'paused') this.sfx.thunder(w.thunder, w.thunderNear);
         w.thunder = 0;
       }
+      // So does a glacier's calving.
+      const r = game.world.rumble;
+      if (r && r.loud > 0) {
+        if (this.engine.ready && game.mode !== 'paused') this.sfx.calve(r.loud, r.near);
+        r.loud = 0;
+      }
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;

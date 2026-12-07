@@ -943,6 +943,24 @@ export const Config = {
     colonyChance: 0.5,
     whaleCell: 900, // m, grid cell of open sea that may hold a whale
     whaleChance: 0.55,
+    poolScale: 0.0065, // frequency of the meltwater pools' noise (one pond every ~250 m)
+    pools: 0.5, // threshold on it: higher, fewer and smaller pools
+    poolBack: 45, // m, pools lie at least this far back from the lip
+    streamScale: 0.0021, // frequency of the meltwater streams' noise (one every ~500 m)
+    streamWidth: 2.8, // m, a stream's half width
+    meltDepth: 1.1, // m a pool or stream lies below the snow
+    seracCell: 26, // m, grid cell that may hold one serac (a leaning tower of ice) near an edge
+    seracChance: 0.42,
+    seracBand: 60, // m back from the water's edge that seracs stand in
+    shipChance: 0.6, // chance a station has an icebreaker moored at the ice below it
+    wreckCell: 2600, // m, grid cell that may hold an old ship frozen into a rift
+    wreckChance: 0.35,
+    wreckAhead: 760, // m down the rift from the spawn to the home wreck (on the left)
+    flagEvery: 48, // m between the route flags along a sled track
+    penguinCell: 520, // m, grid cell that may hold a group of penguins porpoising
+    penguinChance: 0.6,
+    orcaCell: 1100, // m, grid cell of open water that may hold a pod of orcas
+    orcaChance: 0.5,
     // Look (live).
     seaSmoke: 0.45, // low mist over the water, thickest in the polar night
     mistTop: 14, // m, the sea smoke lies below this
@@ -953,6 +971,13 @@ export const Config = {
     glints: 1, // brightness of the glints on the snow and the dust
     iceGlow: 1, // strength of the blue light through thin ice (arch undersides, berg edges)
     windows: 1, // brightness of the stations' windows after dark
+    falls: 1, // brightness of the meltwater falls off the lip (and their spray)
+    calveEvery: 26, // s between calvings near the bird, on average
+    calveNear: 130, // m, the nearest a calving cliff stands to the bird
+    calveFar: 300, // m, the farthest (it must be seen and heard)
+    calveLoud: 1, // loudness of a calving's boom
+    petrelsEvery: 55, // s between snow petrels coming to fly alongside, on average
+    petrelsStay: 18, // s they stay
   },
   maple: {
     // Plan (read when a level is created).

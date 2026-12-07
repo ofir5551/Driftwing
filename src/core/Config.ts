@@ -402,6 +402,7 @@ export const Config = {
     // racing over the sea (drift: times the usual wind), the sun through the gaps in shafts.
     coast: { shadows: 0.55, clouds: 0.6, shafts: 0.85, cover: 0.42, drift: 2.6 },
     ivy: { shadows: 0.55, clouds: 0.25, shafts: 0.7 },
+    glacier: { shadows: 0.5, clouds: 0.22, shafts: 0.7 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -916,6 +917,43 @@ export const Config = {
     motes: 360, // seeds drifting in the sun by day, fireflies by night
     fireflies: 1, // brightness of the fireflies after dark
   },
+  glacier: {
+    // Plan (read when a level is created).
+    riftScale: 0.00062, // frequency of the rift noise: a channel of open water every ~800 m
+    riftMin: 38, // m, half width of a rift's water in its narrowest reaches
+    riftMax: 66, // m, half width where it opens out
+    seaScale: 0.00034, // frequency of the open sea's noise (where the shelf has broken away)
+    sea: 0.3, // threshold on it: higher, less open sea
+    seaClear: 1100, // m round the spawn kept shelf (the opening runs down a rift)
+    face: 9, // m, horizontal run of an ice cliff from the water to the shelf's lip
+    shelf: 44, // m, mean height of the shelf's top above the water
+    shelfVar: 9, // m it swells either way
+    nunatak: 150, // m, the tallest rock peaks standing through the shelf
+    nunatakShare: 0.42, // threshold on the peaks' noise (higher: fewer)
+    nearRes: 64, // quads per terrain chunk side near the bird (2.5 m: sheer ice cliffs)
+    farRes: 26, // quads per side beyond the LOD distance
+    archCell: 420, // m, grid cell that may hold one ice arch across a rift
+    archChance: 0.9, // chance a cell's rift gets an arch
+    gateAhead: 380, // m down the rift from the spawn to the Blue Gate
+    bergCell: 150, // m, grid cell that may hold one iceberg
+    stationCell: 1500, // m, grid cell that may hold a research station on the shelf
+    stationChance: 0.65,
+    stationAhead: 240, // m down the rift from the spawn to the home station (on the right)
+    colonyCell: 700, // m, grid cell that may hold an emperor penguin huddle
+    colonyChance: 0.5,
+    whaleCell: 900, // m, grid cell of open sea that may hold a whale
+    whaleChance: 0.55,
+    // Look (live).
+    seaSmoke: 0.45, // low mist over the water, thickest in the polar night
+    mistTop: 14, // m, the sea smoke lies below this
+    haze: 0.05, // distance haze (far ice fades into it)
+    rangeDistance: 9000, // m, how far the painted mountains pretend to be
+    sundogs: 1, // brightness of the halo and sundogs round a low sun
+    dust: 320, // diamond-dust crystals glinting round the bird
+    glints: 1, // brightness of the glints on the snow and the dust
+    iceGlow: 1, // strength of the blue light through thin ice (arch undersides, berg edges)
+    windows: 1, // brightness of the stations' windows after dark
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -1106,7 +1144,8 @@ export const Config = {
     kestrel: 3925, // hoverer & vertical climber
     dunes: 4050,
     coast: 4175,
-    ivy: 4225, // the newest level, just before the final bird
+    ivy: 4225,
+    glacier: 4260, // the newest level, just before the final bird
     phoenix: 4300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {

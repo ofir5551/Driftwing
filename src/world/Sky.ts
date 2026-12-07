@@ -57,6 +57,9 @@ uniform float uStorm;
 uniform float uStormBase;
 uniform float uRain;
 uniform float uRainbow;
+uniform float uIce;
+uniform float uIceBase;
+uniform float uSundogs;
 varying vec3 vDir;
 
 float hash(vec3 p) {
@@ -175,6 +178,33 @@ float summit(float az, float n, float seed, out float side) {
     if (v > h) {
       h = v;
       side = sign(q);
+    }
+  }
+  return h;
+}
+
+// Tabular bergs on a polar sea's horizon: n cells of azimuth, some holding a berg, a long
+// flat top with sheer ends (rounded a touch), a few tall, most low. Writes how near (0..1)
+// the azimuth is to one of its ends. Periodic in azimuth.
+float tableBerg(float az, float n, float seed, out float end) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  end = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    if (hash1(id + 1.9) < 0.55) continue;
+    float centre = cc + 0.5 + (hash1(id + 4.2) - 0.5) * 0.6;
+    float w = 0.12 + 0.3 * hash1(id + 6.1);
+    float q = abs(x - centre) / w;
+    if (q >= 1.0) continue;
+    float v = (0.3 + 0.7 * hash1(id + 8.3)) * smoothstep(1.0, 0.94, q);
+    // The top is never quite flat: a slow tilt and a snowdrift's swell.
+    v *= 1.0 + 0.04 * sin(q * 5.0 + id);
+    if (v > h) {
+      h = v;
+      end = smoothstep(0.75, 0.98, q);
     }
   }
   return h;
@@ -787,6 +817,48 @@ void main() {
     col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
   }
 
+  // Glacier Shelf: a far range of dark rock and snow standing out of the ice on the horizon,
+  // its faces toward the sun lit (pink under the midnight sun), and tabular bergs adrift on the
+  // sea's rim, flat white tables with their sheer ends in blue shade. All of it sinks into the
+  // pale haze of the ice at its foot.
+  if (uIce > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uIceBase;
+    float toSun = sin(atan(uSunDir.x, uSunDir.z) - az);
+    float day = smoothstep(-0.1, 0.1, uSunDir.y);
+    float bright = clamp(dot(uFog, vec3(0.4)) * 1.5, 0.3, 1.0);
+    vec3 snow = mix(uHorizon, vec3(1.0), 0.6) * bright;
+    snow = mix(snow, snow * uSun, 0.3 * day);
+    float side;
+    float top = summit(az + 0.7, 38.0, 23.0, side) * 0.045;
+    float m = smoothstep(top + 0.0009, top - 0.0009, hm);
+    if (m > 0.0) {
+      float lit = 0.82 + 0.3 * side * clamp(toSun * 3.0, -1.0, 1.0) * day;
+      vec3 rock = mix(uTop, uInk, 0.6) * 0.75 * lit;
+      // Snow on the slopes, the rock showing in bands and on the steep upper faces.
+      float band = smoothstep(0.35, 0.9, sin(az * 211.0 + hm * 90.0) * sin(az * 57.0 + 1.3));
+      float steep = smoothstep(top * 0.55, top * 0.85, hm);
+      vec3 mc = mix(snow * lit, rock, clamp(band * 0.6 + steep * 0.45, 0.0, 1.0));
+      mc = mix(mc, uFog, 0.45);
+      mc = mix(mc, uFog, (1.0 - smoothstep(-0.003, top * 0.5, hm)) * 0.8);
+      col = mix(col, mc, m);
+      peak = max(peak, m);
+    }
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float end;
+      float bt = tableBerg(az + fi * 2.9, 44.0 - fi * 14.0, 41.0 + fi * 7.0, end) * (0.0035 + 0.003 * fi);
+      float mb = smoothstep(bt + 0.0005, bt - 0.0005, hm) * smoothstep(-0.0015, 0.0, hm);
+      if (mb <= 0.0) continue;
+      vec3 shade = mix(uHorizon, vec3(0.55, 0.72, 0.95), 0.35) * bright * 0.82;
+      vec3 bc = mix(snow * (0.95 + 0.1 * day), shade, end * 0.8);
+      bc = mix(bc, uFog, 0.45 - 0.2 * fi);
+      col = mix(col, bc, mb);
+      peak = max(peak, mb);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+  }
+
   // The Milky Way after dark: a soft band up from the horizon ahead and to the left (clear of
   // the moon, which rides ahead), arching overhead, brightest toward its core near the horizon,
   // clotted into clouds and split by dark lanes of dust, thick with faint stars.
@@ -827,6 +899,20 @@ void main() {
   float s = max(dot(d, uSunDir), 0.0);
   float vis = smoothstep(-0.15, 0.05, uSunDir.y);
   col += uSun * (smoothstep(0.9985, 0.9993, s) * 0.9 * (1.0 - peak) + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.15) * vis;
+  // Diamond dust's halo round a low sun: a faint ring at 22 degrees, red on its inside edge,
+  // and two sundogs beside the sun at the same height, brightest where the ring meets them,
+  // with a spectrum's colour and a pale tail stretching away from the sun.
+  if (uSundogs > 0.0) {
+    float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
+    float x = (ang - 0.384) / 0.03;
+    float ring = exp(-x * x * 1.5) * smoothstep(-1.5, 0.0, x);
+    vec3 spec = vec3(1.0 - smoothstep(0.0, 0.8, x) * 0.4, 0.85 + 0.15 * smoothstep(-0.5, 0.5, x), 0.6 + 0.4 * smoothstep(0.0, 1.0, x));
+    float dy = (h - uSunDir.y) / 0.035;
+    float sideways = exp(-dy * dy);
+    float dog = sideways * exp(-max(x + 0.2, 0.0) * 0.7) * smoothstep(-1.2, 0.2, x);
+    float glow = ring * 0.05 + dog * 0.32 * exp(-max(x, 0.0) * 0.9);
+    col += mix(vec3(1.0), uSun, 0.35) * spec * glow * uSundogs * (1.0 - peak);
+  }
   // Ringmoon's second sun: smaller, whiter, trailing the first round the sky.
   if (uGiant > 0.5) {
     float s2 = max(dot(d, uSun2Dir), 0.0);
@@ -846,7 +932,8 @@ void main() {
  * rolling hills, desert mesas, great snow peaks beyond a cloud sea, cumulus over the ocean, or
  * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat,
  * far dune ridges (with the Milky Way after dark), a stormy sea's far headlands, rain and
- * rainbow, or the far towers of an empty city.
+ * rainbow, the far towers of an empty city, or a polar range and tabular bergs (with a halo
+ * and sundogs round a low sun).
  */
 export type Backdrop =
   | 'none'
@@ -862,7 +949,8 @@ export type Backdrop =
   | 'volcanoes'
   | 'dunes'
   | 'storm'
-  | 'skyline';
+  | 'skyline'
+  | 'ice';
 
 const RUST = new THREE.Color('#9a4a30');
 const SAND = new THREE.Color('#e3a463');
@@ -921,6 +1009,9 @@ export class Sky {
       uStormBase: { value: 0 },
       uRain: { value: 0 },
       uRainbow: { value: 0 },
+      uIce: { value: 0 },
+      uIceBase: { value: 0 },
+      uSundogs: { value: 0 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -970,6 +1061,16 @@ export class Sky {
         (1 - Math.min(Math.max((p.stars - 0.1) / 0.3, 0), 1))
       : 0;
     this.u.uSkyline.value = this.backdrop === 'skyline' ? 1 : 0;
+    const ice = this.backdrop === 'ice';
+    this.u.uIce.value = ice ? 1 : 0;
+    // Sundogs need the sun up and low (they fade as it climbs past ~30 degrees) and diamond
+    // dust in the air; never by the moon (the night's "sun").
+    this.u.uSundogs.value = ice
+      ? Config.glacier.sundogs *
+        Math.min(Math.max((day.sunDir.y + 0.01) / 0.05, 0), 1) *
+        Math.min(Math.max((0.5 - day.sunDir.y) / 0.25, 0), 1) *
+        (1 - Math.min(Math.max((p.stars - 0.1) / 0.3, 0), 1))
+      : 0;
     // The Milky Way comes out once the sky is properly dark.
     this.u.uMilky.value =
       this.backdrop === 'dunes' ? Math.max(0, (p.stars - 0.4) / 0.6) * Config.dunes.milkyWay : 0;
@@ -1004,6 +1105,7 @@ export class Sky {
     this.u.uDunesBase.value = drop / Math.hypot(drop, Config.dunes.ridgeDistance);
     this.u.uStormBase.value = drop / Math.hypot(drop, Config.coast.headlandsDistance);
     this.u.uSkylineBase.value = drop / Math.hypot(drop, Config.ivy.skylineDistance);
+    this.u.uIceBase.value = drop / Math.hypot(drop, Config.glacier.rangeDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));

@@ -544,6 +544,8 @@ export class Music {
         if (dur > 3 && this.rand() < 0.3)
           this.piano(t, midi - 12, vel * 0.45, pan * 0.6, dur, level);
         return this.piano(t, midi, vel, pan, dur, level);
+      case 'crystal':
+        return this.crystal(t, midi, vel, pan, dur, level);
       case 'marimba':
         this.marimba(t, midi, vel, pan, level);
         // A long note is rolled: soft quick re-strikes, as a player sustains a wooden bar.
@@ -1098,6 +1100,65 @@ export class Music {
       firstOsc ??= o; // fundamental has the longest decay (1.1 s)
     }
     this.out(env, pan, firstOsc ?? undefined);
+  }
+
+  /**
+   * Crystal: a glass harmonica, the rim of a wet glass bowl under a finger. A pure sine that
+   * swells in over a quarter of a second (bowed, never struck), a soft octave and a faint
+   * twelfth that bloom a little later (the rim catching), and a slow tremolo as the bowl
+   * turns, beating against a twin a cent or two apart. It lets go slowly, ringing on into
+   * the reverb.
+   */
+  private crystal(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 1.3, 2), 7);
+    const swell = Math.min(0.25 + dur * 0.05, 0.6);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.7, t + swell);
+    env.gain.setTargetAtTime(level * vel * 0.45, t + swell, len * 0.25);
+    env.gain.setTargetAtTime(0.0001, t + len * 0.55, len * 0.15);
+    // The bowl's slow turn: a few hertz of tremolo on a gain after the envelope, so it scales
+    // with the note and dies with it.
+    const am = ctx.createGain();
+    am.gain.value = 1;
+    const trem = ctx.createOscillator();
+    const tremGain = ctx.createGain();
+    trem.frequency.value = 4.2 + this.rand() * 1.2;
+    tremGain.gain.value = 0.14;
+    trem.connect(tremGain).connect(am.gain);
+    env.connect(am);
+    let lastOsc: OscillatorNode | null = null;
+    for (const [ratio, gain, cents, bloom] of [
+      [1, 0.6, -1.5, 0],
+      [1, 0.6, 1.5, 0],
+      [2, 0.18, 0, 0.12],
+      [3, 0.05, 0, 0.2],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      o.frequency.value = f * ratio;
+      o.detune.value = cents;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + swell + bloom);
+      o.connect(g).connect(env);
+      o.start(t);
+      o.stop(end + 0.1);
+      lastOsc = o;
+    }
+    this.out(am, pan, lastOsc ?? undefined);
+    trem.start(t);
+    trem.stop(end + 0.1);
   }
 
   /**

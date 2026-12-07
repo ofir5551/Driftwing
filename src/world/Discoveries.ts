@@ -89,6 +89,11 @@ const NAMES = {
     wheel: 'Round the old wheel',
     fireflies: 'Among the fireflies',
   },
+  glacier: {
+    gate: 'Atop the Blue Gate',
+    huddle: 'Round the emperor huddle',
+    smoke: 'Through the sea smoke',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -116,6 +121,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   dunes: finds('dunes'),
   coast: finds('coast'),
   ivy: finds('ivy'),
+  glacier: finds('glacier'),
   eden: finds('eden'),
 };
 

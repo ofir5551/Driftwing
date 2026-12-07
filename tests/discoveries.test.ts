@@ -33,6 +33,8 @@ import { coastFinds } from '../src/world/coast/finds';
 import { DuneLayout } from '../src/world/dunes/DuneLayout';
 import { campfire } from '../src/world/dunes/DuneScatter';
 import { dunesFinds } from '../src/world/dunes/finds';
+import { glacierFinds } from '../src/world/glacier/finds';
+import { GlacierLayout } from '../src/world/glacier/GlacierLayout';
 import { ivyFinds } from '../src/world/ivy/finds';
 import { IvyLayout } from '../src/world/ivy/IvyLayout';
 import { mapleFinds } from '../src/world/maple/finds';
@@ -404,6 +406,40 @@ describe('Each level’s finds can be made', () => {
         const a = k * 0.05;
         found ||= t.look(C.x + Math.sin(a) * 50, y, C.z + Math.cos(a) * 50, stars) !== null;
       }
+      return found;
+    };
+    expect(skim(3, 1, 4)).toBe(true);
+    expect(skim(3, 1, 1.5)).toBe(false);
+    expect(skim(3, 0, 4)).toBe(false);
+    expect(skim(12, 1, 4)).toBe(false);
+  });
+
+  it('Glacier Shelf: atop the Blue Gate, round the huddle, and the sea smoke only at night', () => {
+    const L = new GlacierLayout(SEED);
+    const defs = glacierFinds(L);
+    const G = L.gate;
+    const crown = G.y0 + G.h * 1.2;
+    expect(makes(defs, 'gate', G.x, crown + 3, G.z)).toBe(true);
+    expect(makes(defs, 'gate', G.x, crown + 20, G.z)).toBe(false);
+    // Under the span is the opening, not its crown.
+    expect(makes(defs, 'gate', G.x, G.y0 + G.h * 0.42, G.z)).toBe(false);
+    const H = L.huddle;
+    const round = tracker(defs.filter((d) => d.id === 'glacier.huddle'));
+    expect(circle(round.look, H.x, H.z, 40, H.y + 12)).toEqual(['glacier.huddle']);
+    // A glide low over the open sea, held a few seconds, after dark.
+    let sx = 0;
+    let sz = 0;
+    for (let r = 200; r < 6000 && L.sea(sx, sz) > -200; r += 100)
+      for (let a = 0; a < 6.28 && L.sea(sx, sz) > -200; a += 0.3) {
+        sx = Math.sin(a) * r;
+        sz = Math.cos(a) * r;
+      }
+    expect(L.sea(sx, sz)).toBeLessThan(-200);
+    const skim = (y: number, stars: number, seconds: number) => {
+      const t = tracker(defs.filter((d) => d.id === 'glacier.smoke'));
+      let found = false;
+      for (let k = 0; k * STEP < seconds; k++)
+        found ||= t.look(sx + k * 0.5, y, sz, stars) !== null;
       return found;
     };
     expect(skim(3, 1, 4)).toBe(true);

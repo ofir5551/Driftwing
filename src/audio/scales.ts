@@ -227,6 +227,20 @@ export const IVY_KEYS: DayKey[] = [
   { root: 60, mode: 'lydianPenta' }, // C, twilight
 ];
 
+/**
+ * The Glacier Shelf: crystalline and still. Suspended at the pale dawn, lydian's floating
+ * brightness under the clear polar day, the plain major pentatonic of the midnight sun it
+ * opens on, dorian's cool bittersweet at the violet dusk, and suspended again, an octave of
+ * open fourths, under the stars of the polar night.
+ */
+export const GLACIER_KEYS: DayKey[] = [
+  { root: 64, mode: 'susPenta' }, // E, dawn
+  { root: 62, mode: 'lydianPenta' }, // D, day
+  { root: 66, mode: 'majorPenta' }, // F#, golden hour (the midnight sun)
+  { root: 59, mode: 'dorianPenta' }, // B, dusk
+  { root: 61, mode: 'susPenta' }, // C#, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

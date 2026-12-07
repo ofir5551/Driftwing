@@ -49,6 +49,15 @@ function gridIndex(rows: number, cols: number, wrap: boolean): number[] {
   return idx;
 }
 
+/** An arch's proportions: its back's width and height over the opening's, its legs' reach. */
+export interface ArchShape {
+  outX: number;
+  outY: number;
+  leg: number;
+}
+
+const CANYON_ARCH: ArchShape = { outX: ARCH_OUT_X, outY: ARCH_OUT_Y, leg: ARCH_LEG };
+
 /**
  * A smooth unit arch inside the layout's collision shape: the band between two half ellipses
  * (the opening 1 wide either side and 1 high, the back ARCH_OUT_X by ARCH_OUT_Y), legs running
@@ -57,7 +66,13 @@ function gridIndex(rows: number, cols: number, wrap: boolean): number[] {
  * smooth; slow, low lumps (not per-vertex jitter) weather it without crumpling the shading.
  * The rounded corners stay inside the solid's box, so what you see is what you hit.
  */
-export function archGeometry(seed: number, rings: number, sides: number): THREE.BufferGeometry {
+export function archGeometry(
+  seed: number,
+  rings: number,
+  sides: number,
+  shape: ArchShape = CANYON_ARCH,
+): THREE.BufferGeometry {
+  const { outX: ARCH_OUT_X, outY: ARCH_OUT_Y, leg: ARCH_LEG } = shape;
   const legRings = Math.max(3, Math.round(rings * 0.12));
   const spanRings = rings - 2 * legRings;
   // Inner and outer points of the band along its length: up the left leg, over, down the right.

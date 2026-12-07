@@ -13,6 +13,7 @@ import { Salt } from './Salt';
 import { Dunes } from './Dunes';
 import { Coast } from './Coast';
 import { Ivy } from './Ivy';
+import { Glacier } from './Glacier';
 import { DEV_CHANNEL, PERSONAL_ID } from '../core/channel';
 import type { LevelDef, LevelId } from './World';
 
@@ -33,6 +34,7 @@ export const LEVEL_LIST: LevelDef[] = [
   Dunes,
   Coast,
   Ivy,
+  Glacier,
 ];
 
 export const LEVELS = Object.fromEntries(LEVEL_LIST.map((l) => [l.id, l])) as Record<

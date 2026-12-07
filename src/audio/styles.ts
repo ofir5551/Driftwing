@@ -9,6 +9,7 @@ import {
   EDEN_KEYS,
   type DayKey,
   FJORD_KEYS,
+  GLACIER_KEYS,
   JERUSALEM_KEYS,
   KARST_KEYS,
   MAPLE_KEYS,
@@ -32,7 +33,8 @@ export type Voice =
   | 'panpipe'
   | 'imzad'
   | 'whistle'
-  | 'piano';
+  | 'piano'
+  | 'crystal';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -343,5 +345,25 @@ export const IVY_MUSIC: MusicStyle = {
   droneFifth: 0.2,
   reverb: 1.25,
   arp: { pattern: [0, 2, 4, 2, 5, 4, 2, 1], perStep: 1, octave: 12 },
+  pulse: 0,
+};
+
+/**
+ * The Glacier Shelf: crystalline, silent and cold. A glass harmonica's bowed swell (each note
+ * breathing in rather than struck), sparse and slow, over a sine pad that barely moves and a
+ * bare drone; a high arpeggio like ice ringing in the wind, and the longest reverb of any
+ * level, the silence of a frozen sea. No beat.
+ */
+export const GLACIER_MUSIC: MusicStyle = {
+  keys: GLACIER_KEYS,
+  bpm: 52,
+  progression: [0, 2, 3, 0, 1, 3, 2, 0],
+  voice: 'crystal',
+  density: 0.6,
+  grace: 0.05,
+  pad: { wave: 'sine', detune: 5, attack: 5, release: 7, level: 0.045 },
+  droneFifth: 0.35,
+  reverb: 1.6,
+  arp: { pattern: [0, 4, 2, 5, 3, 6, 4, 2], perStep: 1, octave: 12 },
   pulse: 0,
 };

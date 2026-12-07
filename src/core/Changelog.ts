@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.15.0',
+    date: '2026-12-07',
+    title: 'Glacier Shelf',
+    items: [
+      'Feature: New level — Glacier Shelf, blue ice under the midnight sun: rifts between ice cliffs, arches to thread, icebergs and whales, and sundogs round a sun that never sets.',
+    ],
+  },
+  {
     version: '0.14.0',
     date: '2026-12-06',
     title: 'Ivy City',

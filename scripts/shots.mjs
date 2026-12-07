@@ -427,6 +427,40 @@ const shots = [
     wait: 3000,
     place: { x: 0, y: 6, z: 690, yaw: 0.15, pitch: 0.1, phase: 0.88 },
   },
+  // Glacier Shelf (default seed): down the rift to the Blue Gate under the midnight sun, the
+  // station on the shelf, a berg off the calving front with the sundogs, the rifts by day from
+  // above, and the rift by night.
+  { name: 'glacier-title', query: '?level=glacier', wait: 4500 },
+  {
+    name: 'glacier-gate',
+    query: '?level=glacier&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 16, z: 80, yaw: 0, pitch: 0.04, phase: 0.5 },
+  },
+  {
+    name: 'glacier-station',
+    query: '?level=glacier&autopilot',
+    wait: 3000,
+    place: { x: -10, y: 62, z: 170, yaw: -0.75, pitch: -0.3, phase: 0.5 },
+  },
+  {
+    name: 'glacier-sea',
+    query: '?level=glacier&autopilot',
+    wait: 3000,
+    place: { x: 560, y: 22, z: -1770, yaw: 0.1, pitch: -0.05, phase: 0.5 },
+  },
+  {
+    name: 'glacier-rifts',
+    query: '?level=glacier&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 150, z: -160, yaw: 0, pitch: -0.3, phase: 0.3 },
+  },
+  {
+    name: 'glacier-night',
+    query: '?level=glacier&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 16, z: 100, yaw: 0, pitch: 0.05, phase: 0.86 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

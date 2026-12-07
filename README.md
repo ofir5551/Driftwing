@@ -286,6 +286,28 @@ you back to choose again).
 | **Fireflies round the pool by night**    |                                          |
 | ![Night](docs/screenshots/ivy-night.jpg) |                                          |
 
+- **Glacier Shelf**: a floating ice shelf at the bottom of the world under the midnight sun,
+  the sun skimming the horizon in peach and gold and never quite setting. The silent one: rifts
+  between sheer cliffs of blue ice, arches of ice over them to thread, crevasse fields and dark
+  peaks standing out of the snow, and beyond the calving front a dark sea of icebergs, tabular,
+  peaked and domed, with whales blowing among them. The flight opens low down a rift toward the
+  Blue Gate, a great arch with the sun behind it; a research station of red and yellow huts
+  stands on the shelf beside it, and an emperor huddle a little further on. Wisps run down the
+  rifts, lining up to thread every arch, and out at sea round the bergs and along the face.
+  Diamond dust glints in the air, a halo and sundogs ring the low sun, and sea smoke lies on
+  the water in the polar night. The music is a glass harmonica, each note bowed rather than
+  struck.
+
+![Glacier Shelf title screen](docs/screenshots/glacier-title.jpg)
+
+| Down the rift to the Blue Gate                | The station on the shelf                         |
+| --------------------------------------------- | ------------------------------------------------ |
+| ![Gate](docs/screenshots/glacier-gate.jpg)    | ![Station](docs/screenshots/glacier-station.jpg) |
+| **A berg off the calving front, and sundogs** | **The rifts by day**                             |
+| ![Sea](docs/screenshots/glacier-sea.jpg)      | ![Rifts](docs/screenshots/glacier-rifts.jpg)     |
+| **The polar night**                           |                                                  |
+| ![Night](docs/screenshots/glacier-night.jpg)  |                                                  |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -339,7 +361,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -430,6 +452,11 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   mesh, its facade (windows, rain streaks, the ivy climbing it, moss on the roof) painted per
   pixel in the box's own metres; the streets are painted in the terrain shader from the grid.
   Buildings and decks are solid, flown with the city's look-ahead and wall glance.
+- **Glacier Shelf**: the rifts, the sea, the arches, bergs, stations and life are pure
+  functions of position (`src/world/glacier/`). Rifts run along a noise's zero contour between
+  cliffs that are terrain on a fine lattice, painted per pixel as blue ice (strata, flutes, a
+  wave-cut notch); arches, bergs and masts are solids the bird glances off, skims or slips
+  under. The halo and sundogs are painted in the sky round the low sun.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

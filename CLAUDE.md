@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -71,6 +71,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
+  `Glacier` (Glacier Shelf),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -315,6 +316,25 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   ground), `finds`, `destinations` (tall towers, park ponds), `shapes`, `IvyWorld` (morning mist
   in the streets). The far towers are the `skyline` backdrop in `Sky`; the felt piano is
   `Music`'s `piano` voice.
+- `world/glacier/`: `GlacierLayout` (pure: rifts on a noise's zero contour (`rift`, signed
+  distance to the water, `heading`/`toCentre` along and onto the centre line, each step capped)
+  and the open sea beyond a calving front (`sea`), `bank` the smaller of the two; the shelf
+  44 m up with a sheer face, nunataks, crevasse fields; ice arches over straight reaches (the
+  Blue Gate ahead of the spawn; canyon arch shape, `archFrame`/`archTop`/`inArch`), bergs at sea
+  (table, spire, dome on one radius profile), stations (huts on stilts, mast, radome; the home
+  one beside the opening rift), emperor colonies, whales on circles (`whalePose`); `solidTop`/
+  `pushPoint` on the city's contract (arches with an underside, bergs, masts, cliffs as terrain),
+  `clear`), `GlacierScatter` (pure: station parts, floes; huddles, seals on floes and petrels
+  lazily), `GlacierDecor` (instancing; arches, four berg meshes, props near/far on Fjord's prop
+  material, casters, contact shadows), `land` (`aGlacier`/`aFace`: the cliffs painted as blue
+  ice from a face normal, notch, flutes, strata; sastrugi, crevasses, glints), `materials` (the
+  ice shader: strata, glow through thin ice, glints; whales, blows), `geometry` (arches, bergs,
+  whale), `shapes`, `Dust` (diamond dust round the camera), `Whales`, `GlacierWisps` (the
+  opening down the rift through the gate, rift runs threading arches, drop-ins from the shelf,
+  wheels round, berg swings and front runs at sea; on a journey along the route itself; `trend`
+  for the journeys' direction), `finds`, `destinations` (down the rift on `walkDestinations`),
+  `GlacierWorld`. The far range, far bergs, halo and sundogs are the `ice` backdrop in `Sky`;
+  the glass harmonica is `Music`'s `crystal` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

@@ -137,6 +137,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
   than punish, shafts of light through torn cloud.
 - **Ivy City**: a city long empty and taken back by the forest, on a morning after rain. The
   quiet one: flooded avenues to glide down, ivy towers to swing round, fireflies after dark.
+- **Glacier Shelf**: a floating ice shelf meeting a dark sea under the midnight sun (the Ross
+  Ice Shelf's front, the Antarctic Peninsula's bergs). The silent one: low skims down rifts
+  between cliffs of blue ice and through arches of it, bergs and whales out at sea.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1496,6 +1499,75 @@ the fireflies.
   backdrop in `Sky`.
 - Cost at the review's viewpoints (whole frame, High): 430-500k triangles, 150-165 draw calls.
 
+## Glacier Shelf
+
+Mood: crystalline, silent and cold, never hostile: the stillness of a frozen place in a light
+that never quite goes. It opens under the midnight sun (phase 0.5), the sun skimming the horizon
+ahead and to the left of the opening rift (`sunTurn` -2.1), so the Blue Gate stands against it
+and its ice glows; the day runs at 1.35x. Every palette keeps the sun low (a polar summer): a
+pale rose dawn; a clear deep-blue day; the midnight sun in peach and gold with every shadow
+blue; a violet dusk; a deep blue polar night under the stars. The snow throws a bright cool
+light back up into the shade.
+
+Plan (`GlacierLayout`, pure): the shelf is a flat top 44 m up (a little swell, sastrugi painted
+on), cut by rifts along a noise's zero contour (as Aurora Fjords' fjords: 76-132 m of water
+between sheer cliffs), and beyond a calving front the open sea, where another noise is low. The
+face rounds over at the lip (`1 - (1 - t)^3` across `face` m) and stands sheer to the water;
+`bank` is the smaller of the rift's and the sea's distances, with a crag noise biting it. Dark
+nunataks stand out of the shelf away from the water; crevasse fields are painted on it near the
+rifts. Arches of ice span straight reaches (canyon arch shape, scaled to the rift, legs on the
+shelf either side); the Blue Gate is the home one, `gateAhead` m down the opening rift. At sea,
+bergs on a grid: tabular (6-7 straight sides broken off the shelf, a flat snow top), spire and
+dome, all on one radius profile that the collision follows. Stations (red, yellow and green huts
+on stilts, a radio mast, a radome) stand on the shelf near rifts, the home one beside the
+opening rift; emperor colonies huddle on the shelf, the home huddle beyond it. Whales swim
+circles at sea, rolling up to blow every 17 s.
+
+Solids: the cliffs are terrain, flown with the city's look-ahead (it veers along the rift) and
+a glance off anything steep; arches (with an underside: under the span the nose is eased down),
+bergs and masts are solids the bird glances off, skims or slips under.
+
+Wisps (`GlacierWisps`): the point is the low skim down the rifts. The opening runs 30 wisps down
+the rift at 16 m and through the Blue Gate's opening. Then rift runs at 11-22 m swinging from
+side to side, pulled to the middle and to the opening's height near an arch so they thread it;
+at sea a swing round a berg's flank or a run along the calving front; over the shelf a glide.
+Rifts are narrow, so the ribbon often re-anchors on the shelf ahead of a bird whose rift bent
+away: it then drops back in (turns toward the centre line, holds height over the lip, then down
+the rift) rather than glide on over the ice. Generic patterns run only far out on the shelf.
+Over two minutes on five seeds the bot gathers ~1.6 wisps/s and brushes a cliff's lip about once
+in three minutes, crossing from a rift onto the shelf without a flap.
+
+Finds: atop the Blue Gate's crown (the opening threads under it and every glide rides well
+over it), a full turn round the emperor huddle, and after dark a low glide through the sea
+smoke out on the open water, held a few seconds.
+
+Journeys (`destinations`, on `walkDestinations`): down the rift to the next arch over it (the
+beacon under the span, the cairn on the shelf at its end) or the next station beside it; never
+the Blue Gate or the home station. The walk sets off the way the ribbon runs (the planner's
+trend), not the way the bird faces as it swings across the water. On a journey the ribbon runs
+along the route's own points (rift centre lines and the open water between them), turning at
+most 25 degrees a wisp; where the way lies behind it, it wheels round, low over the water where
+the rift is wide enough, else up over the lip; off the way, it climbs out of the rift and
+glides over the ice toward it, looking eight wisps ahead so it holds its height across any
+rift between. Tested headless: 9 arrivals in four six-minute flights, each seed's first by
+110 s; the bot loses the ribbon now and then at a junction, where it must turn back.
+
+Sky (`ice` backdrop): a far range of dark rock and snow, tabular bergs adrift on the sea's rim,
+and, while the sun is up and low (and the stars are not out), a faint 22-degree halo red on its
+inside edge with a sundog either side of the sun at its height. Diamond dust glints round the
+bird (`Dust`); sea smoke lies on the water, thickest in the polar night (the mist).
+
+Music: a glass harmonica (`crystal`: a pure sine that swells in over a quarter second, bowed
+rather than struck, an octave and a twelfth blooming a little later, a slow tremolo as the bowl
+turns), sparse and slow, over a barely moving sine pad, with the longest reverb of any level;
+52 bpm; E suspended at dawn, D lydian by day, F# major under the midnight sun, B dorian at dusk,
+C# suspended in the polar night. No beat.
+
+- Code: `world/glacier/`: `GlacierLayout`, `GlacierScatter`, `GlacierDecor`, `land`,
+  `materials`, `geometry`, `shapes`, `Dust`, `Whales`, `GlacierWisps`, `finds`,
+  `destinations`, `GlacierWorld`; the `ice` backdrop in `Sky`; `crystal` in `Music`.
+- Cost at the review's viewpoints (whole frame, High): 140-265k triangles, 90-145 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2818,3 +2890,12 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   and never turns back the way the ribbon came.
 - Ivy City's woods cast their sun shadows from ~20-triangle distant crowns, as Maple Valley's
   forest does: the near shapes cost 350k triangles in the shadow pass alone.
+- The Glacier Shelf's ice faces show their strata as occasional dust layers that come and go
+  along the face, not a line every band: drawn evenly they read as ruled paper.
+- The Glacier Shelf's journeys run along the route's own points rather than the local rift's
+  heading: rifts are narrow and wind and meet, and a ribbon following the rift nearest the
+  cursor turned off the way at junctions and ping-ponged in pockets it could not climb out of.
+  The walk's direction comes from the ribbon's trend, `toCentre`'s steps are capped (a Newton
+  step where the noise flattens leapt kilometres to another rift), and the lathe that shapes
+  the bergs clamps its height (its last ring landed a hair past the top and the spire's
+  profile went NaN, so spire bergs never drew).

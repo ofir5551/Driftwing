@@ -4,6 +4,31 @@ import type { DayCycle } from './DayCycle';
 
 const vert = /* glsl */ `
 varying vec3 vDir;
+// A far swamp forest's skyline: a ragged canopy of flat-topped cypress crowns, overlapping in
+// lumps, a tall old cypress standing out of it now and then, and the whole line sinking low
+// where a lake opens toward the horizon. n cells of azimuth; periodic.
+float treeLine(float az, float n, float seed) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.6;
+    float w = 0.45 + 0.6 * hash1(id + 2.3);
+    float q = abs(x - centre) / w;
+    float tall = hash1(id + 5.1);
+    float top = 0.42 + 0.3 * tall + step(0.94, tall) * 0.75;
+    // A flat crown with drooping shoulders, its top a little ragged.
+    float crown = top * (1.0 - smoothstep(0.5, 1.0, q)) * (1.0 + 0.06 * sin(x * 37.0 + id));
+    // The tall ones show a bare trunk under a narrower crown.
+    float trunk = step(0.94, tall) * (1.0 - step(0.08, q)) * top * 0.9;
+    h = max(h, max(crown, trunk));
+  }
+  float open = smoothstep(-0.3, 0.5, sin(az * 3.0 + seed) + 0.6 * sin(az * 7.0 + seed * 2.0));
+  return h * mix(0.22, 1.0, open);
+}
+
 void main() {
   vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -60,6 +85,10 @@ uniform float uRainbow;
 uniform float uIce;
 uniform float uIceBase;
 uniform float uSundogs;
+uniform float uBayou;
+uniform float uBayouBase;
+uniform float uMoon;
+uniform float uMoonSize;
 varying vec3 vDir;
 
 float hash(vec3 p) {
@@ -817,6 +846,25 @@ void main() {
     col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
   }
 
+  // Firefly Bayou: the swamp forest on the horizon in two washes, the far one paler in the
+  // haze, the near one darker and lower, both sinking into the mist on the water at their foot.
+  if (uBayou > 0.5) {
+    float az = atan(d.x, d.z);
+    float hm = h - uBayouBase;
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float amp = 0.0085 - 0.002 * fi;
+      float top = treeLine(az + fi * 2.1, 150.0 - fi * 40.0, fi * 17.0) * amp;
+      float m = smoothstep(top + 0.0006, top - 0.0006, hm);
+      if (m <= 0.0) continue;
+      vec3 tc = mix(uFog, uInk, 0.16 + 0.16 * fi) * vec3(0.94, 1.02, 0.92);
+      tc = mix(tc, uFog, (1.0 - smoothstep(-0.003, top * 0.6, hm)) * 0.7);
+      col = mix(col, tc, m);
+      peak = max(peak, m);
+    }
+    col = mix(col, uFog, smoothstep(0.0, -0.03, hm) * 0.85);
+  }
+
   // Glacier Shelf: a far range of dark rock and snow standing out of the ice on the horizon,
   // its faces toward the sun lit (pink under the midnight sun), and tabular bergs adrift on the
   // sea's rim, flat white tables with their sheer ends in blue shade. All of it sinks into the
@@ -894,11 +942,24 @@ void main() {
     star *= smoothstep(0.35, 0.0, length(f));
     col += vec3(1.0, 0.96, 0.9) * star * uStars * smoothstep(0.02, 0.3, h) * 0.85;
   }
+  // Firefly Bayou's moon: big and low over the water, warm, its seas faintly mottled, a soft
+  // halo in the damp air. It takes the place of the small disc.
+  if (uMoon > 0.0) {
+    float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
+    float R = 0.07 * uMoonSize;
+    float disc = 1.0 - smoothstep(R * 0.94, R, ang);
+    vec3 side = d - uSunDir * dot(d, uSunDir);
+    float mar = vnoise3(side * 55.0 + 3.0) * 0.6 + vnoise3(side * 130.0) * 0.4;
+    vec3 mc = mix(uSun * 1.35, uSun * 0.95, smoothstep(0.42, 0.68, mar));
+    mc *= 1.0 - 0.18 * smoothstep(R * 0.6, R, ang);
+    col = mix(col, mc, disc * uMoon * (1.0 - peak));
+    col += uSun * exp(-max(ang - R, 0.0) * 14.0) * 0.18 * uMoon * (1.0 - peak * 0.6);
+  }
   // Soft sun: a small disc plus two wide glows. Kept gentle so bloom does the rest. The disc
   // sets behind the mountain; the glow still spills over its shoulder.
   float s = max(dot(d, uSunDir), 0.0);
   float vis = smoothstep(-0.15, 0.05, uSunDir.y);
-  col += uSun * (smoothstep(0.9985, 0.9993, s) * 0.9 * (1.0 - peak) + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.15) * vis;
+  col += uSun * (smoothstep(0.9985, 0.9993, s) * 0.9 * (1.0 - peak) * (1.0 - uMoon) + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.15) * vis;
   // Diamond dust's halo round a low sun: a faint ring at 22 degrees, red on its inside edge,
   // and two sundogs beside the sun at the same height, brightest where the ring meets them,
   // with a spectrum's colour and a pale tail stretching away from the sun.
@@ -933,7 +994,7 @@ void main() {
  * a ringed gas giant (with a second sun), wooded autumn ranges, volcanoes round a salt flat,
  * far dune ridges (with the Milky Way after dark), a stormy sea's far headlands, rain and
  * rainbow, the far towers of an empty city, or a polar range and tabular bergs (with a halo
- * and sundogs round a low sun).
+ * and sundogs round a low sun), or a far swamp forest under a big low moon.
  */
 export type Backdrop =
   | 'none'
@@ -950,7 +1011,8 @@ export type Backdrop =
   | 'dunes'
   | 'storm'
   | 'skyline'
-  | 'ice';
+  | 'ice'
+  | 'bayou';
 
 const RUST = new THREE.Color('#9a4a30');
 const SAND = new THREE.Color('#e3a463');
@@ -1012,6 +1074,10 @@ export class Sky {
       uIce: { value: 0 },
       uIceBase: { value: 0 },
       uSundogs: { value: 0 },
+      uBayou: { value: 0 },
+      uBayouBase: { value: 0 },
+      uMoon: { value: 0 },
+      uMoonSize: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -1061,6 +1127,11 @@ export class Sky {
         (1 - Math.min(Math.max((p.stars - 0.1) / 0.3, 0), 1))
       : 0;
     this.u.uSkyline.value = this.backdrop === 'skyline' ? 1 : 0;
+    const bayou = this.backdrop === 'bayou';
+    this.u.uBayou.value = bayou ? 1 : 0;
+    // The big moon comes out with the stars (the night's "sun" is the moon).
+    this.u.uMoon.value = bayou ? Math.min(Math.max((p.stars - 0.45) / 0.4, 0), 1) : 0;
+    this.u.uMoonSize.value = Config.bayou.moon;
     const ice = this.backdrop === 'ice';
     this.u.uIce.value = ice ? 1 : 0;
     // Sundogs need the sun up and low (they fade as it climbs past ~30 degrees) and diamond
@@ -1106,6 +1177,7 @@ export class Sky {
     this.u.uStormBase.value = drop / Math.hypot(drop, Config.coast.headlandsDistance);
     this.u.uSkylineBase.value = drop / Math.hypot(drop, Config.ivy.skylineDistance);
     this.u.uIceBase.value = drop / Math.hypot(drop, Config.glacier.rangeDistance);
+    this.u.uBayouBase.value = drop / Math.hypot(drop, Config.bayou.treelineDistance);
     // The near ranges' rust: the forest's colour, dimmed with the hour's light.
     const lum = p.fog.r * 0.3 + p.fog.g * 0.55 + p.fog.b * 0.15;
     this.u.uMapleRust.value.copy(RUST).multiplyScalar(Math.min(1, Math.max(0.15, lum * 1.5)));

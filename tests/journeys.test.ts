@@ -43,6 +43,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   // Rifts wind and meet: the bot, never flapping, overshoots a turn back at a junction now
   // and then and loses the ribbon while it re-forms ahead of it.
   glacier: { first: 120, total: 8 },
+  // Channels wind through forest: the run in homes on the beacon, rising over crowns on the way.
+  bayou: { first: 120, total: 7 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

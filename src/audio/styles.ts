@@ -1,5 +1,6 @@
 import {
   ATOLL_KEYS,
+  BAYOU_KEYS,
   CANYON_KEYS,
   CITY_KEYS,
   COAST_KEYS,
@@ -34,7 +35,8 @@ export type Voice =
   | 'imzad'
   | 'whistle'
   | 'piano'
-  | 'crystal';
+  | 'crystal'
+  | 'clarinet';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -366,4 +368,25 @@ export const GLACIER_MUSIC: MusicStyle = {
   reverb: 1.6,
   arp: { pattern: [0, 4, 2, 5, 3, 6, 4, 2], perStep: 1, octave: 12 },
   pulse: 0,
+};
+
+/**
+ * Firefly Bayou: a warm, slow swamp night. A low clarinet, woody and breathy, that scoops up
+ * into its notes and lets a held one bloom into a slow vibrato, as if played on a porch across
+ * the water; over a soft triangle pad and a low drone, a lazy swung brush beat under it, a
+ * walking arpeggio with flow, and a wide damp room.
+ */
+export const BAYOU_MUSIC: MusicStyle = {
+  keys: BAYOU_KEYS,
+  bpm: 68,
+  progression: [0, 2, 0, 3, 2, 0, 1, 0],
+  voice: 'clarinet',
+  density: 0.7,
+  grace: 0.28,
+  pad: { wave: 'triangle', detune: 6, attack: 3, release: 5, level: 0.045 },
+  droneFifth: 0.3,
+  reverb: 1.3,
+  arp: { pattern: [0, 2, 3, 4, 3, 2, 1, 2], perStep: 1, octave: 0 },
+  pulse: 0.3,
+  beat: 'lofi',
 };

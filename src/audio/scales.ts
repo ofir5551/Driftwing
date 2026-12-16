@@ -241,6 +241,20 @@ export const GLACIER_KEYS: DayKey[] = [
   { root: 61, mode: 'susPenta' }, // C#, twilight
 ];
 
+/**
+ * Firefly Bayou: a warm swamp night, slow and a little bluesy. Suspended at the misty first
+ * light, a plain major by day, mixolydian's flat seventh (a front-porch blues) in the golden
+ * hour, dorian at dusk, and the minor pentatonic of a slow night blues under the moon it
+ * opens on.
+ */
+export const BAYOU_KEYS: DayKey[] = [
+  { root: 62, mode: 'susPenta' }, // D, dawn
+  { root: 65, mode: 'majorPenta' }, // F, day
+  { root: 60, mode: 'dominantPenta' }, // C, golden hour
+  { root: 62, mode: 'dorianPenta' }, // D, dusk
+  { root: 57, mode: 'minorPenta' }, // A, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

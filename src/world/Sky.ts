@@ -4,31 +4,6 @@ import type { DayCycle } from './DayCycle';
 
 const vert = /* glsl */ `
 varying vec3 vDir;
-// A far swamp forest's skyline: a ragged canopy of flat-topped cypress crowns, overlapping in
-// lumps, a tall old cypress standing out of it now and then, and the whole line sinking low
-// where a lake opens toward the horizon. n cells of azimuth; periodic.
-float treeLine(float az, float n, float seed) {
-  float x = (az / 6.2831853 + 0.5) * n;
-  float c = floor(x);
-  float h = 0.0;
-  for (int k = -1; k <= 1; k++) {
-    float cc = c + float(k);
-    float id = mod(cc, n) + seed;
-    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.6;
-    float w = 0.45 + 0.6 * hash1(id + 2.3);
-    float q = abs(x - centre) / w;
-    float tall = hash1(id + 5.1);
-    float top = 0.42 + 0.3 * tall + step(0.94, tall) * 0.75;
-    // A flat crown with drooping shoulders, its top a little ragged.
-    float crown = top * (1.0 - smoothstep(0.5, 1.0, q)) * (1.0 + 0.06 * sin(x * 37.0 + id));
-    // The tall ones show a bare trunk under a narrower crown.
-    float trunk = step(0.94, tall) * (1.0 - step(0.08, q)) * top * 0.9;
-    h = max(h, max(crown, trunk));
-  }
-  float open = smoothstep(-0.3, 0.5, sin(az * 3.0 + seed) + 0.6 * sin(az * 7.0 + seed * 2.0));
-  return h * mix(0.22, 1.0, open);
-}
-
 void main() {
   vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -98,6 +73,31 @@ float hash(vec3 p) {
 }
 
 float hash1(float x) { return fract(sin(x * 127.1 + 11.7) * 43758.5453); }
+
+// A far swamp forest's skyline: a ragged canopy of flat-topped cypress crowns, overlapping in
+// lumps, a tall old cypress standing out of it now and then, and the whole line sinking low
+// where a lake opens toward the horizon. n cells of azimuth; periodic.
+float treeLine(float az, float n, float seed) {
+  float x = (az / 6.2831853 + 0.5) * n;
+  float c = floor(x);
+  float h = 0.0;
+  for (int k = -1; k <= 1; k++) {
+    float cc = c + float(k);
+    float id = mod(cc, n) + seed;
+    float centre = cc + 0.5 + (hash1(id) - 0.5) * 0.6;
+    float w = 0.45 + 0.6 * hash1(id + 2.3);
+    float q = abs(x - centre) / w;
+    float tall = hash1(id + 5.1);
+    float top = 0.42 + 0.3 * tall + step(0.94, tall) * 0.75;
+    // A flat crown with drooping shoulders, its top a little ragged.
+    float crown = top * (1.0 - smoothstep(0.5, 1.0, q)) * (1.0 + 0.06 * sin(x * 37.0 + id));
+    // The tall ones show a bare trunk under a narrower crown.
+    float trunk = step(0.94, tall) * (1.0 - step(0.08, q)) * top * 0.9;
+    h = max(h, max(crown, trunk));
+  }
+  float open = smoothstep(-0.3, 0.5, sin(az * 3.0 + seed) + 0.6 * sin(az * 7.0 + seed * 2.0));
+  return h * mix(0.22, 1.0, open);
+}
 
 // Smooth value noise over directions (the Milky Way's clouds and dust).
 float vnoise3(vec3 p) {
@@ -942,24 +942,24 @@ void main() {
     star *= smoothstep(0.35, 0.0, length(f));
     col += vec3(1.0, 0.96, 0.9) * star * uStars * smoothstep(0.02, 0.3, h) * 0.85;
   }
-  // Firefly Bayou's moon: big and low over the water, warm, its seas faintly mottled, a soft
+  // Firefly Bayou's moon: large and low over the water, warm, its seas faintly mottled, a soft
   // halo in the damp air. It takes the place of the small disc.
   if (uMoon > 0.0) {
     float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0));
-    float R = 0.07 * uMoonSize;
+    float R = 0.042 * uMoonSize;
     float disc = 1.0 - smoothstep(R * 0.94, R, ang);
     vec3 side = d - uSunDir * dot(d, uSunDir);
     float mar = vnoise3(side * 55.0 + 3.0) * 0.6 + vnoise3(side * 130.0) * 0.4;
-    vec3 mc = mix(uSun * 1.35, uSun * 0.95, smoothstep(0.42, 0.68, mar));
+    vec3 mc = mix(uSun * 1.12, uSun * 0.8, smoothstep(0.42, 0.68, mar));
     mc *= 1.0 - 0.18 * smoothstep(R * 0.6, R, ang);
     col = mix(col, mc, disc * uMoon * (1.0 - peak));
-    col += uSun * exp(-max(ang - R, 0.0) * 14.0) * 0.18 * uMoon * (1.0 - peak * 0.6);
+    col += uSun * exp(-max(ang - R, 0.0) * 24.0) * 0.1 * uMoon * (1.0 - peak * 0.6);
   }
   // Soft sun: a small disc plus two wide glows. Kept gentle so bloom does the rest. The disc
   // sets behind the mountain; the glow still spills over its shoulder.
   float s = max(dot(d, uSunDir), 0.0);
   float vis = smoothstep(-0.15, 0.05, uSunDir.y);
-  col += uSun * (smoothstep(0.9985, 0.9993, s) * 0.9 * (1.0 - peak) * (1.0 - uMoon) + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.15) * vis;
+  col += uSun * (smoothstep(0.9985, 0.9993, s) * 0.9 * (1.0 - peak) * (1.0 - uMoon) + (pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.15) * (1.0 - 0.75 * uMoon)) * vis;
   // Diamond dust's halo round a low sun: a faint ring at 22 degrees, red on its inside edge,
   // and two sundogs beside the sun at the same height, brightest where the ring meets them,
   // with a spectrum's colour and a pale tail stretching away from the sun.

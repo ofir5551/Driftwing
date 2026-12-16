@@ -17,7 +17,8 @@ import type { BayouChunk } from './BayouScatter';
 import { BayouPlanner } from './BayouWisps';
 import { bayouDestinations } from './destinations';
 import { bayouFinds } from './finds';
-import { bayouColor } from './land';
+import { bayouColor, createBayouGeometry, fillBayou } from './land';
+import { bayouCover } from './cover';
 
 const WHITE = new THREE.Color('#fff');
 
@@ -61,6 +62,9 @@ export class BayouWorld implements World {
         ),
       ),
       color: (f, x, z, y, slope, out) => bayouColor(L, f, x, z, y, slope, out),
+      createGeometry: createBayouGeometry,
+      fillExtra: (g, ox, oz, size, res) => fillBayou(L, g, ox, oz, size, res),
+      cover: bayouCover(),
     });
     const ground = (x: number, z: number) => Math.max(L.height(x, z), Config.world.waterLevel);
     const fireflies = () => Config.bayou.fireflies;

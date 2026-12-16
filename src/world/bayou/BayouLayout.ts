@@ -133,9 +133,9 @@ export class BayouLayout {
     // The home cabin on the channel's left bank (+x), its porch facing the water, lit.
     const cz = 190;
     this.homeCabin = {
-      x: this.homeX(cz) + B.homeChannel + 1.5,
+      x: this.homeX(cz) + this.homeHalf(cz) + 1.5,
       z: cz,
-      yaw: -Math.PI / 2,
+      yaw: this.homeHeading(cz) - Math.PI / 2,
       home: true,
     };
     // The home steamer, sunk in the lake's right side, her bow toward the islet.
@@ -160,9 +160,25 @@ export class BayouLayout {
 
   // --- Water -----------------------------------------------------------------------------------
 
-  /** The home channel's centre line (x) at z: a gentle bend, through the spawn. */
+  /**
+   * The home channel's centre line (x) at z: it leaves the spawn straight ahead, then meanders,
+   * a long bend and shorter wiggles on it (they grow in from the spawn, so the first view runs
+   * true).
+   */
   homeX(z: number): number {
-    return 15 * Math.sin(z * 0.0068);
+    const w = (z * z) / (z * z + 6400);
+    return 24 * (1 - Math.cos(z * 0.0072)) - 8 * Math.sin(z * 0.019) * w;
+  }
+
+  /** The home channel's half width at z: it breathes, wide pools and narrows. */
+  homeHalf(z: number): number {
+    const B = Config.bayou;
+    return B.homeChannel * (1 + 0.2 * Math.sin(z * 0.023 + 1.3) + 0.09 * Math.sin(z * 0.061 + 0.4));
+  }
+
+  /** The home channel's heading (yaw) at z. */
+  homeHeading(z: number): number {
+    return Math.atan2(this.homeX(z + 1) - this.homeX(z - 1), 2);
   }
 
   /** Signed distance to the home channel's banks (negative in it), from behind the spawn to the lake. */
@@ -171,9 +187,12 @@ export class BayouLayout {
     const z0 = -900;
     const z1 = B.homeAhead - B.homeRadius * 0.6;
     const zz = clamp(z, z0, z1);
-    // The bend is gentle, so the horizontal offset is the distance, near enough.
-    const dx = x - this.homeX(zz);
-    return Math.hypot(dx * 0.995, z - zz) - B.homeChannel;
+    // Across the channel: the horizontal offset, foreshortened by the bend's slope. A ragged
+    // edge (roots, fallen limbs, little bays) on top.
+    const slope = (this.homeX(zz + 1) - this.homeX(zz - 1)) / 2;
+    const dx = (x - this.homeX(zz)) / Math.sqrt(1 + slope * slope);
+    const rag = 1.6 * Math.sin(z * 0.13 + x * 0.05) * Math.sin(z * 0.047 - x * 0.11);
+    return Math.hypot(dx, z - zz) - this.homeHalf(zz) + rag;
   }
 
   /** Signed distance to Moon Lake's shore (negative on the water), the islet left out. */
@@ -409,8 +428,8 @@ export class BayouLayout {
     const grove = this.grove(x, z);
     // Groves gather the trees; elsewhere one stands alone now and then (fewer on Moon Lake,
     // whose open water belongs to the opening's view of the Old Cypress).
-    const lone = Math.hypot(x / 1.2, z - B.homeAhead) < B.homeRadius ? 0.006 : 0.02;
-    const chance = grove > 0 ? 0.2 + 0.6 * grove : lone;
+    const lone = Math.hypot(x / 1.2, z - B.homeAhead) < B.homeRadius ? 0.0025 : 0.008;
+    const chance = grove > 0 ? 0.15 + 0.75 * grove : lone;
     if (this.cellHash(i, j, 13) < chance) {
       const d = this.water(x, z);
       const G = this.giant;

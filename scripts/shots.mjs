@@ -467,6 +467,34 @@ const shots = [
     wait: 3000,
     place: { x: 0, y: 16, z: 100, yaw: 0, pitch: 0.05, phase: 0.86 },
   },
+  // Firefly Bayou (default seed): the home channel by moonlight past the lit cabin, the Old
+  // Cypress on its islet across Moon Lake, a moss-hung grove in the afternoon, the same grove
+  // against the sunset.
+  { name: 'bayou-title', query: '?level=bayou', wait: 4500 },
+  {
+    name: 'bayou-cabin',
+    query: '?level=bayou&autopilot',
+    wait: 3000,
+    place: { x: 8, y: 7, z: 150, yaw: 0.55, pitch: -0.05, phase: 0.9 },
+  },
+  {
+    name: 'bayou-cypress',
+    query: '?level=bayou&autopilot',
+    wait: 3000,
+    place: { x: 20, y: 22, z: 340, yaw: -0.15, pitch: -0.08, phase: 0.88 },
+  },
+  {
+    name: 'bayou-grove',
+    query: '?level=bayou&autopilot',
+    wait: 3000,
+    place: { x: -90, y: 14, z: 520, yaw: -0.75, pitch: -0.12, phase: 0.45 },
+  },
+  {
+    name: 'bayou-dusk',
+    query: '?level=bayou&autopilot',
+    wait: 3000,
+    place: { x: -105, y: 12, z: 545, yaw: -0.62, pitch: -0.1, phase: 0.7 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

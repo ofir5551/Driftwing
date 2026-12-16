@@ -987,7 +987,7 @@ export const Config = {
     chanMin: 13, // m, half width of a channel's water at its narrowest
     chanMax: 24, // m, where it opens out
     lakeScale: 0.0005, // frequency of the open lakes' noise (one every ~2 km)
-    lake: 0.34, // threshold on it: higher, fewer and smaller lakes
+    lake: 0.4, // threshold on it: higher, fewer and smaller lakes
     homeAhead: 560, // m from the spawn to Moon Lake's centre, down the home channel
     homeRadius: 230, // m, Moon Lake's radius (stretched 1.2x across the way in)
     homeChannel: 16, // m, half width of the home channel the flight opens down
@@ -999,7 +999,8 @@ export const Config = {
     canopy: 16, // m, the forest counts as soft ground this high where it stands thickest
     fringe: 7, // m, the mangrove fringe's height along the water's edge
     marsh: 0.3, // share of the land that is open sawgrass marsh
-    cypressCell: 26, // m, grid cell that may hold one cypress standing in the water
+    cypressCell: 16, // m, grid cell that may hold one cypress standing in the water
+    forestCell: 11.5, // m, grid cell for one tree of the hammock forest (smaller: denser, dearer)
     groveScale: 0.0045, // frequency of the groves' noise (where cypresses gather in a lake)
     groves: 0.3, // threshold on it: higher, fewer groves
     cabinCell: 560, // m, grid cell that may hold one stilt cabin on a bank
@@ -1010,9 +1011,9 @@ export const Config = {
     egrets: 1, // egrets and herons in the shallows (density multiplier)
     gators: 1, // alligators lazing in the channels (density multiplier)
     // Look (live).
-    mist: 0.55, // low mist over the water, thickest at night and first light
+    mist: 0.45, // low mist over the water, thickest at night and first light
     mistTop: 8, // m, the mist's top
-    haze: 0.07, // distance haze (the far trees fade into it)
+    haze: 0.05, // distance haze (the far trees fade into it)
     treelineDistance: 3800, // m, how far the painted treeline pretends to be
     moon: 1, // size of the big low moon over the water (1 = about four times the sun's disc)
     motes: 520, // fireflies drifting round the bird after dark (gnats and pollen by day)

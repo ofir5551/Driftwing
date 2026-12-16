@@ -313,6 +313,24 @@ you back to choose again).
 | **The rifts by day**                         | **The polar night**                              |
 | ![Rifts](docs/screenshots/glacier-rifts.jpg) | ![Night](docs/screenshots/glacier-night.jpg)     |
 
+- **Firefly Bayou**: a mangrove bayou by moonlight. The flight opens low down a winding
+  channel between walls of cypress and live oak hung with Spanish moss, past a cabin with lit
+  windows and a lantern on its dock, out onto Moon Lake where the Old Cypress stands on its
+  islet in a cloud of fireflies. Channels wind on through the forest and open onto lakes where
+  cypresses stand in groves in the black water, their knees round their feet, among lily pads,
+  egrets, herons and the odd gator. The beacons lead to other cabins on the banks and to old
+  paddle steamers sunk in the lakes. Cattails stand along the water and sawgrass fills the
+  marsh; mist lies on the water at night and first light. The music is a clarinet over a slow,
+  dusty beat.
+
+![Firefly Bayou title screen](docs/screenshots/bayou-title.jpg)
+
+| Down the channel by moonlight              | The Old Cypress across Moon Lake               |
+| ------------------------------------------ | ---------------------------------------------- |
+| ![Cabin](docs/screenshots/bayou-cabin.jpg) | ![Cypress](docs/screenshots/bayou-cypress.jpg) |
+| **A grove of cypress in the lake**         | **The same grove at sunset**                   |
+| ![Grove](docs/screenshots/bayou-grove.jpg) | ![Dusk](docs/screenshots/bayou-dusk.jpg)       |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -366,7 +384,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|eden`, `?unlocked` (every level open, nothing saved).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -466,6 +484,12 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   Calving picks a cliff ahead that faces the bird, and its boom reaches the bird as long after
   as sound takes to cross the water. The halo and sundogs are painted in the sky round the low
   sun.
+- **Firefly Bayou**: the channels, lakes, groves, cabins and steamers are pure functions of
+  position (`src/world/bayou/`). Channels run along two noises' zero contours and lakes are a
+  third noise's high ground, all one signed distance to the water; the home channel is laid on
+  top, kept clear of the others. Nothing is solid: the canopy, the crowns, the roofs and the
+  steamers are soft ground the bird skims. The moon and the far tree line are painted in the
+  sky; fireflies reuse Ivy City's motes.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

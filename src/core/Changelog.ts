@@ -22,6 +22,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.16.0',
+    date: '2026-12-16',
+    title: 'Firefly Bayou',
+    items: [
+      'Feature: New level — Firefly Bayou, a moonlit swamp: glide low down winding channels under moss-hung cypress and oak, past lit cabins on their docks, out over black lakes to the Old Cypress and sunk paddle steamers, with fireflies everywhere after dark.',
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-12-08',
     title: 'Glacier Shelf',

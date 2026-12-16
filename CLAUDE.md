@@ -13,7 +13,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted or
   saved), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -71,7 +71,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
-  `Glacier` (Glacier Shelf),
+  `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -342,6 +342,25 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Sfx.calve`), `Life` (moving penguins, petrels alongside, from `World.bird`). The far range,
   far bergs, halo and sundogs are the `ice` backdrop in `Sky`; the glass harmonica is
   `Music`'s `crystal` voice.
+- `world/bayou/`: `BayouLayout` (pure: the water as one signed distance (`water`, scratch
+  `wChan`/`cFam` for the channel last asked about): two families of channels on noises' zero
+  contours, lakes on a third noise, the home channel (`homeX`, `homeHalf`, meandering from the
+  spawn) and Moon Lake laid on top and kept clear of the rest; land as hammock forest and open
+  marsh (`forest`, `marsh`), the canopy rising from a mangrove fringe at the bank; cypresses in
+  the water per `cypressCell` (groves, lone ones; `crown`), the Old Cypress on its islet
+  (`giant`), stilt cabins on the banks and sunk paddle steamers in the lakes, cached per cell;
+  all soft: `flightGround` is the canopy, crowns, roofs and decks, `skyline` the highest of it
+  round a point), `BayouScatter` (pure, per chunk: the forest by distance to the water
+  (cypress, live oak, mangrove, palm), the cypresses standing in the water, cabin sites with
+  docks, lanterns and pirogues, steamers; reeds, lilies, wading birds, gators, logs and knees
+  lazily), `BayouDecor` (instancing, near/mid/distant trees, lit panes and lantern globes that
+  glow after dark), `land` (ground colour; `aBayou` for the cover), `cover` (cattails,
+  sawgrass, saw palmetto), `shapes`, `BayouWisps` (the opening down the home channel and round
+  the Old Cypress, channel runs, grove skims, dives, cypress swings; the run in curves onto
+  the beacon and homes in on it), `finds`, `destinations` (cabins, steamers), `BayouWorld`
+  (mist on the water at night and dawn; fireflies are Ivy's `Motes` with a fireflies getter,
+  and a swarm round the Old Cypress). The moon and the far tree line are the `bayou` backdrop
+  in `Sky`; the clarinet is `Music`'s `clarinet` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

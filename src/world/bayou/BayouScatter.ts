@@ -76,7 +76,7 @@ export class BayouScatter {
    */
   private forest(c: BayouChunk, size: number): void {
     const L = this.L;
-    const cell = 10.5;
+    const cell = Config.bayou.forestCell;
     const n = Math.ceil(size / cell);
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {

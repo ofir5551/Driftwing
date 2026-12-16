@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, smoothstep } from '../../core/math';
-import type { HeightField } from '../Terrain';
+import { createChunkGeometry, type HeightField } from '../Terrain';
 import type { BayouLayout } from './BayouLayout';
 
 /**
@@ -45,4 +45,36 @@ export function bayouColor(
   // Wet mud at the water's edge.
   out.lerp(C.bank, 1 - smoothstep(0.5, 3.5, d));
   return out.multiplyScalar(0.97 + 0.05 * t);
+}
+
+/** The terrain's `aBayou`: water distance (m, clipped), marsh, forest; read by the cover. */
+export function createBayouGeometry(res: number): THREE.BufferGeometry {
+  const g = createChunkGeometry(res);
+  const n = res + 1;
+  g.setAttribute('aBayou', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
+  return g;
+}
+
+export function fillBayou(
+  L: BayouLayout,
+  g: THREE.BufferGeometry,
+  ox: number,
+  oz: number,
+  size: number,
+  res: number,
+): void {
+  const a = g.getAttribute('aBayou') as THREE.BufferAttribute;
+  const A = a.array as Float32Array;
+  const n = res + 1;
+  const step = size / res;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = ox + i * step;
+      const z = oz + j * step;
+      const k = (j * n + i) * 3;
+      A[k] = clamp(L.water(x, z), -20, 40);
+      A[k + 1] = L.marsh(x, z);
+      A[k + 2] = L.forest(x, z);
+    }
+  a.needsUpdate = true;
 }

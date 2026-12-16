@@ -68,9 +68,11 @@ export class BayouPlanner implements WispPlanner {
     // The last stretch: straight through the beacon's light.
     if (goal !== null && this.lean.endDist(c.x, c.z) < Config.wisps.goalLineUp) {
       const R = this.lean.route!;
-      this.pts.length = 0;
-      this.glide(c, goal, 9, R[R.length - 2], R[R.length - 1]);
-      if (this.commit(c, spawn)) return true;
+      for (const alt of [9, 15]) {
+        this.pts.length = 0;
+        this.glide(c, goal, alt, R[R.length - 2], R[R.length - 1]);
+        if (this.commit(c, spawn)) return true;
+      }
       for (const turn of [0.2, -0.2, 0.45, -0.45]) {
         this.pts.length = 0;
         this.glide(c, goal + turn, 9);
@@ -318,6 +320,8 @@ export class BayouPlanner implements WispPlanner {
     let x = c.x;
     let y = c.y;
     let z = c.z;
+    let px = x;
+    let pz = z;
     // Curve round onto the heading rather than snap to it: after a re-anchor the beacon can
     // lie behind the bird, and a hairpin is a ribbon it loses.
     let h = c.heading;
@@ -329,18 +333,22 @@ export class BayouPlanner implements WispPlanner {
       z += Math.cos(h) * sp;
       const want = this.floor(x, z, alt);
       y += clamp(want - y, -4, Config.wisps.maxRise);
-      // Clear what stands here and up to a step ahead: the ribbon runs straight between wisps,
-      // and rising only at the crown's own wisp would cut through its edge.
+      // Clear what stands here, half a step back and up to a step ahead: the ribbon runs
+      // straight between wisps, and rising (or falling) only at the crown's own wisp would cut
+      // through its edge.
       const ax = x + Math.sin(h) * sp;
       const az = z + Math.cos(h) * sp;
       const L = this.L;
       y = Math.max(
         y,
         L.skyline(x, z, MARGIN) + LIFT,
+        L.skyline((x + px) / 2, (z + pz) / 2, MARGIN) + LIFT,
         L.skyline((x + ax) / 2, (z + az) / 2, MARGIN) + LIFT,
         L.skyline(ax, az, MARGIN) + LIFT,
       );
       this.pts.push(x, y, z);
+      px = x;
+      pz = z;
     }
   }
 

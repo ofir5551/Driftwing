@@ -702,10 +702,11 @@ export class Menu {
     clearTimeout(this.swipeTimer);
     for (const p of this.panels()) p.classList.toggle('show', p === panel);
     this.pauseBtn.classList.toggle('show', panel === null);
-    // Not over the Aviary or Settings: on a phone their cards reach the top corner.
+    // Not over the Aviary, Settings or Rest: on a phone their cards reach the top corner.
     this.fsBtn?.classList.toggle(
       'show',
       panel !== null &&
+        panel !== this.rest &&
         panel !== this.aviary &&
         panel !== this.settingsPanel &&
         panel !== this.news,

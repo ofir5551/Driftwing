@@ -1,6 +1,5 @@
 import { COAST_MUSIC } from '../audio/styles';
 import { Config } from '../core/Config';
-import { CoastWorld } from '../world/coast/CoastWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -109,8 +108,11 @@ export const Coast: LevelDef = {
   maxAltitude: 360,
   // The clouds over the 175 m walls, never drifting across their faces.
   cloudLift: 170,
-  create: (seed) => {
-    const world = new CoastWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { CoastWorld } = await import('../world/coast/CoastWorld');
+    return (seed) => {
+      const world = new CoastWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

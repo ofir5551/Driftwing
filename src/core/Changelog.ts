@@ -22,6 +22,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.15.1',
+    date: '2026-12-22',
+    title: 'First flights',
+    items: [
+      'Feature: Learn to roll and dive-bomb with a gentle hint in flight, and what the Swallow, Falcon and Kestrel each do with it.',
+      'Design: The Rest card opens with the place you flew, where you journeyed and who joined you.',
+      'Design: The last worlds of the journey open one at a time, with room to enjoy each.',
+      'Design: New flyers take to the air first; the fullscreen card waits until they land.',
+      'Performance: Opens in about half the download, behind a painted sky while it loads.',
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-12-08',
     title: 'Glacier Shelf',

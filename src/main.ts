@@ -6,6 +6,13 @@ import { Config } from './core/Config';
 import { seenVersion, VERSION } from './core/Changelog';
 import { Journey, parseJourney, type Unlock } from './core/Journey';
 import {
+  lessonsLearned,
+  lessonText,
+  lessonTrick,
+  nextTrickLesson,
+  type Controls,
+} from './core/Lessons';
+import {
   loadBest,
   loadJourney,
   loadSeenVersion,
@@ -17,8 +24,8 @@ import {
   type Settings,
 } from './core/Settings';
 import { GameAudio } from './audio/GameAudio';
-import { isFlyable, isLevelId, LEVEL_LIST, PERSONAL_LEVEL } from './levels';
-import type { LevelId } from './levels/World';
+import { isFlyable, isLevelId, LEVEL_LIST, LEVELS, PERSONAL_LEVEL } from './levels';
+import type { LevelBuilder, LevelId } from './levels/World';
 import type { TimeOfDay } from './world/DayCycle';
 import { Menu, type MenuHandlers } from './ui/Menu';
 import { FullscreenPrompt } from './ui/FullscreenPrompt';
@@ -76,12 +83,22 @@ if (PERSONAL_LEVEL?.personal) {
   document.body.classList.add('personal-channel');
   document.title = PERSONAL_LEVEL.personal.pageTitle;
 }
-const firstLevel: LevelId = PERSONAL_LEVEL
+let firstLevel: LevelId = PERSONAL_LEVEL
   ? PERSONAL_LEVEL.id
   : isLevelId(urlLevel) && isFlyable(urlLevel)
     ? urlLevel
     : settings.level;
-const game = new Game(app, ui, firstLevel, settings.timeOfDay, settings.quality);
+// Each level's code comes on demand. One that can't be fetched (no signal, and not cached yet)
+// falls back to the Highlands, which are always here, rather than a game that never opens.
+let firstBuild: LevelBuilder;
+try {
+  firstBuild = await LEVELS[firstLevel].load();
+} catch (e) {
+  if (PERSONAL_CHANNEL) throw e; // its own stage or nothing: index.html says it couldn't open
+  firstLevel = 'highlands';
+  firstBuild = await LEVELS[firstLevel].load();
+}
+const game = new Game(app, ui, firstLevel, firstBuild, settings.timeOfDay, settings.quality);
 const gameplay = new Gameplay(game, ui);
 // The flock flies from the start (the title's backdrop too). `?flock=N` shows N birds for
 // screenshots without touching the save.
@@ -196,9 +213,16 @@ function switchLevel(id: LevelId): void {
   switching = true;
   persist();
   veil.classList.add('show');
-  setTimeout(() => {
+  // The level's code is fetched while the veil closes, so it rarely adds to the wait.
+  const covered = new Promise((r) => setTimeout(r, VEIL_MS));
+  void Promise.all([LEVELS[id].load().catch(() => null), covered]).then(([build]) => {
     try {
-      game.setLevel(id);
+      if (!build) {
+        // No signal and not cached yet: the cards go back to the level still flying here.
+        menu.showStart(gameplay.progress.best, game.level.id);
+        return;
+      }
+      game.setLevel(id, build);
       audio.setStyle(game.level.music);
       gameplay.progress.best = loadBest(id);
       // Each level keeps its own flock: the birds gathered here wait here.
@@ -211,7 +235,7 @@ function switchLevel(id: LevelId): void {
       veil.classList.remove('show');
       switching = false;
     }
-  }, VEIL_MS);
+  });
 }
 
 /** A personal channel's last word, after its last arrival's card: s left before it shows (-1: not due),
@@ -260,6 +284,9 @@ let steerTime = 0;
 let steerLearnedAt = -1;
 let steerHinted = false;
 let boostHinted = false;
+let trickHinted = false;
+/** The player could already steer when this flight began: ready for a trick. */
+let returning = false;
 function learn(lesson: keyof Settings['taught']): void {
   if (settings.taught[lesson]) return;
   settings.taught[lesson] = true;
@@ -279,6 +306,13 @@ const flapHint = () =>
       ? 'Tap Boost to flap'
       : 'Keep tapping the screen to boost';
 
+/** What the player is steering with, for the trick hints' words. */
+const controls = (): Controls => {
+  const d = game.input.device;
+  if (d !== 'touch' && !isTouch()) return d;
+  return settings.touchSteer === 'drag' ? 'drag' : 'buttons';
+};
+
 const handlers: MenuHandlers = {
   play() {
     if (switching) return;
@@ -296,7 +330,8 @@ const handlers: MenuHandlers = {
     playTime = 0;
     steerTime = 0;
     steerLearnedAt = -1;
-    steerHinted = boostHinted = false;
+    steerHinted = boostHinted = trickHinted = false;
+    returning = settings.taught.steer;
     if (!settings.taught.wisps) gameplay.hud.toast('Follow the wisps', 3);
     flightOpen = true;
     analytics?.newFlight();
@@ -330,6 +365,7 @@ const handlers: MenuHandlers = {
         score: p.score,
         best: p.best,
         newBest: p.score > bestBefore,
+        first: bestBefore <= 0,
         seconds: playTime,
         finds: journey.flightFinds.map(findName),
         reached: [...gameplay.destinations.reachedNames],
@@ -414,6 +450,7 @@ const handlers: MenuHandlers = {
           gameplay.hud.visible = false;
           gameplay.endFlight();
           menu.showStart(gameplay.progress.best, game.level.id);
+          askFullscreen();
         }
       } finally {
         veil.classList.remove('show');
@@ -435,7 +472,10 @@ game.events.on('wisp', () => {
   earn(Config.journey.wisp);
 });
 game.events.on('lanternReached', () => earn(Config.journey.lantern));
-game.events.on('trick', () => earn(Config.journey.trick));
+game.events.on('trick', (e) => {
+  for (const lesson of lessonsLearned(e.kind, game.species.id)) learn(lesson);
+  earn(Config.journey.trick);
+});
 game.events.on('discovery', (e) => {
   if (!earns || !journey.discover(e.id)) return;
   track('discovery', { find: e.id, level: game.level.id });
@@ -525,11 +565,46 @@ function teach(dt: number): void {
     }
     return; // boosting waits until steering is known
   }
-  if (t.boost || boostHinted || gameplay.hud.busy) return;
-  if (playTime > h.boostAt && (steerLearnedAt < 0 || playTime > steerLearnedAt + h.boostGap)) {
-    boostHinted = true;
-    gameplay.hud.toast(flapHint(), 4);
+  if (gameplay.hud.busy) return;
+  if (!t.boost && !boostHinted) {
+    if (playTime > h.boostAt && (steerLearnedAt < 0 || playTime > steerLearnedAt + h.boostGap)) {
+      boostHinted = true;
+      gameplay.hud.toast(flapHint(), 4);
+    }
+    return;
   }
+  teachTrick();
+}
+
+/** One trick a flight, once the basics are known (which one: core/Lessons). */
+function teachTrick(): void {
+  const h = Config.hints;
+  // An invitation is flown once or twice: it keeps to the basics.
+  if (PERSONAL_CHANNEL || trickHinted || playTime < h.trickAt) return;
+  const lesson = nextTrickLesson(settings.taught, game.species.id, returning);
+  if (!lesson) return;
+  const s = game.flight;
+  // A dive-bomb needs height: wait for it, or the first try would do nothing.
+  const room = s.y - Math.max(game.flightGround(s.x, s.z), Config.world.waterLevel);
+  if (lessonTrick(lesson) === 'dive' && room < Config.tricks.diveMinHeight + h.trickRoom) return;
+  trickHinted = true;
+  gameplay.hud.toast(lessonText(lesson, controls()), 5);
+}
+
+let fullscreenAsked = false;
+/** The fullscreen and install card, at most once a visit. */
+function askFullscreen(): void {
+  if (fullscreenAsked || !FullscreenPrompt.wanted(params)) return;
+  fullscreenAsked = true;
+  new FullscreenPrompt(ui);
+}
+
+/** The first frame is about to show: fade out index.html's loading screen. */
+function openCurtain(): void {
+  const splash = document.getElementById('splash');
+  if (!splash || splash.classList.contains('gone')) return;
+  splash.classList.add('gone');
+  setTimeout(() => splash.remove(), 900);
 }
 
 /** Reloads into a newer build that has downloaded (see pwa.ts), but only on the title, where
@@ -571,8 +646,10 @@ game.start();
 track('app_open', { returning: seen.playedBefore, level: game.level.id });
 void analytics?.flush(); // a player who leaves at once still counts
 if (params.has('autopilot')) handlers.play(); // screenshots / demos: skip the title
-// Every launch with the browser's bars showing asks once, over the title (players miss the pill).
-if (FullscreenPrompt.wanted(params)) new FullscreenPrompt(ui);
+// A launch with the browser's bars showing asks once, over the title (players miss the pill). A
+// new player flies first: the card waits until they are back on the title.
+if (params.has('fsprompt') || PERSONAL_CHANNEL || settings.taught.wisps) askFullscreen();
+game.onFrame(openCurtain);
 
 registerServiceWorker();
 

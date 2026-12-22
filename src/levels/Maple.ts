@@ -1,6 +1,5 @@
 import { MAPLE_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { MapleWorld } from '../world/maple/MapleWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -105,8 +104,11 @@ export const Maple: LevelDef = {
   saturation: 1.06,
   // Room to rise over the ranges (150 m) and see the colour roll away.
   maxAltitude: 340,
-  create: (seed) => {
-    const world = new MapleWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { MapleWorld } = await import('../world/maple/MapleWorld');
+    return (seed) => {
+      const world = new MapleWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

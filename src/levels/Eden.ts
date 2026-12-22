@@ -1,6 +1,5 @@
 import { EDEN_MUSIC } from '../audio/styles';
 import { Config } from '../core/Config';
-import { EdenWorld } from '../world/eden/EdenWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -32,10 +31,13 @@ export const Eden: LevelDef = {
     finaleText: "You flew to Tal and Hadar's wedding. Eden is one of many places in Driftwing.",
   },
   maxAltitude: 400,
-  create: (seed) => {
-    const world = new EdenWorld(seed);
-    // Facing Tal's meadow, so the first ribbon already leads the way.
-    const { tal } = world.layout;
-    return { world, spawn: { x: 0, y: 45, z: 0, yaw: Math.atan2(tal.x, tal.z) } };
+  load: async () => {
+    const { EdenWorld } = await import('../world/eden/EdenWorld');
+    return (seed) => {
+      const world = new EdenWorld(seed);
+      // Facing Tal's meadow, so the first ribbon already leads the way.
+      const { tal } = world.layout;
+      return { world, spawn: { x: 0, y: 45, z: 0, yaw: Math.atan2(tal.x, tal.z) } };
+    };
   },
 };

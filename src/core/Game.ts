@@ -19,7 +19,7 @@ import { Composer } from '../fx/Composer';
 import { SunShadows } from '../fx/SunShadows';
 import { MIRROR_LAYER, Mirror, mirrorUniforms, reflectInMirror } from '../fx/Mirror';
 import { LEVELS } from '../levels';
-import type { LevelDef, LevelId, Spawn, World } from '../levels/World';
+import type { LevelBuilder, LevelDef, LevelId, Spawn, World } from '../levels/World';
 import { Clouds } from '../world/Clouds';
 import { DAY_SKY, DayCycle, presetPhase, type TimeOfDay } from '../world/DayCycle';
 import { Sky } from '../world/Sky';
@@ -112,6 +112,7 @@ export class Game {
     container: HTMLElement,
     ui: HTMLElement,
     levelId: LevelId,
+    build: LevelBuilder,
     timeOfDay: TimeOfDay = 'auto',
     initialQuality: QualityLevel | 'auto' = 'auto',
   ) {
@@ -165,7 +166,7 @@ export class Game {
     this.autoQuality = !q && initialQuality === 'auto';
     this.setQuality(chosen);
     this.bird.setSpeciesGlow(this.species.glow ?? 0);
-    this.setLevel(levelId);
+    this.setLevel(levelId, build);
 
     addEventListener('resize', () => this.resize());
     // Mobile browsers report the new size a moment after rotation.
@@ -241,16 +242,17 @@ export class Game {
   /**
    * Swap the world for another level: dispose the old scenery, build the new one around its
    * spawn point, put the bird there and reset time of day. Gameplay and audio follow the
-   * 'level' event.
+   * 'level' event. `build` is the level's own, already loaded (`LevelDef.load`), so the swap
+   * itself never waits.
    */
-  setLevel(id: LevelId): void {
+  setLevel(id: LevelId, build: LevelBuilder): void {
     if (this.world) {
       this.scene.remove(this.world.group);
       this.world.dispose();
     }
     this.level = LEVELS[id];
     Config.flight.maxAltitude = this.level.maxAltitude;
-    const { world, spawn } = this.level.create(Config.world.seed);
+    const { world, spawn } = build(Config.world.seed);
     this.world = world;
     this.spawn = spawn;
     this.inCloud = false;

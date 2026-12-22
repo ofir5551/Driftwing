@@ -167,8 +167,8 @@ describe('Discoveries', () => {
   // Following the wisps must never stumble on a find: they are for the curious.
   it.each(LEVEL_LIST.flatMap((l) => [[l.id, 'day', l] as const, [l.id, 'night', l] as const]))(
     'are not on the ribbons the bot follows in %s (%s)',
-    (_id, when, level) => {
-      const { world, spawn } = level.create(SEED);
+    async (_id, when, level) => {
+      const { world, spawn } = (await level.load())(SEED);
       const { look } = tracker(world.discoveries);
       const stars = when === 'night' ? 1 : 0;
       const made: string[] = [];

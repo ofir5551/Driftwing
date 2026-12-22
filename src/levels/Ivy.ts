@@ -1,5 +1,4 @@
 import { IVY_MUSIC } from '../audio/styles';
-import { IvyWorld } from '../world/ivy/IvyWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -103,8 +102,11 @@ export const Ivy: LevelDef = {
   sunTurn: -0.45,
   // Room to climb over the towers and the Crown Tower's tree.
   maxAltitude: 320,
-  create: (seed) => {
-    const world = new IvyWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { IvyWorld } = await import('../world/ivy/IvyWorld');
+    return (seed) => {
+      const world = new IvyWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

@@ -22,7 +22,25 @@ export interface Taught {
   wisps: boolean;
   steer: boolean;
   boost: boolean;
+  /** Landed a barrel roll, a dive-bomb (see core/Lessons). */
+  roll: boolean;
+  dive: boolean;
+  /** Landed the bird's own trick while flying it. */
+  swallow: boolean;
+  falcon: boolean;
+  kestrel: boolean;
 }
+
+const UNTAUGHT: Readonly<Taught> = {
+  wisps: false,
+  steer: false,
+  boost: false,
+  roll: false,
+  dive: false,
+  swallow: false,
+  falcon: false,
+  kestrel: false,
+};
 
 export interface Settings {
   volume: number;
@@ -71,7 +89,7 @@ const DEFAULTS: Settings = {
   species: DEFAULT_SPECIES,
   plumage: DEFAULT_PLUMAGE,
   trail: DEFAULT_TRAIL,
-  taught: { wisps: false, steer: false, boost: false },
+  taught: UNTAUGHT,
 };
 
 // localStorage can throw (private mode, disabled storage): settings then just don't persist.
@@ -108,7 +126,9 @@ function parseTaught(raw: unknown): Taught {
   const t = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<
     Record<keyof Taught, unknown>
   >;
-  return { wisps: t.wisps === true, steer: t.steer === true, boost: t.boost === true };
+  const taught = { ...UNTAUGHT };
+  for (const k of Object.keys(taught) as (keyof Taught)[]) taught[k] = t[k] === true;
+  return taught;
 }
 
 export function saveSettings(s: Settings): void {

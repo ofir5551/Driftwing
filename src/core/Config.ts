@@ -1139,22 +1139,25 @@ export const Config = {
     steerLearned: 0.8, // s of steering that teaches it (a brush of the screen doesn't)
     boostAt: 9, // s into a flight before "how to boost", only once steering is known
     boostGap: 4, // s after steering was learned before the boost hint (one lesson at a time)
+    trickAt: 18, // s into a flight before a trick is taught (core/Lessons), at most one a flight
+    trickRoom: 15, // m over what a dive-bomb needs before it is taught, so trying it at once works
   },
   unlocks: {
-    // Light at which each journey milestone opens (~180 light for a 6-minute flight). A bird
-    // joins the track only once it can be flown (the Crane is still to come): see DESIGN.
+    // Light at which each journey milestone opens (~300 light for a 6-minute flight, beacons
+    // included). A bird joins the track only once it can be flown: see DESIGN.
     emberTrail: 120,
     city: 300,
-    swallow: 480, // the first new way to fly comes early, about flight 3
+    swallow: 480, // the first new way to fly comes early, about flight 2
     karst: 750,
     duskRosePlumage: 950,
     jadeMistTrail: 1100,
     fjord: 1250,
     frostPlumage: 1500,
-    crane: 1650, // the second new bird, about flight 9
+    crane: 1650, // the second new bird, about flight 6
     jerusalem: 1800,
-    // The late track: about a flight and a half apart, so each of the last worlds gets its own
-    // Rest card instead of three arriving together.
+    // The late track: levels 250 apart, most of a flight, so each of the last worlds gets its own
+    // Rest card instead of several arriving together. A new level goes in before the Phoenix, and
+    // moves the Phoenix on by as much.
     auroraTrail: 2050,
     falcon: 2175, // dive-bomb specialist, just before Red Canyons
     canyon: 2300,
@@ -1168,10 +1171,10 @@ export const Config = {
     salt: 3800,
     kestrel: 3925, // hoverer & vertical climber
     dunes: 4050,
-    coast: 4175,
-    ivy: 4225,
-    glacier: 4260, // the newest level, just before the final bird
-    phoenix: 4300, // the final bird, the end of the track (later birds go before it)
+    coast: 4300,
+    ivy: 4550,
+    glacier: 4800, // the newest level, just before the final bird
+    phoenix: 5050, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

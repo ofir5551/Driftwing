@@ -191,5 +191,12 @@ export interface LevelDef {
   readonly personal?: PersonalStage;
   /** Soft ceiling, m above water (copied into Config.flight.maxAltitude on a level switch). */
   maxAltitude: number;
-  create(seed: number): { world: World; spawn: Spawn };
+  /**
+   * Fetches the level's code (its own chunk, so a launch only downloads the level it opens on)
+   * and returns what builds its world. Rejects if the files can't be fetched.
+   */
+  load(): Promise<LevelBuilder>;
 }
+
+/** Builds a level's world, synchronously, once its code is here (`LevelDef.load`). */
+export type LevelBuilder = (seed: number) => { world: World; spawn: Spawn };

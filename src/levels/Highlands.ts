@@ -220,8 +220,11 @@ export const Highlands: LevelDef = {
   music: HIGHLANDS_MUSIC,
   backdrop: 'none',
   maxAltitude: 400, // above the cloud layer
-  create: (seed) => ({
-    world: new HighlandsWorld(seed),
-    spawn: { x: 0, y: 45, z: 0, yaw: 0 },
-  }),
+  // In the main bundle, not on demand: it is every new player's first level, and what a launch
+  // falls back to when another level's files can't be fetched.
+  load: () =>
+    Promise.resolve((seed: number) => ({
+      world: new HighlandsWorld(seed),
+      spawn: { x: 0, y: 45, z: 0, yaw: 0 },
+    })),
 };

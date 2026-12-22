@@ -26,7 +26,8 @@ export class Input {
   /** One-shot actions, consumed by Game each frame. */
   pausePressed = false;
   mutePressed = false;
-  private device: Device = 'mouse';
+  /** The device last used to steer (the hints speak its language). */
+  device: Device = 'mouse';
   private readonly keys = new Set<string>();
   private mx = 0;
   private my = 0;

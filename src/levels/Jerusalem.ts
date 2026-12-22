@@ -1,6 +1,5 @@
 import { JERUSALEM_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { JerusalemWorld } from '../world/jerusalem/JerusalemWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -106,8 +105,11 @@ export const Jerusalem: LevelDef = {
   cloudLift: 70,
   // Room to rise over the Mount of Olives' towers and see the Old City whole.
   maxAltitude: 380,
-  create: (seed) => {
-    const world = new JerusalemWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { JerusalemWorld } = await import('../world/jerusalem/JerusalemWorld');
+    return (seed) => {
+      const world = new JerusalemWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

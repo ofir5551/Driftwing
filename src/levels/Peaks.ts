@@ -1,6 +1,5 @@
 import { PEAKS_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { PeaksWorld } from '../world/peaks/PeaksWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -105,8 +104,11 @@ export const Peaks: LevelDef = {
   cloudLift: 140,
   // Room to rise over the tallest summits (~330 m) and look out over the sea.
   maxAltitude: 420,
-  create: (seed) => {
-    const world = new PeaksWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { PeaksWorld } = await import('../world/peaks/PeaksWorld');
+    return (seed) => {
+      const world = new PeaksWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

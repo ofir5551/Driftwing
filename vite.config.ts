@@ -9,6 +9,7 @@ const PUBLIC_FILES = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  'social.jpg',
 ];
 
 /** Builds src/sw.ts to dist/sw.js, filled in with this build's file list and a version that
@@ -53,6 +54,44 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Where players find the game: link previews need whole URLs, and the build's are relative. */
+const SITE_URL = 'https://ofir5551.github.io/Driftwing/';
+
+/** What a chat app or social site shows for a link to the game (the picture: scripts/social.mjs).
+ *  The players' build only: a personal stage's link is its own (an invitation shouldn't arrive
+ *  dressed as the game), and dev isn't for sharing. */
+function linkPreview(): Plugin {
+  const title = 'Driftwing';
+  const text = 'Be a bird. Glide over painted worlds and gather the light. Free, in your browser.';
+  const image = `${SITE_URL}social.jpg`;
+  const og = (property: string, content: string) => ({
+    tag: 'meta',
+    attrs: { property, content },
+  });
+  let players = true;
+  return {
+    name: 'driftwing-link-preview',
+    configResolved: ({ env }) => {
+      players = !env.VITE_PERSONAL && !env.VITE_CHANNEL;
+    },
+    transformIndexHtml: () =>
+      !players
+        ? []
+        : [
+            og('og:type', 'website'),
+            og('og:site_name', title),
+            og('og:title', title),
+            og('og:description', text),
+            og('og:url', SITE_URL),
+            og('og:image', image),
+            og('og:image:width', '1200'),
+            og('og:image:height', '630'),
+            og('og:image:alt', 'A bird gliding over a painted landscape toward a trail of lights'),
+            { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+          ],
+  };
+}
+
 /** FNV-1a, 32 bit, as hex: enough to tell builds apart. */
 function hash(s: string): string {
   let h = 0x811c9dc5;
@@ -63,7 +102,7 @@ function hash(s: string): string {
 // Relative base so the build works on GitHub Pages under /<repo>/ and from any static host.
 export default defineConfig({
   base: './',
-  plugins: [serviceWorker()],
+  plugins: [serviceWorker(), linkPreview()],
   // Eden's veiled photos (src/world/eden/photos/*.bin) are assets like any image.
   assetsInclude: ['**/*.bin'],
   build: { target: 'es2022', chunkSizeWarningLimit: 800 },

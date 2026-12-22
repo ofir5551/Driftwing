@@ -1,5 +1,4 @@
 import { GLACIER_MUSIC } from '../audio/styles';
-import { GlacierWorld } from '../world/glacier/GlacierWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -107,8 +106,11 @@ export const Glacier: LevelDef = {
   sunTurn: -2.1,
   // Room to climb over the nunataks.
   maxAltitude: 320,
-  create: (seed) => {
-    const world = new GlacierWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { GlacierWorld } = await import('../world/glacier/GlacierWorld');
+    return (seed) => {
+      const world = new GlacierWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

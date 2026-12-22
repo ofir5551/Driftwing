@@ -1858,9 +1858,11 @@ It only grows.
 - Earned only in `playing` mode: never by the attract flight or `?autopilot`.
 - Banked to storage on pause, Rest, level change, `visibilitychange` (hidden), `pagehide` and
   every 10 s in flight, so closing the tab loses at most a few seconds.
-- Pacing ("moderate"): a human gathers ~24 wisps/min and reaches a lantern most minutes, so
-  ~30 light/min, ~180 for a 6-minute flight. A new level about every 2-3 flights, and the whole
-  track in about a week of casual play (two or three flights a day).
+- Pacing ("moderate"): ~300 light for a 6-minute flight. (First planned at ~180, from wisps and
+  lanterns alone; then each beacon paid 40. Measured 2026-12 with the bot, no tricks or finds:
+  211-381 over two seeds each of the Highlands, Neon Bay, Jade River and Red Canyons.) A new level
+  about every flight, and the whole track in ~17 flights, about a week of casual play (two or
+  three flights a day).
 
 ### The journey track
 
@@ -1869,33 +1871,44 @@ always close. Only what can be used is on the track: the Swallow and the Crane w
 until they could be flown (a milestone that opens nothing is a broken promise), then came back
 earlier than first planned, since new birds are the heart of it.
 
-|    ✧ | Unlock                                         | Flight (~180 ✧ each) |
+|    ✧ | Unlock                                         | Flight (~300 ✧ each) |
 | ---: | ---------------------------------------------- | -------------------: |
 |    0 | Highlands, the Tern, Sea plumage, Breeze trail |                start |
 |  120 | Ember trail                                    |                    1 |
-|  300 | **Neon Bay**                                   |                    2 |
-|  480 | **Swallow** (and its own plumage)              |                    3 |
-|  750 | **Jade River**                                 |                  4-5 |
-|  950 | Dusk Rose plumage                              |                  5-6 |
-| 1100 | Jade Mist trail                                |                    6 |
-| 1250 | **Aurora Fjords**                              |                    7 |
-| 1500 | Frost plumage                                  |                  8-9 |
-| 1650 | **Crane** (and its own plumage)                |                    9 |
-| 1800 | **City of Gold**                               |                   10 |
-| 2050 | Aurora trail                                   |                11-12 |
-| 2300 | **Red Canyons**                                |                   13 |
-| 2550 | Gilded plumage                                 |                14-15 |
-| 2800 | **Sea of Clouds**                              |                16-17 |
-| 3050 | **Coral Atolls**                               |                   17 |
-| 3300 | **Ringmoon Shallows**                          |                18-19 |
-| 3550 | **Phoenix** (and its own plumage): the end     |                   20 |
+|  300 | **Neon Bay**                                   |                    1 |
+|  480 | **Swallow** (and its own plumage)              |                    2 |
+|  750 | **Jade River**                                 |                    3 |
+|  950 | Dusk Rose plumage                              |                    4 |
+| 1100 | Jade Mist trail                                |                    4 |
+| 1250 | **Aurora Fjords**                              |                    5 |
+| 1500 | Frost plumage                                  |                    5 |
+| 1650 | **Crane** (and its own plumage)                |                    6 |
+| 1800 | **City of Gold**                               |                    6 |
+| 2050 | Aurora trail                                   |                    7 |
+| 2175 | **Falcon** (and its own plumage)               |                    8 |
+| 2300 | **Red Canyons**                                |                    8 |
+| 2550 | Gilded plumage                                 |                    9 |
+| 2800 | **Sea of Clouds**                              |                   10 |
+| 2925 | **Kingfisher** (and its own plumage)           |                   10 |
+| 3050 | **Coral Atolls**                               |                   11 |
+| 3300 | **Ringmoon Shallows**                          |                   11 |
+| 3425 | **Owl** (and its own plumage)                  |                   12 |
+| 3550 | **Maple Valley**                               |                   12 |
+| 3800 | **Salt Mirror**                                |                   13 |
+| 3925 | **Kestrel** (and its own plumage)              |                   14 |
+| 4050 | **Dune Sea**                                   |                   14 |
+| 4300 | **Storm Coast**                                |                   15 |
+| 4550 | **Ivy City**                                   |                   16 |
+| 4800 | **Glacier Shelf**                              |                   16 |
+| 5050 | **Phoenix** (and its own plumage): the end     |                   17 |
 
-From the Aurora trail on, milestones are 250 apart (about a flight and a half), so each of the
-last worlds gets its own Rest card; they used to bunch up (3000, 3150, 3230 and 3300).
+Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
+bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
+the Phoenix within 250 light, five unlocks in one flight). So a new level goes in 250 after the
+last one and moves the Phoenix on by as much; a test holds the gap. What is granted stays granted.
 
-The Phoenix is the last milestone of the track, whatever comes later: the Falcon and the
-Albatross will fill the stretch between Red Canyons and it. Beyond it, light keeps counting on the title screen (an open question: maybe a rare plumage
-every 1000).
+The Phoenix is the last milestone of the track, whatever comes later. Beyond it, light keeps
+counting on the title screen (an open question: maybe a rare plumage every 1000).
 
 - The track's thresholds are `Config.unlocks` (one number per milestone id, so the debug panel
   retunes them); the light per event is `Config.journey`; names and kinds live in `Journey.ts`. Unlocks are worked out from light, plus a `granted` list written whenever something
@@ -1914,9 +1927,11 @@ every 1000).
   and never show on the title. Nothing pauses and nothing has to be acknowledged.
 - The pause menu gets a journey bar (✧ total, "+N this flight", the next milestone, a fill toward
   it) and a **Rest** button. Rest ends the flight: the game drops back to the menu mode, so the
-  bot takes the bird on and it keeps gliding behind the card. The card names the level and the
-  flight's length, tallies wisps, lanterns reached, tricks and points ("A new best" or the best),
-  then fills the journey bar from where the flight began, counting the light up. Each milestone
+  bot takes the bird on and it keeps gliding behind the card. The card is headed by the place,
+  with the flight's length ("Your first flight here" the first time), then where it journeyed, who
+  joined and what was found; the numbers come after: wisps, lanterns reached, tricks (only what
+  happened, never a row of zeros) and points ("A new best" or the best, once there is one to
+  beat), then fills the journey bar from where the flight began, counting the light up. Each milestone
   this flight crossed fills the bar to the end, raises its card (kind, name, and the level's
   blurb or a line for feathers, trails and birds) and starts the next segment. Unlocks from
   earlier flights that never had a card (the tab closed, or back to the title) appear at once:
@@ -1928,7 +1943,11 @@ every 1000).
   returning player flies without a word. "Follow the wisps" until a wisp is gathered; at 3.4 s
   "how to steer" (the one thing a newcomer must know) until the player has steered for most of a
   second; then, once steering is known, "how to boost", at most once a flight, until the first
-  flap. A hint waits for a free toast. Toasts sit below the bird (it flies at about 58% of the
+  flap. Tricks wait for a later flight (`core/Lessons.ts`): one a flight, 18 s in, first the roll,
+  then the dive-bomb (once there is height for it), in the words of the controls in hand ("Flick
+  left or right to roll"). The Swallow, the Falcon and the Kestrel are built round a trick, so
+  each teaches its own the first time it is flown, until it is landed. Nothing explained tricks
+  before 2026-12. A personal stage keeps to the basics. A hint waits for a free toast. Toasts sit below the bird (it flies at about 58% of the
   height), never on the horizon where each level's opening landmark rises. A save from before
   lessons were kept that has light already knows the wisps and steering.
 - The title screen shows the same journey bar under the level cards.
@@ -2261,8 +2280,10 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   not already fullscreen) opens a card over the title: Go fullscreen where the API exists, then
   how to install the app for the player's platform (the browser's own Install button when it
   offers one, else steps: iPhone Share -> Add to Home Screen, Android's menu, desktop's address
-  bar). On iPhone, installing is the only way to fullscreen, so the card is the guide alone.
-  "Not now" closes it for the launch, "Don't show again" for good; the pill and corner button stay.
+  bar). On iPhone, installing is the only way to fullscreen, so the card is the guide alone. A new
+  player flies first: until a wisp has been gathered it waits for the return to the title, so
+  the first thing seen is the bird, not install steps (a personal stage still asks at launch).
+  "Not now" closes it for the visit, "Don't show again" for good; the pill and corner button stay.
 - Settings (volume, mute, quality, invert-Y, touch steering) and best score persist in localStorage (guarded).
 - Adaptive quality (`AdaptiveScale`, numbers in `Config.adaptive`): frames are judged in
   one-second windows by their share of slow frames (over 21 ms), never by an average, so the
@@ -2932,3 +2953,11 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   lakes and streams with falls off the lips, seracs, sled tracks to field camps, icebreakers
   and frozen ships, calving with a boom delayed by the sound's travel, and penguins, orcas and
   petrels on the move, but nothing new to fly through: the rifts stay the thing to fly.
+- Ready for more players (0.15.1): the first launch was a blank page until ~670 KB of script had
+  arrived. Each level's world is now its own chunk, fetched on demand (`LevelDef.load`), so a
+  launch takes ~300 KB (compressed) behind a loading screen inline in `index.html` (a painted sky
+  and breathing wisps, no words, as the personal stages share it). The Highlands stay in the main
+  bundle: every new player starts there, and a level that can't be fetched falls back to them.
+  The service worker still precaches every level, so offline play is unchanged. No WebGL or a
+  script that won't load says so, with "Try again". Links to the players' build carry preview
+  tags and a picture (`public/social.jpg`, `scripts/social.mjs`); personal stages and dev don't.

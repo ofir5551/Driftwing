@@ -109,8 +109,8 @@ describe('Eden journeys', () => {
     }
   });
 
-  it.each(SEEDS)('the bot follows the ribbons through the whole story (seed %i)', (seed) => {
-    const { world, spawn } = Eden.create(seed);
+  it.each(SEEDS)('the bot follows the ribbons through the whole story (seed %i)', async (seed) => {
+    const { world, spawn } = (await Eden.load())(seed);
     const r = journeyBot(world, spawn, seed, 360, () => false);
     expect(r.names.slice(0, 3)).toEqual(["Tal's Meadow", "Hadar's Garden", 'Eden']);
     expect(r.arrivals.length).toBeGreaterThanOrEqual(3);
@@ -120,8 +120,8 @@ describe('Eden journeys', () => {
 });
 
 describe('Eden flight', () => {
-  it.each(SEEDS)('the bot flies freely, never inside a picture (seed %i)', (seed) => {
-    const { world, spawn } = Eden.create(seed);
+  it.each(SEEDS)('the bot flies freely, never inside a picture (seed %i)', async (seed) => {
+    const { world, spawn } = (await Eden.load())(seed);
     const L = (world as EdenWorld).layout;
     const p = { x: 0, y: 0, z: 0 };
     const inFrame = (x: number, y: number, z: number): boolean => {

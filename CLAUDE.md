@@ -9,6 +9,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `npm run check`: typecheck, lint, tests and production build. Run it before every commit.
 - `npm run typecheck` / `npm run lint` / `npm test` / `npm run build` / `npm run preview` / `npm run format`
 - `node scripts/shot.mjs <url> <out.png> [waitMs] [clickSelector] [w] [h]`: one headless screenshot.
+- `node scripts/social.mjs [baseUrl] [query]`: regenerate the picture a shared link shows (`public/social.jpg`).
 - `npm run shots`: regenerate README screenshots into `docs/screenshots/` (needs a running server).
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
@@ -67,7 +68,8 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `core/Game.ts`: renderer, scene, flight, camera, sky/water/clouds, adaptive resolution/quality, and the
   current level's `World` (`setLevel` swaps it in place). Modes: `menu` (bot flies the attract backdrop),
   `playing`, `paused`. `onStep`/`onFrame` hooks.
-- `levels/`: `World` interface + `LevelDef`; `Highlands` (chunks, scenery, islands), `City`, `Karst`
+- `levels/`: `World` interface + `LevelDef` (its `load` imports the level's World on demand, so each
+  level is its own chunk: never import a `*World` statically outside its folder, Highlands aside); `Highlands` (chunks, scenery, islands), `City`, `Karst`
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
@@ -83,6 +85,10 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   it). `main.ts` sends `app_open`, `flight_start`/`flight_end` (how: rest, title, closed),
   `unlock`, `discovery`, `arrival`, `level_pick`, `bird_pick`, `whats_new`. Only the players'
   build sends: never dev, personal stages, a local server, `navigator.webdriver` or the test flags.
+- `core/Lessons.ts`: which trick a flight teaches and its words for the controls in hand (pure;
+  `main.ts`'s `teach` shows it, `Settings.taught` saves it).
+- `index.html` holds the loading screen (inline, wordless) and says so when the game can't start;
+  `main.ts` fades it on the first frame. Link preview tags come from `vite.config.ts`.
 - `core/Journey.ts`: lifetime light, the unlock track and the discoveries found (pure; saved by
   `Settings`). See DESIGN's Progression.
 - `world/LanternNotes.ts`: the notes a lantern holds and the picker (pure; the recent ones saved

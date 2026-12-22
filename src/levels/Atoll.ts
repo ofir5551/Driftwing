@@ -1,6 +1,5 @@
 import { ATOLL_MUSIC } from '../audio/styles';
 import { Config } from '../core/Config';
-import { AtollWorld } from '../world/atoll/AtollWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -109,8 +108,11 @@ export const Atoll: LevelDef = {
   },
   // Room to rise over the fang (~165 m) and see the rings of reef from above.
   maxAltitude: 300,
-  create: (seed) => {
-    const world = new AtollWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { AtollWorld } = await import('../world/atoll/AtollWorld');
+    return (seed) => {
+      const world = new AtollWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

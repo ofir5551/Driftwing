@@ -1,5 +1,4 @@
 import { CITY_MUSIC } from '../audio/styles';
-import { CityWorld } from '../world/city/CityWorld';
 import type { LevelDef } from './World';
 
 /** A Tokyo/Osaka blend on an endless bay, opening at dusk as the neon comes on. */
@@ -15,8 +14,11 @@ export const City: LevelDef = {
   // skyline and circle the spires, but not so high that the city's edge and the empty bay take
   // over the view.
   maxAltitude: 300,
-  create: (seed) => {
-    const world = new CityWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { CityWorld } = await import('../world/city/CityWorld');
+    return (seed) => {
+      const world = new CityWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

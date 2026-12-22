@@ -1,6 +1,5 @@
 import { KARST_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { KarstWorld } from '../world/karst/KarstWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -100,8 +99,11 @@ export const Karst: LevelDef = {
   saturation: 0.82,
   // Room to rise over the tallest summits (250 m) and see the forest of peaks from above.
   maxAltitude: 320,
-  create: (seed) => {
-    const world = new KarstWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { KarstWorld } = await import('../world/karst/KarstWorld');
+    return (seed) => {
+      const world = new KarstWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

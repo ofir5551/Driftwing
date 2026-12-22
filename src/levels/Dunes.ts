@@ -1,5 +1,4 @@
 import { DUNES_MUSIC } from '../audio/styles';
-import { DuneWorld } from '../world/dunes/DuneWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -106,8 +105,11 @@ export const Dunes: LevelDef = {
   sunTurn: -4.02,
   // Room to climb over the star dunes and see the ridges run to the horizon.
   maxAltitude: 320,
-  create: (seed) => {
-    const world = new DuneWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { DuneWorld } = await import('../world/dunes/DuneWorld');
+    return (seed) => {
+      const world = new DuneWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

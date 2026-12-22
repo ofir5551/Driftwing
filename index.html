@@ -18,9 +18,124 @@
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Driftwing</title>
+    <!-- The loading screen, all inline so it paints before the game's own files arrive. main.ts
+         fades it out on the first frame. It has no words: every build shares it (the personal
+         stages have their own titles). -->
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(#6f6596, #c98ea0 45%, #f0a37a 75%, #f3c9a8);
+        transition: opacity 0.8s ease;
+      }
+      #splash.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash svg {
+        position: absolute;
+        inset: auto 0 0;
+        width: 100%;
+        height: 38%;
+      }
+      #splash i {
+        position: absolute;
+        top: 42%;
+        left: calc(50% + var(--x));
+        width: 34px;
+        height: 34px;
+        margin: var(--y) 0 0 -17px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fff 0 10%, #fff3c4 28%, rgba(255, 210, 122, 0) 70%);
+        opacity: 0.25;
+        animation: splash-wisp 2.4s ease-in-out var(--d) infinite;
+      }
+      @keyframes splash-wisp {
+        40% {
+          opacity: 1;
+          transform: translateY(-6px) scale(1.25);
+        }
+      }
+      #splash p {
+        display: none;
+        position: relative;
+        max-width: 300px;
+        margin: 0;
+        padding: 24px;
+        border-radius: 22px;
+        background: rgba(59, 51, 80, 0.88);
+        color: #fdf6ec;
+        font:
+          16px/1.5 'Trebuchet MS',
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      #splash.failed i {
+        display: none;
+      }
+      #splash.failed p {
+        display: block;
+      }
+      #splash a {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 12px 28px;
+        border-radius: 999px;
+        background: #fdf6ec;
+        color: #3b3350;
+        text-decoration: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash i {
+          animation: none;
+          opacity: 0.8;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="splash">
+      <svg viewBox="0 0 512 160" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M0 40C70 0 128 20 188 4c62-16 112 16 172 4 60-12 110 2 152-16v168H0z"
+          fill="#a9708a"
+          opacity=".55"
+        />
+        <path d="M0 78c80-26 150-6 230-20 80-14 150 14 282-10v112H0z" fill="#7d5a7e" opacity=".7" />
+        <path d="M0 118c110-18 200-4 290-14 90-10 160 6 222-4v60H0z" fill="#4e4064" opacity=".8" />
+      </svg>
+      <i style="--x: -72px; --y: 34px; --d: 0s"></i>
+      <i style="--x: -30px; --y: 8px; --d: 0.25s"></i>
+      <i style="--x: 16px; --y: -4px; --d: 0.5s"></i>
+      <i style="--x: 64px; --y: -30px; --d: 0.75s"></i>
+      <p role="alert">
+        The bird couldn't take off. Check your connection and try again. If that doesn't help, this
+        browser may have 3D graphics (WebGL) turned off: another browser should work.<br />
+        <a href="">Try again</a>
+      </p>
+    </div>
+    <script>
+      // Anything that fails before the first frame (a file that won't load, no WebGL) says so
+      // instead of loading forever. Once the game is up the splash is gone and this does nothing.
+      (function () {
+        function fail(e) {
+          var s = document.getElementById('splash');
+          var t = e.target;
+          // Of the files, only a script is worth stopping for (not an icon or the manifest).
+          if (!s || (t && t.tagName && t.tagName !== 'SCRIPT')) return;
+          s.classList.add('failed');
+        }
+        addEventListener('error', fail, true);
+        addEventListener('unhandledrejection', fail);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

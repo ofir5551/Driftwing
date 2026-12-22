@@ -328,6 +328,13 @@ describe('The journey track', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
+  it('never bunches up: most of a flight (~300 light) between one new level and the next', () => {
+    const at = UNLOCKS.filter((u) => u.kind === 'level' || u.id === 'phoenix').map((u) =>
+      unlockAt(u.id),
+    );
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(250);
+  });
+
   it('has a threshold for every milestone, and only those', () => {
     expect(Object.keys(Config.unlocks).sort()).toEqual(UNLOCKS.map((u) => u.id).sort());
   });

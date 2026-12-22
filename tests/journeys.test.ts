@@ -49,11 +49,12 @@ const BARS: Partial<Record<LevelId, Bar>> = {
 
 describe('journeys on every level', () => {
   for (const [id, bar] of Object.entries(BARS) as [LevelId, Bar][])
-    it(`the bot, following the wisps, reaches destination after destination in ${id}`, () => {
+    it(`the bot, following the wisps, reaches destination after destination in ${id}`, async () => {
       const def = LEVEL_LIST.find((l) => l.id === id)!;
+      const build = await def.load();
       let total = 0;
       for (const seed of SEEDS) {
-        const { world, spawn } = def.create(seed);
+        const { world, spawn } = build(seed);
         expect(world.destinations, id).toBeTruthy();
         const r = journeyBot(world, spawn, seed, 360, () => false);
         expect(r.arrivals.length, `${id} seed ${seed}`).toBeGreaterThanOrEqual(bar.each ?? 1);

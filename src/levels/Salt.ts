@@ -1,6 +1,5 @@
 import { SALT_MUSIC } from '../audio/styles';
 import { Config } from '../core/Config';
-import { SaltWorld } from '../world/salt/SaltWorld';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
 import type { LevelDef } from './World';
 
@@ -111,8 +110,11 @@ export const Salt: LevelDef = {
   },
   // Room to climb high over the mirror and see the islands' reflections from above.
   maxAltitude: 300,
-  create: (seed) => {
-    const world = new SaltWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { SaltWorld } = await import('../world/salt/SaltWorld');
+    return (seed) => {
+      const world = new SaltWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

@@ -35,10 +35,11 @@ const STEPS: Record<Platform, string[]> = {
 };
 
 /**
- * The card over the title on launch while the browser's bars are showing: a "Go fullscreen"
+ * The card over the title while the browser's bars are showing (at launch, or for a new player
+ * once they have flown: main.ts): a "Go fullscreen"
  * button where the Fullscreen API exists, and how to install the app (the only way to fullscreen
  * on an iPhone; elsewhere it also means fullscreen on every launch). "Not now" closes it for this
- * launch, "Don't show again" for good. The title's own fullscreen pill stays either way.
+ * visit, "Don't show again" for good. The title's own fullscreen pill stays either way.
  */
 export class FullscreenPrompt {
   private readonly el: HTMLDivElement;

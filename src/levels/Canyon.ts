@@ -1,6 +1,5 @@
 import { CANYON_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { CanyonWorld } from '../world/canyon/CanyonWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -101,8 +100,11 @@ export const Canyon: LevelDef = {
   saturation: 1.05,
   // Room to rise over the mesas (~200 m) and see the canyons from above.
   maxAltitude: 360,
-  create: (seed) => {
-    const world = new CanyonWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { CanyonWorld } = await import('../world/canyon/CanyonWorld');
+    return (seed) => {
+      const world = new CanyonWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

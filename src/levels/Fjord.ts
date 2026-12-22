@@ -1,6 +1,5 @@
 import { FJORD_MUSIC } from '../audio/styles';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { FjordWorld } from '../world/fjord/FjordWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -100,8 +99,11 @@ export const Fjord: LevelDef = {
   sky: FJORD_SKY,
   // Room to rise over the plateau's peaks (~300 m) and into the aurora's glow.
   maxAltitude: 380,
-  create: (seed) => {
-    const world = new FjordWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { FjordWorld } = await import('../world/fjord/FjordWorld');
+    return (seed) => {
+      const world = new FjordWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

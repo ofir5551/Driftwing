@@ -166,6 +166,8 @@ export interface RestTally {
   score: number;
   best: number;
   newBest: boolean;
+  /** The first flight in this level: there is no best to beat yet. */
+  first: boolean;
   seconds: number;
   /** Names of the discoveries made this flight. */
   finds: readonly string[];
@@ -348,10 +350,10 @@ export class Menu {
       'rest',
       `<h2>Rest</h2>
        <p class="rest-sub"></p>
-       <div class="tally"></div>
-       <p class="rest-best"></p>
        <p class="rest-reached" hidden></p>
        <p class="rest-finds" hidden></p>
+       <div class="tally"></div>
+       <p class="rest-best"></p>
        ${JOURNEY_HTML}
        <div class="unlock-cards"></div>
        <button class="btn primary" id="fly-btn">Keep flying</button>
@@ -720,17 +722,23 @@ export class Menu {
     const token = this.restToken;
     const j = this.journey;
     const r = this.rest;
+    // The place leads, then where the flight went and who joined; the numbers come after.
     const min = Math.floor(t.seconds / 60);
-    r.querySelector('.rest-sub')!.textContent =
-      min > 0 ? `${t.level} · ${min} min` : `${t.level} · under a minute`;
+    const time = min > 0 ? `${min} min` : 'under a minute';
+    r.querySelector('h2')!.textContent = t.level;
+    r.querySelector('.rest-sub')!.textContent = t.first
+      ? `Your first flight here · ${time}`
+      : `At rest · ${time}`;
     const stat = (n: number, label: string) =>
       `<div><b>${n.toLocaleString()}</b><span>${label}</span></div>`;
+    // What didn't happen isn't counted: no row of zeros after a short flight.
     r.querySelector('.tally')!.innerHTML =
-      stat(t.wisps, t.wisps === 1 ? 'wisp' : 'wisps') +
-      stat(t.lanterns, t.lanterns === 1 ? 'lantern' : 'lanterns') +
-      stat(t.tricks, t.tricks === 1 ? 'trick' : 'tricks') +
-      stat(t.score, 'points');
+      (t.wisps > 0 ? stat(t.wisps, t.wisps === 1 ? 'wisp' : 'wisps') : '') +
+      (t.lanterns > 0 ? stat(t.lanterns, t.lanterns === 1 ? 'lantern' : 'lanterns') : '') +
+      (t.tricks > 0 ? stat(t.tricks, t.tricks === 1 ? 'trick' : 'tricks') : '') +
+      (t.score > 0 ? stat(t.score, 'points') : '');
     const best = r.querySelector<HTMLElement>('.rest-best')!;
+    best.hidden = t.first;
     best.textContent = t.newBest ? 'A new best' : `Best ${t.best.toLocaleString()}`;
     best.classList.toggle('new', t.newBest);
     const reached = r.querySelector<HTMLElement>('.rest-reached')!;
@@ -739,7 +747,7 @@ export class Menu {
     reached.replaceChildren(
       `Journeyed to ${t.reached.join(' · ')}`,
       document.createElement('br'),
-      `${n === 1 ? 'A bird' : `${n} birds`} joined · a flock of ${t.flock}`,
+      `${n === 1 ? 'A bird' : `${n} birds`} joined · ${t.flock > 1 ? `a flock of ${t.flock}` : 'your first here'}`,
     );
     const finds = r.querySelector<HTMLElement>('.rest-finds')!;
     finds.hidden = t.finds.length === 0;

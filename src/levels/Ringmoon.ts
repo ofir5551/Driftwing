@@ -1,7 +1,6 @@
 import { RINGMOON_MUSIC } from '../audio/styles';
 import { Config } from '../core/Config';
 import { DAY_SKY, makePalette, type SkyKey } from '../world/DayCycle';
-import { RingmoonWorld } from '../world/ringmoon/RingmoonWorld';
 import type { LevelDef } from './World';
 
 /**
@@ -109,8 +108,11 @@ export const Ringmoon: LevelDef = {
   },
   // Room to rise over the gate spires (150 m) and see the groves from high above.
   maxAltitude: 320,
-  create: (seed) => {
-    const world = new RingmoonWorld(seed);
-    return { world, spawn: { ...world.layout.spawn } };
+  load: async () => {
+    const { RingmoonWorld } = await import('../world/ringmoon/RingmoonWorld');
+    return (seed) => {
+      const world = new RingmoonWorld(seed);
+      return { world, spawn: { ...world.layout.spawn } };
+    };
   },
 };

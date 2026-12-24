@@ -403,6 +403,7 @@ export const Config = {
     coast: { shadows: 0.55, clouds: 0.6, shafts: 0.85, cover: 0.42, drift: 2.6 },
     ivy: { shadows: 0.55, clouds: 0.25, shafts: 0.7 },
     glacier: { shadows: 0.5, clouds: 0.22, shafts: 0.7 },
+    bayou: { shadows: 0.55, clouds: 0.25, shafts: 0.75 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -979,6 +980,47 @@ export const Config = {
     petrelsEvery: 55, // s between snow petrels coming to fly alongside, on average
     petrelsStay: 18, // s they stay
   },
+  bayou: {
+    // Plan (read when a level is created).
+    chanScale: 0.00105, // frequency of the first channel noise: a bayou every ~480 m
+    chanScale2: 0.0016, // the second family, crossing the first (junctions, oxbows)
+    chanMin: 13, // m, half width of a channel's water at its narrowest
+    chanMax: 24, // m, where it opens out
+    lakeScale: 0.0005, // frequency of the open lakes' noise (one every ~2 km)
+    lake: 0.4, // threshold on it: higher, fewer and smaller lakes
+    homeAhead: 560, // m from the spawn to Moon Lake's centre, down the home channel
+    homeRadius: 230, // m, Moon Lake's radius (stretched 1.2x across the way in)
+    homeChannel: 16, // m, half width of the home channel the flight opens down
+    islet: 30, // m, radius of the Old Cypress's islet
+    giant: 44, // m, the Old Cypress's crown top over the water
+    bed: 1.6, // m, depth of open water
+    bank: 9, // m from the waterline to the top of a hammock's bank
+    hammock: 1.1, // m, mean height of the land over the water
+    canopy: 16, // m, the forest counts as soft ground this high where it stands thickest
+    fringe: 7, // m, the mangrove fringe's height along the water's edge
+    marsh: 0.3, // share of the land that is open sawgrass marsh
+    cypressCell: 16, // m, grid cell that may hold one cypress standing in the water
+    forestCell: 11.5, // m, grid cell for one tree of the hammock forest (smaller: denser, dearer)
+    groveScale: 0.0045, // frequency of the groves' noise (where cypresses gather in a lake)
+    groves: 0.3, // threshold on it: higher, fewer groves
+    cabinCell: 560, // m, grid cell that may hold one stilt cabin on a bank
+    cabinChance: 0.6,
+    steamerCell: 2300, // m, grid cell that may hold an old paddle steamer sunk in a lake
+    steamerChance: 0.55,
+    lilies: 1, // lily pads in the lakes' still water (density multiplier)
+    egrets: 1, // egrets and herons in the shallows (density multiplier)
+    gators: 1, // alligators lazing in the channels (density multiplier)
+    // Look (live).
+    mist: 0.45, // low mist over the water, thickest at night and first light
+    mistTop: 8, // m, the mist's top
+    haze: 0.05, // distance haze (the far trees fade into it)
+    treelineDistance: 3800, // m, how far the painted treeline pretends to be
+    moon: 1, // size of the big low moon over the water (1 = about four times the sun's disc)
+    motes: 520, // fireflies drifting round the bird after dark (gnats and pollen by day)
+    fireflies: 1, // brightness of the fireflies after dark
+    lights: 1, // brightness of the cabins' windows and lanterns after dark
+    moss: 1, // how much Spanish moss hangs from the cypresses and oaks (geometry; on creation)
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -1173,8 +1215,9 @@ export const Config = {
     dunes: 4050,
     coast: 4300,
     ivy: 4550,
-    glacier: 4800, // the newest level, just before the final bird
-    phoenix: 5050, // the final bird, the end of the track (later birds go before it)
+    glacier: 4800,
+    bayou: 5050, // the newest level, just before the final bird
+    phoenix: 5300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

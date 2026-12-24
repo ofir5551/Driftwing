@@ -83,6 +83,8 @@ export class Motes {
     /** Anchored round a pool: centre and radius (fireflies only, by night). */
     private readonly swarm: { x: number; z: number; r: number } | null = null,
     count = Config.ivy.motes,
+    /** Brightness of the fireflies after dark (live: a getter onto the level's Config). */
+    private readonly fireflies: () => number = () => Config.ivy.fireflies,
   ) {
     const n = (this.max = count);
     const rand = mulberry32(seed * 31 + (swarm ? 5 : 3));
@@ -146,14 +148,14 @@ export class Motes {
     const lit = smoothstep(-0.02, 0.25, day.sunDir.y);
     if (this.swarm) {
       // Only fireflies, only after dark.
-      u.uShow.value = night * Config.ivy.fireflies;
+      u.uShow.value = night * this.fireflies();
       u.uSize.value = 0.32;
       u.uColor.value.setRGB(3.2, 3.6, 1.1);
       return;
     }
     const near = 1 - smoothstep(30, 80, this.height);
     // Day: pale fluff lit by the sun (faint); night: fireflies, HDR so they bloom.
-    u.uShow.value = near * Math.max(night * Config.ivy.fireflies, (1 - night) * lit * 0.45);
+    u.uShow.value = near * Math.max(night * this.fireflies(), (1 - night) * lit * 0.45);
     u.uSize.value = night > 0.5 ? 0.28 : 0.2;
     if (night > 0.5) u.uColor.value.setRGB(2.6, 3.0, 0.9);
     else u.uColor.value.copy(p.sun).multiplyScalar(0.9);

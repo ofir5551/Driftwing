@@ -140,6 +140,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Glacier Shelf**: a floating ice shelf meeting a dark sea under the midnight sun (the Ross
   Ice Shelf's front, the Antarctic Peninsula's bergs). The silent one: low skims down rifts
   between cliffs of blue ice and through arches of it, bergs and whales out at sea.
+- **Firefly Bayou**: a mangrove bayou by moonlight (the Atchafalaya, Caddo Lake's cypress). The
+  hushed one: low down winding channels between walls of moss-hung forest, out over black
+  lakes where cypress groves stand in the water, fireflies everywhere after dark.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1596,6 +1599,78 @@ C# suspended in the polar night. No beat.
   `crystal` in `Music`; `calve` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 140-265k triangles, 90-145 draw calls.
 
+## Firefly Bayou
+
+Mood: hushed, warm and a little mysterious, never eerie: a summer night on the water, frogs
+and crickets implied, the air thick enough to see. It opens at night (phase 0.84) with a large
+low moon ahead and a little to the left of the opening channel (`sunTurn` -3.62, the night
+palette's sun read as the moon), its path laid down the water toward the bird; the day runs at
+1.3x. Dawn is pale and misty, the day hazy green under a soft sky, golden hour amber, dusk rose
+and violet, night deep blue-green with the moon's warm light.
+
+Plan (`BayouLayout`, pure): the water is one signed distance. Two families of channels run on
+noises' zero contours (|n| / |grad n| minus a half width that wanders between 13 and 24 m; the
+second family fades in and out as creeks), and lakes are where a third, slower noise is high.
+The home channel is laid on top: from behind the spawn it leaves straight ahead, then meanders
+(a long bend and shorter wiggles that grow in from the spawn), its width breathing and its
+edge ragged, out onto Moon Lake ~560 m ahead; the other channels and lakes are pushed back from
+it so the first view is one channel between two walls of forest. The land is low hammock
+(~1 m) with a shelving bank, forest where a noise says so and open sawgrass marsh elsewhere;
+the canopy (the flight floor) rises from a 7 m mangrove fringe at the bank to 16 m inside.
+Cypresses stand in the water on a 16 m grid, gathered into groves where another noise is high
+and alone now and then elsewhere (rarely on Moon Lake, whose open water belongs to the view of
+the Old Cypress); none on the opening's line. The Old Cypress (44 m) stands on its mossy islet
+on Moon Lake's left. Stilt cabins (a tin roof, a porch facing the water, a dock with a lantern
+post and a pirogue) stand on banks, searched out per 560 m cell; sunk paddle steamers (listing,
+two stacks, a stern wheel) lie in lakes, one per 2.3 km cell. The home cabin and the home
+steamer are placed by hand.
+
+Soft, all of it: nothing is solid. The bird skims the canopy, the crowns, the roofs and the
+steamers' decks as it does the Highlands' trees (`flightGround`), so a dive into a grove is a
+brush through the leaves, never a wall. `skyline` (the highest soft ground in a ring round a
+point) is what the wisps plan over.
+
+Ground (`land`, `cover`): black mud under the water, wet dark banks, moss and litter on the
+forest floor, golden sawgrass in the marsh; ground cover from `aBayou` (water distance, marsh,
+forest): cattails along the water, tall sawgrass in the marsh, saw palmetto clumps and dark
+ferns under the trees. The forest (`BayouScatter`) chooses its tree by the distance to the
+water: mangroves on their prop roots at the edge, then cypress, live oak, a palm now and then;
+each scaled to fit under the canopy at its spot. Spanish moss hangs from all but the palms.
+
+Life: egrets and herons wading the shallows, gators and floating logs in the channels, lily
+pads, cypress knees round every cypress's foot. After dark the cabins' panes and the lanterns
+glow (HDR, so bloom takes them) and fireflies fill the air (Ivy City's `Motes`, given a getter
+for this level's strength), a swarm of them round the Old Cypress. Mist lies on the water,
+thickest at night and first light, under 8 m.
+
+Wisps (`BayouWisps`): the point is the low run down a channel between the trees. The opening
+runs down the home channel past the lit cabin and out over Moon Lake, then swings round the Old
+Cypress. Then: channel runs (find water ahead, lead in, follow the channel's heading, pulled to
+its centre), skims low over the lakes that thread whatever grove is in the way, now and then a
+climb over the canopy and a long dive back down, and swings round tall cypresses; about one
+pattern in ten goes to the generic ones (they bring the updrafts), but not on the run in to a
+beacon. Every pattern plans its polyline, rises a step early for anything ahead (a straight
+line between two wisps would cut a crown's edge), and only commits if it clears the skyline.
+
+Journeys (`destinations`): to a cabin (the beacon on the water before its dock, the cairn at the
+dock's end) or to a sunk steamer (the cairn on her texas deck over the bow). On the last
+stretch the ribbon curves round onto the beacon and homes in on it; a fixed heading curved onto
+passed it by.
+
+Finds: atop the Old Cypress (within its crown's reach, just over it); a full turn round the
+home steamer; a full turn round a lit cabin, at night only.
+
+Music: a clarinet (`clarinet`: a square and a sine through a lowpass that opens as the note
+swells, a breathy puff at the start, gentle vibrato, now and then a scoop up into a long note)
+over a triangle pad and the lofi beat, slow and lazy at 68 bpm, with a long warm reverb; D
+suspended at dawn, F major pentatonic by day, C dominant in the golden hour, D dorian at dusk,
+A minor in the night.
+
+- Code: `world/bayou/`: `BayouLayout`, `BayouScatter`, `BayouDecor`, `land`, `cover`, `shapes`,
+  `BayouWisps`, `finds`, `destinations`, `BayouWorld`; the `bayou` backdrop in `Sky` (the far
+  tree line and the moon); `clarinet` in `Music`.
+- Cost at the review's viewpoints (whole frame, High): 455-570k triangles, 155-170 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -1861,7 +1936,7 @@ It only grows.
 - Pacing ("moderate"): ~300 light for a 6-minute flight. (First planned at ~180, from wisps and
   lanterns alone; then each beacon paid 40. Measured 2026-12 with the bot, no tricks or finds:
   211-381 over two seeds each of the Highlands, Neon Bay, Jade River and Red Canyons.) A new level
-  about every flight, and the whole track in ~17 flights, about a week of casual play (two or
+  about every flight, and the whole track in ~18 flights, about a week of casual play (two or
   three flights a day).
 
 ### The journey track
@@ -1900,7 +1975,8 @@ earlier than first planned, since new birds are the heart of it.
 | 4300 | **Storm Coast**                                |                   15 |
 | 4550 | **Ivy City**                                   |                   16 |
 | 4800 | **Glacier Shelf**                              |                   16 |
-| 5050 | **Phoenix** (and its own plumage): the end     |                   17 |
+| 5050 | **Firefly Bayou**                              |                   17 |
+| 5300 | **Phoenix** (and its own plumage): the end     |                   18 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -2953,7 +3029,19 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   lakes and streams with falls off the lips, seracs, sled tracks to field camps, icebreakers
   and frozen ships, calving with a boom delayed by the sound's travel, and penguins, orcas and
   petrels on the move, but nothing new to fly through: the rifts stay the thing to fly.
-- Ready for more players (0.15.1): the first launch was a blank page until ~670 KB of script had
+- Firefly Bayou is soft throughout, as Salt Mirror is: a bayou's walls are leaves and moss, and
+  brushing through a crown is the pleasure of flying low there, so nothing in it is solid.
+- Firefly Bayou's trees are built to a budget per distance (near ~150 triangles, mid ~90,
+  distant ~30: one broad crown): the first cut drew 940k triangles, nearly all of it trees.
+  Cypresses in the lakes sit on a 16 m grid so groves close into stands; on a 26 m grid they
+  read as scattered lollipops.
+- Firefly Bayou's run in to a beacon curves onto it and homes in, and pre-rises for crowns a
+  step ahead: snapping to the beacon's heading after a re-anchor made hairpins the bird lost,
+  and a ribbon that clipped a crown between two wisps was refused, so the run in fell back to a
+  turn that missed the light.
+- The sky's backdrop functions live in the fragment shader: one placed in the vertex shader
+  failed to compile and blanked every level's sky. Look at a level in a browser before shipping.
+- Ready for more players (0.16.0): the first launch was a blank page until ~670 KB of script had
   arrived. Each level's world is now its own chunk, fetched on demand (`LevelDef.load`), so a
   launch takes ~300 KB (compressed) behind a loading screen inline in `index.html` (a painted sky
   and breathing wisps, no words, as the personal stages share it). The Highlands stay in the main

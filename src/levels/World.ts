@@ -24,6 +24,7 @@ export type LevelId =
   | 'coast'
   | 'ivy'
   | 'glacier'
+  | 'bayou'
   | 'eden';
 
 /**

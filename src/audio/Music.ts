@@ -546,6 +546,9 @@ export class Music {
         return this.piano(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
+      case 'clarinet':
+        // A long note now and then starts with a lazy scoop from a step below.
+        return this.clarinet(t, midi, vel, pan, dur, level, dur > 2 && this.rand() < 0.35);
       case 'marimba':
         this.marimba(t, midi, vel, pan, level);
         // A long note is rolled: soft quick re-strikes, as a player sustains a wooden bar.
@@ -1159,6 +1162,82 @@ export class Music {
     this.out(am, pan, lastOsc ?? undefined);
     trem.start(t);
     trem.stop(end + 0.1);
+  }
+
+  /**
+   * Clarinet, low in its chalumeau register: a square wave (a closed pipe's odd harmonics)
+   * through a lowpass that opens as the note speaks and settles darker, a sine under it for
+   * body, and a breath of noise at the start. It swells in over a tenth of a second, `scoop`
+   * slides it up from a step below (the bluesy smear), and a held note blooms a slow, wide
+   * vibrato. It lets go gently.
+   */
+  private clarinet(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+    scoop: boolean,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 0.9, 0.5), 4);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.5, t + 0.1);
+    env.gain.linearRampToValueAtTime(level * vel * 0.38, t + len * 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(Math.min(f * 2, 6000), t);
+    lp.frequency.linearRampToValueAtTime(Math.min(f * 5, 9000), t + 0.12);
+    lp.frequency.setTargetAtTime(Math.min(f * 3, 7000), t + 0.12, 0.4);
+    lp.connect(env);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 4.6;
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(0, t + 0.5);
+    depth.gain.linearRampToValueAtTime(len > 1.5 ? 16 : 4, t + 1.4); // cents
+    vib.connect(depth);
+    let lastOsc: OscillatorNode | null = null;
+    for (const [type, gain] of [
+      ['square', 0.32],
+      ['sine', 0.7],
+    ] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      // The scoop: up from a whole tone below over a fifth of a second; else a hair flat.
+      o.detune.setValueAtTime(scoop ? -200 : -18, t);
+      o.detune.setTargetAtTime(0, t + (scoop ? 0.02 : 0), scoop ? 0.07 : 0.04);
+      depth.connect(o.detune);
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      o.connect(g).connect(lp);
+      o.start(t);
+      o.stop(end + 0.05);
+      lastOsc = o;
+    }
+    // Breath: a puff of noise as the reed speaks.
+    const src = ctx.createBufferSource();
+    src.buffer = this.engine.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = Math.min(f * 3, 8000);
+    bp.Q.value = 1.2;
+    const breath = ctx.createGain();
+    breath.gain.setValueAtTime(0, t);
+    breath.gain.linearRampToValueAtTime(level * vel * 0.25, t + 0.03);
+    breath.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    src.connect(bp).connect(breath).connect(env);
+    src.start(t, this.rand() * 1.5, 0.35);
+    this.out(env, pan, lastOsc ?? undefined);
+    vib.start(t);
+    vib.stop(end + 0.05);
   }
 
   /**

@@ -22,10 +22,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    version: '0.15.1',
-    date: '2026-12-22',
-    title: 'First flights',
+    version: '0.16.0',
+    date: '2026-12-24',
+    title: 'Firefly Bayou',
     items: [
+      'Feature: New level — Firefly Bayou, a moonlit swamp: glide low down winding channels under moss-hung cypress and oak, past lit cabins on their docks, out over black lakes to the Old Cypress and sunk paddle steamers, with fireflies everywhere after dark.',
       'Feature: Learn to roll and dive-bomb with a gentle hint in flight, and what the Swallow, Falcon and Kestrel each do with it.',
       'Design: The Rest card opens with the place you flew, where you journeyed and who joined you.',
       'Design: The last worlds of the journey open one at a time, with room to enjoy each.',

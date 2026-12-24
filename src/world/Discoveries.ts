@@ -94,6 +94,11 @@ const NAMES = {
     huddle: 'Round the emperor huddle',
     smoke: 'Through the sea smoke',
   },
+  bayou: {
+    cypress: 'Atop the old cypress',
+    steamer: 'Round the paddle steamer',
+    cabin: 'Round a lit cabin by night',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -122,6 +127,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   coast: finds('coast'),
   ivy: finds('ivy'),
   glacier: finds('glacier'),
+  bayou: finds('bayou'),
   eden: finds('eden'),
 };
 

@@ -33,6 +33,8 @@ import { coastFinds } from '../src/world/coast/finds';
 import { DuneLayout } from '../src/world/dunes/DuneLayout';
 import { campfire } from '../src/world/dunes/DuneScatter';
 import { dunesFinds } from '../src/world/dunes/finds';
+import { BayouLayout } from '../src/world/bayou/BayouLayout';
+import { bayouFinds } from '../src/world/bayou/finds';
 import { glacierFinds } from '../src/world/glacier/finds';
 import { GlacierLayout } from '../src/world/glacier/GlacierLayout';
 import { ivyFinds } from '../src/world/ivy/finds';
@@ -446,6 +448,26 @@ describe('Each level’s finds can be made', () => {
     expect(skim(3, 1, 1.5)).toBe(false);
     expect(skim(3, 0, 4)).toBe(false);
     expect(skim(12, 1, 4)).toBe(false);
+  });
+
+  it('Firefly Bayou: atop the Old Cypress, round the steamer, and round a cabin only at night', () => {
+    const L = new BayouLayout(SEED);
+    const defs = bayouFinds(L);
+    const G = L.giant;
+    expect(makes(defs, 'cypress', G.x, G.top + 3, G.z)).toBe(true);
+    expect(makes(defs, 'cypress', G.x, G.top + 20, G.z)).toBe(false);
+    // Swinging round it below the crown (the opening's way) is not its top.
+    expect(makes(defs, 'cypress', G.x + G.r + 14, 16, G.z)).toBe(false);
+    const S = L.homeSteamer;
+    const round = tracker(defs.filter((d) => d.id === 'bayou.steamer'));
+    expect(circle(round.look, S.x, S.z, 45, 12)).toEqual(['bayou.steamer']);
+    const C = L.homeCabin;
+    const lit = (stars: number) => {
+      const t = tracker(defs.filter((d) => d.id === 'bayou.cabin'));
+      return circle((x, y, z) => t.look(x, y, z, stars), C.x, C.z, 30, 10);
+    };
+    expect(lit(1)).toEqual(['bayou.cabin']);
+    expect(lit(0)).toEqual([]);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

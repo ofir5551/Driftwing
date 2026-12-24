@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vitest/config';
  *  Keep in step with public/: a listed file that is missing fails the worker's install. */
 const PUBLIC_FILES = [
   'manifest.webmanifest',
+  'manifest-unlocked.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

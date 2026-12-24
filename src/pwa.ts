@@ -65,6 +65,20 @@ export async function promptInstall(): Promise<boolean> {
   }
 }
 
+/**
+ * Makes this page install as "Driftwing Unlocked": its own app beside the normal one (its own
+ * manifest id) that starts at `?unlocked`, so it opens unlocked. Call it before the page has
+ * loaded, which is when browsers read the manifest. iPhones name the icon from the meta tag.
+ */
+export function installAsUnlocked(): void {
+  document
+    .querySelector('link[rel="manifest"]')
+    ?.setAttribute('href', './manifest-unlocked.webmanifest');
+  document
+    .querySelector('meta[name="apple-mobile-web-app-title"]')
+    ?.setAttribute('content', 'Driftwing Unlocked');
+}
+
 export function registerServiceWorker(): void {
   // The dev and personal channels are always fetched fresh (the players' worker leaves them alone).
   if (!import.meta.env.PROD || DEV_CHANNEL || PERSONAL_CHANNEL || !('serviceWorker' in navigator))

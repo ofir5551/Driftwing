@@ -160,6 +160,16 @@ describe('Journey / level locks', () => {
     expect(j.isLevelOpen('jerusalem')).toBe(false);
   });
 
+  it('tells a level open only through allOpen from one the journey opened', () => {
+    const j = new Journey();
+    expect(j.isVisit('city')).toBe(false); // locked, but nothing opens it
+    j.allOpen = true;
+    expect(j.isVisit('city')).toBe(true);
+    expect(j.isVisit('highlands')).toBe(false); // off the track: always the player's
+    j.grant('city');
+    expect(j.isVisit('city')).toBe(false);
+  });
+
   it('opens every level, plumage and trail with allOpen, without granting or saving it', () => {
     const j = new Journey();
     j.allOpen = true;

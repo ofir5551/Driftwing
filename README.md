@@ -366,7 +366,9 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`, `?unlocked` (every level open, nothing saved).
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|eden`, `?unlocked` (every level, bird and
+trail open without unlocking them in the normal game; the title says so, and installing from
+there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
 Screenshot scripts use Playwright's Chromium; set `CHROMIUM_PATH` to use another build.
 
@@ -378,7 +380,7 @@ screen_ / _Install app_), Safari _Add to Home Screen_. Installed, it opens fulls
 offline. Each launch in a browser tab shows a card over the title asking for fullscreen, with the
 install steps for the player's platform (until they pick _Don't show again_). Each deploy reaches players on their next launch online, or, if the app stays open, the
 next time it is put away on the title screen; a flight is never interrupted. The pieces:
-`public/manifest.webmanifest`, the icons in `public/icons/` (painted by
+`public/manifest.webmanifest` (and `manifest-unlocked.webmanifest`, for `?unlocked`), the icons in `public/icons/` (painted by
 `node scripts/icons.mjs`), the service worker `src/sw.ts` (built to `sw.js` with the build's
 file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers it.
 

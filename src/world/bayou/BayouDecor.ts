@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { Config } from '../../core/Config';
 import { smoothstep } from '../../core/math';
 import { nearestInReach, type ChunkDecor } from '../ChunkManager';
-import { ContactShadows } from '../ContactShadows';
+import { CONTACT_SHADE, ContactShadows, contactUniforms } from '../ContactShadows';
 import type { DayCycle } from '../DayCycle';
 import { commitInstances } from '../instances';
 import { withMist } from '../Mist';
+import { withRise } from '../Rise';
 import { ShadowCasters } from '../ShadowCasters';
 import { getToonGradient } from '../Terrain';
 import { Trees } from '../Trees';
@@ -13,17 +14,12 @@ import type { BayouLayout } from './BayouLayout';
 import { BayouScatter, GLOW_STRIDE, KINDS, PROP_STRIDE, type BayouChunk } from './BayouScatter';
 import {
   cabinGeometry,
-  cypressGeometry,
   dockGeometry,
   gatorGeometry,
-  giantGeometry,
   globeGeometry,
   kneeGeometry,
   lilyGeometry,
   logGeometry,
-  mangroveGeometry,
-  oakGeometry,
-  palmGeometry,
   paneGeometry,
   pirogueGeometry,
   postGeometry,
@@ -31,18 +27,30 @@ import {
   steamerGeometry,
   waderGeometry,
 } from './shapes';
+import { leafUniforms, withLeaves } from './leaves';
+import {
+  cypressGeometry,
+  giantGeometry,
+  mangroveGeometry,
+  oakGeometry,
+  palmGeometry,
+} from './trees';
 
 /**
- * How far each prop kind is drawn: 0 always (the steamers), 1 within propDistance, 2 within
- * smallPropDistance.
+ * How far each prop kind is drawn: 0 always (the cabins and steamers: a handful in sight, and a
+ * lit window coming on in the distance is seen at night), 1 within smallPropDistance, rising
+ * out of the ground and the water on the way in.
  */
-const RANGE = [1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 2, 2];
+const RANGE = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1];
 /** Per kind: instance capacity. */
 const CAP = [60, 60, 60, 60, 8, 2500, 5000, 5000, 400, 200, 200, 200];
 /** Per kind: casts a sun shadow (high) through near-only proxies. */
 const CASTS = [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0];
 /** Per kind: contact-shadow radius at scale 1 (0 = none). */
 const BLOB = [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+/** Contact shadows on black mud: the shared blue-grey one is lighter than it, a pale halo. */
+const MUD_SHADE = new THREE.Color(0.035, 0.045, 0.035);
 
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -66,6 +74,11 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
   readonly group = new THREE.Group();
   readonly trees: Trees;
   private readonly material: THREE.MeshToonMaterial;
+  /** The small things' material: they rise at the edge of their reach. */
+  private readonly smallMaterial: THREE.MeshToonMaterial;
+  /** Distances from the eye at which trees and small things stand full and are gone (`withRise`). */
+  private readonly treeRise = new THREE.Vector2();
+  private readonly propRise = new THREE.Vector2();
   private readonly paneMaterial: THREE.MeshBasicMaterial;
   private readonly globeMaterial: THREE.MeshBasicMaterial;
   private readonly scatterer: BayouScatter;
@@ -78,7 +91,7 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
   private readonly treeLists: number[][] = [];
   private px = 0;
   private pz = 0;
-  private readonly range2 = [Infinity, 0, 0];
+  private readonly range2 = [Infinity, 0];
   private np = 0;
   private ng = 0;
 
@@ -86,6 +99,10 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
     this.scatterer = new BayouScatter(layout);
     this.material = withMist(
       new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() }),
+    );
+    this.smallMaterial = withRise(
+      withMist(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() })),
+      this.propRise,
     );
     const giant = giantGeometry(
       layout.giant.top - layout.height(layout.giant.x, layout.giant.z) + 0.2,
@@ -96,9 +113,14 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
       [cypressGeometry(2, 1), oakGeometry(2, 2), mangroveGeometry(2, 3), palmGeometry(2, 4)],
       [cypressGeometry(0, 1), oakGeometry(0, 2), mangroveGeometry(0, 3), palmGeometry(0, 4)],
       [cypressGeometry(0, 1), oakGeometry(0, 2), mangroveGeometry(0, 3), palmGeometry(0, 4), giant],
+      { slices: Config.bayou.slices },
     );
-    this.trees.ground = (x, z) => Math.max(layout.height(x, z), Config.world.waterLevel);
-    withMist(this.trees.material);
+    // A shadow lies on the land, not on the water a cypress stands in.
+    this.trees.ground = (x, z) => {
+      const y = layout.height(x, z);
+      return y > Config.world.waterLevel ? y : -Infinity;
+    };
+    withLeaves(withMist(withRise(this.trees.material, this.treeRise)));
     const geos: THREE.BufferGeometry[] = [
       cabinGeometry(),
       dockGeometry(),
@@ -128,7 +150,12 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
       'log',
     ];
     for (let k = 0; k < KINDS; k++) {
-      const mesh = this.make(geos[k], CAP[k], names[k], this.material);
+      const mesh = this.make(
+        geos[k],
+        CAP[k],
+        names[k],
+        RANGE[k] ? this.smallMaterial : this.material,
+      );
       this.meshes.push(mesh);
       const caster = CASTS[k] ? new ShadowCasters(geos[k], this.material, CAP[k]) : null;
       this.casters.push(caster);
@@ -180,22 +207,27 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
   rebuild(items: BayouChunk[], px: number, pz: number): void {
     const R = Config.render;
     const size = Config.world.chunkSize;
-    const reach = R.smallPropDistance + size;
     const lists = this.treeLists;
     lists.length = 0;
-    for (const c of items) {
-      lists.push(c.trees);
-      if (!c.small && R.smallPropDistance > 0) {
-        const dx = Math.max(0, Math.abs(c.ox + size / 2 - px) - size / 2);
-        const dz = Math.max(0, Math.abs(c.oz + size / 2 - pz) - size / 2);
-        if (dx * dx + dz * dz < reach * reach) this.scatterer.props(c, size);
-      }
-    }
-    this.trees.rebuild(lists, px, pz, R.treeDistance);
+    // Past the edge the shader has sunk them away, so hold only what the bird may reach before
+    // the next refill (the eye trails it by a few metres).
+    this.reach();
+    const spare = Config.bayou.refresh + 20;
+    const far = this.treeRise.y + spare;
+    const near = R.smallPropDistance > 0 ? this.propRise.y + spare : 0;
+    for (const c of items) if (this.gap(c, px, pz) < far) lists.push(c.trees);
+    const B = Config.bayou;
+    this.trees.rebuild(
+      lists,
+      px,
+      pz,
+      far,
+      R.treeDetail * B.treeDetail,
+      R.treeFar > 0 ? R.treeFar * B.treeFar : B.treeFarLow,
+    );
     this.px = px;
     this.pz = pz;
-    this.range2[1] = R.propDistance ** 2;
-    this.range2[2] = R.smallPropDistance ** 2;
+    this.range2[1] = near * near;
     this.counts.fill(0);
     this.np = 0;
     this.ng = 0;
@@ -203,7 +235,10 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
     this.contact.begin(px, pz);
     for (const c of items) {
       this.place(c.props);
-      if (c.small) this.place(c.small);
+      if (this.gap(c, px, pz) < near) {
+        if (!c.small) this.scatterer.props(c, size);
+        this.place(c.small!);
+      }
       this.placeGlows(c.glows);
     }
     for (let k = 0; k < KINDS; k++) {
@@ -213,6 +248,24 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
     commitInstances(this.panes, this.np);
     commitInstances(this.globes, this.ng);
     this.contact.end();
+  }
+
+  /** Metres from (px, pz) to a chunk's nearest point. */
+  private gap(c: BayouChunk, px: number, pz: number): number {
+    const half = Config.world.chunkSize / 2;
+    const dx = Math.max(0, Math.abs(c.ox + half - px) - half);
+    const dz = Math.max(0, Math.abs(c.oz + half - pz) - half);
+    return Math.hypot(dx, dz);
+  }
+
+  /** Where the forest and the small things rise and end, at this quality. */
+  private reach(): void {
+    const R = Config.render;
+    const B = Config.bayou;
+    const end = Math.max(100, R.drawDistance - B.treeEdge);
+    this.treeRise.set(Math.max(0, end - B.treeRise), end);
+    const near = Math.max(1, R.smallPropDistance);
+    this.propRise.set(Math.max(0, near - B.propRise), near);
   }
 
   private place(list: readonly number[]): void {
@@ -240,11 +293,9 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
   }
 
   private placeGlows(list: readonly number[]): void {
-    const max2 = this.range2[1];
     for (let k = 0; k < list.length; k += GLOW_STRIDE) {
       const x = list[k];
       const z = list[k + 2];
-      if ((x - this.px) ** 2 + (z - this.pz) ** 2 > max2) continue;
       const s = list[k + 4];
       q.setFromAxisAngle(p.set(0, 1, 0), list[k + 3]);
       m.compose(p.set(x, list[k + 1], z), q, sc.set(s, s, s));
@@ -256,6 +307,8 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
 
   /** Windows and lanterns: dark by day, glowing warm as the light goes. */
   frame(day: DayCycle, time: number): void {
+    leafUniforms.uLeaf.value = Config.bayou.leafDetail;
+    contactUniforms.uShade.value.copy(MUD_SHADE);
     const night = smoothstep(0.08, 0.6, day.palette.stars) * Config.bayou.lights;
     this.paneMaterial.color.copy(DAY_PANE).lerp(NIGHT_PANE, night);
     // The lanterns breathe a little, a flame behind glass.
@@ -267,6 +320,7 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
   }
 
   dispose(): void {
+    contactUniforms.uShade.value.copy(CONTACT_SHADE);
     for (const mesh of [...this.meshes, this.panes, this.globes]) {
       mesh.geometry.dispose();
       mesh.dispose();
@@ -274,6 +328,7 @@ export class BayouDecor implements ChunkDecor<BayouChunk> {
     for (const c of this.casters) c?.dispose();
     this.contact.dispose();
     this.material.dispose();
+    this.smallMaterial.dispose();
     this.paneMaterial.dispose();
     this.globeMaterial.dispose();
     this.trees.dispose();

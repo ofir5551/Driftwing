@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Config } from '../core/Config';
 import { withMist } from './Mist';
+import { withRise } from './Rise';
 import { createNoise2D, hash2, type Noise2D } from './noise';
 import { getToonGradient } from './Terrain';
 import { commitInstances } from './instances';
@@ -39,6 +40,12 @@ export interface CoverStyle {
    * random, coloured by `t.r/g/b` over its own vertex colours.
    */
   shapes?: readonly CoverShape[];
+  /**
+   * Tufts grow out of the ground with the eye's distance, frame by frame (`withRise`), rather
+   * than standing a third of their height at the ring's edge at each refill: for cover tall
+   * enough that this is seen.
+   */
+  rise?: boolean;
 }
 
 /** A cover shape beside the grass tuft (see CoverStyle.shapes). */
@@ -331,6 +338,8 @@ interface CoverChunk {
 }
 
 const key = (cx: number, cz: number) => (cx + 0x80000) * 0x100000 + (cz + 0x80000);
+/** m the eye trails the bird by, at most, in level flight. */
+const EYE_BEHIND = 12;
 const lattice: CoverLattice = { ox: 0, oz: 0, size: 0, res: 0, positions: [], colors: [] };
 const col = new THREE.Color();
 
@@ -349,7 +358,9 @@ export class GroundCover {
   /** The style's other shapes (index k - 1 for shape k) and their counts this refill. */
   private readonly shapes: THREE.InstancedMesh[];
   private readonly ns: number[];
-  private readonly material = coverMaterial();
+  private readonly material: THREE.MeshToonMaterial;
+  /** Where a rising style's tufts stand full and are gone (m from the eye). */
+  private readonly rise = new THREE.Vector2();
   private readonly cache = new Map<number, CoverChunk>();
   private readonly drift: Noise2D;
   private readonly hue: Noise2D;
@@ -376,6 +387,8 @@ export class GroundCover {
     private readonly style: CoverStyle,
     private readonly source: LatticeSource,
   ) {
+    this.material = coverMaterial();
+    if (style.rise) withRise(this.material, this.rise);
     this.seed = Config.world.seed + 700;
     this.drift = createNoise2D(Config.world.seed + 41);
     this.hue = createNoise2D(Config.world.seed + 42);
@@ -406,7 +419,12 @@ export class GroundCover {
    * chunks this call (Infinity behind the title screen).
    */
   update(px: number, pz: number, budget = 1): void {
-    const R = Config.render.coverDistance;
+    const edge = Config.render.coverDistance;
+    // Rising cover is held past its edge, out to where the bird may be by the next refill.
+    const R = edge > 0 && this.style.rise ? edge + Config.cover.refresh + EYE_BEHIND : edge;
+    // Measured from the eye, a little behind: the ring reaches as far ahead of the bird as ever.
+    const end = edge + EYE_BEHIND;
+    this.rise.set(end - edge * Config.cover.rimFade, Math.max(end, 1));
     const D = Config.render.coverDensity;
     if (R <= 0 || D <= 0) {
       this.tufts.count = this.flowers.count = 0;
@@ -485,7 +503,7 @@ export class GroundCover {
   /** Copy one chunk's items within the ring into the instance buffers (no allocation). */
   private fill(c: CoverChunk, px: number, pz: number, R: number, D: number): void {
     const R2 = R * R;
-    const rim = R2 * Config.cover.rimFade;
+    const rim = this.style.rise ? 0 : R2 * Config.cover.rimFade;
     const t = c.tufts;
     const tm = this.tufts.instanceMatrix.array as Float32Array;
     const tc = this.tufts.instanceColor!.array as Float32Array;
@@ -495,7 +513,7 @@ export class GroundCover {
       const d2 = (t[k] - px) ** 2 + (t[k + 2] - pz) ** 2;
       if (d2 > R2) continue;
       // Tufts shrink toward the rim so the ring has no hard edge.
-      const fade = Math.min(1, (R2 - d2) / rim);
+      const fade = this.style.rise ? 1 : Math.min(1, (R2 - d2) / rim);
       const sh = t[k + 8];
       if (sh === 0) {
         if (this.nt < capT) write(tm, tc, this.nt++, t, k, t[k + 3] * (0.35 + 0.65 * fade));

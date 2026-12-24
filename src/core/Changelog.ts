@@ -28,6 +28,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     items: [
       'Feature: New level — Firefly Bayou, a moonlit swamp: glide low down winding channels under moss-hung cypress and oak, past lit cabins on their docks, out over black lakes to the Old Cypress and sunk paddle steamers, with fireflies everywhere after dark.',
       'Feature: Learn to roll and dive-bomb with a gentle hint in flight, and what the Swallow, Falcon and Kestrel each do with it.',
+      'Design: The bayou’s forest stands whole to the horizon: every crown keeps its shape as you glide up to it, moss and all, and the farthest trees rise softly out of the haze.',
       'Design: The Rest card opens with the place you flew, where you journeyed and who joined you.',
       'Design: The last worlds of the journey open one at a time, with room to enjoy each.',
       'Design: New flyers take to the air first; the fullscreen card waits until they land.',

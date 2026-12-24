@@ -65,6 +65,7 @@ export class BayouWorld implements World {
       createGeometry: createBayouGeometry,
       fillExtra: (g, ox, oz, size, res) => fillBayou(L, g, ox, oz, size, res),
       cover: bayouCover(),
+      refresh: () => Config.bayou.refresh,
     });
     const ground = (x: number, z: number) => Math.max(L.height(x, z), Config.world.waterLevel);
     const fireflies = () => Config.bayou.fireflies;

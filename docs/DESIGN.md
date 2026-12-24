@@ -1637,6 +1637,19 @@ ferns under the trees. The forest (`BayouScatter`) chooses its tree by the dista
 water: mangroves on their prop roots at the edge, then cypress, live oak, a palm now and then;
 each scaled to fit under the canopy at its spot. Spanish moss hangs from all but the palms.
 
+Nothing pops in. Each kind of tree (`trees`) has one plan of its crown (where its lobes sit,
+how big, what colour) and its three details draw that same crown with fewer triangles, all with
+rounded normals so the light falls on them alike; a tree keeps its silhouette as the bird comes
+up to it. The forest ends `treeEdge` inside the draw distance, where its chunks are sure to be
+in, and trees rise out of the ground over the last `treeRise` metres; reeds, lilies and knees do
+the same at `smallPropDistance`, and the ground cover at its ring's edge (`world/Rise`: the size
+comes from the eye's distance in the vertex shader, so a refill never shows). The decor refills
+every 60 m rather than once a chunk, so a belt of trees changing detail is thin. Cabins and
+their lights are drawn all the way out. To pay for it the trees are sorted into 16 compass
+slices, each a mesh with its own bounds, and those out of view aren't drawn. Near the bird the
+crowns are painted with dabs of leaf (`leaves`), and contact shadows take a mud-dark shade (the
+shared blue-grey one is lighter than the bayou's floor and read as a pale halo).
+
 Life: egrets and herons wading the shallows, gators and floating logs in the channels, lily
 pads, cypress knees round every cypress's foot. After dark the cabins' panes and the lanterns
 glow (HDR, so bloom takes them) and fireflies fill the air (Ivy City's `Motes`, given a getter
@@ -1666,10 +1679,11 @@ over a triangle pad and the lofi beat, slow and lazy at 68 bpm, with a long warm
 suspended at dawn, F major pentatonic by day, C dominant in the golden hour, D dorian at dusk,
 A minor in the night.
 
-- Code: `world/bayou/`: `BayouLayout`, `BayouScatter`, `BayouDecor`, `land`, `cover`, `shapes`,
+- Code: `world/bayou/`: `BayouLayout`, `BayouScatter`, `BayouDecor`, `trees`, `leaves`, `land`,
+  `cover`, `shapes`,
   `BayouWisps`, `finds`, `destinations`, `BayouWorld`; the `bayou` backdrop in `Sky` (the far
   tree line and the moon); `clarinet` in `Music`.
-- Cost at the review's viewpoints (whole frame, High): 455-570k triangles, 155-170 draw calls.
+- Cost at the review's viewpoints (whole frame, High): 390-470k triangles, 195-235 draw calls.
 
 ## Eden
 
@@ -3035,8 +3049,14 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   petrels on the move, but nothing new to fly through: the rifts stay the thing to fly.
 - Firefly Bayou is soft throughout, as Salt Mirror is: a bayou's walls are leaves and moss, and
   brushing through a crown is the pleasure of flying low there, so nothing in it is solid.
-- Firefly Bayou's trees are built to a budget per distance (near ~150 triangles, mid ~90,
-  distant ~30: one broad crown): the first cut drew 940k triangles, nearly all of it trees.
+- Firefly Bayou's trees are built to a budget per distance: the first cut drew 940k triangles,
+  nearly all of it trees. The next had three separately drawn shapes per tree (the distant one a
+  single broad crown), and flying up to it the whole forest changed shape a belt at a time, up to
+  6% of a phone's picture in one frame. The details now share one crown (near ~290 triangles, mid
+  ~123, distant ~50), and drawing only the slices in view keeps the total where it was.
+- Distant lobes are octahedra lying on a face, a little tilted: standing on a corner they made
+  spruces of the cypresses, dead level they made stacks of slabs. A cypress's broad top lobe
+  keeps its full shape at every distance, as it is what stands against the sky.
   Cypresses in the lakes sit on a 16 m grid so groves close into stands; on a 26 m grid they
   read as scattered lollipops.
 - Firefly Bayou's run in to a beacon curves onto it and homes in, and pre-rises for crowns a

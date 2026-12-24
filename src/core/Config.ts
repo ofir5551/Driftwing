@@ -1020,6 +1020,17 @@ export const Config = {
     fireflies: 1, // brightness of the fireflies after dark
     lights: 1, // brightness of the cabins' windows and lanterns after dark
     moss: 1, // how much Spanish moss hangs from the cypresses and oaks (geometry; on creation)
+    leafSoft: 0.8, // 0..1 how far a crown's facets round into one soft mass (geometry; on creation)
+    leafDetail: 1, // strength of the leaf dabs painted on the crowns near the bird
+    // Drawing the forest (live, but for the slices).
+    treeEdge: 185, // m inside the draw distance the forest ends: farther, its chunks aren't in yet
+    treeRise: 190, // m over which trees rise out of the ground on the way in from that edge
+    propRise: 70, // m, the same for reeds, lilies, knees and birds, inside smallPropDistance
+    refresh: 60, // m the bird flies between refills (the trees' details follow it this closely)
+    treeDetail: 0.6, // of the preset's treeDetail: the crowns match, so detail may end nearer
+    treeFar: 0.8, // of the preset's treeFar
+    treeFarLow: 210, // m, the same on a preset without distant shapes (low)
+    slices: 16, // compass slices of the forest, those out of view not drawn (on creation)
   },
   maple: {
     // Plan (read when a level is created).

@@ -86,6 +86,12 @@ export interface ChunkOptions<T> {
    * (the Storm Coast) needs a finer lattice, or every cliff top is sawn into teeth.
    */
   res?: () => readonly [number, number];
+  /**
+   * Metres the bird flies before the decor is refilled round it again, if not only when the set
+   * of chunks changes (about every `chunkSize`): a dense forest's trees change shape with
+   * distance, and refilled that seldom a whole belt of them changes at once.
+   */
+  refresh?: () => number;
 }
 
 interface Chunk<T> {
@@ -118,6 +124,9 @@ export class ChunkManager<T> {
   private lastCz = NaN;
   private lastDraw = 0;
   private decorDirty = false;
+  /** Where the decor was last refilled round (for `ChunkOptions.refresh`). */
+  private decorX = 0;
+  private decorZ = 0;
   private readonly decorItems: T[] = [];
   private readonly decor: ChunkDecor<T>;
   private readonly color: GroundColorFn;
@@ -165,6 +174,9 @@ export class ChunkManager<T> {
       this.plan(px, pz);
       this.decorDirty = true;
     }
+    const refresh = this.opts.refresh?.() ?? Infinity;
+    if ((px - this.decorX) ** 2 + (pz - this.decorZ) ** 2 > refresh * refresh)
+      this.decorDirty = true;
     const t0 = performance.now();
     while (this.pending > 0 && performance.now() - t0 < budgetMs) this.advance();
     if (this.decorDirty && (this.pending === 0 || performance.now() - t0 < budgetMs))
@@ -275,6 +287,8 @@ export class ChunkManager<T> {
     // Still scattering: stay dirty and come back next frame.
     if (this.decor.prepare?.(this.decorItems, px, pz, scatterBudget)) return;
     this.decorDirty = false;
+    this.decorX = px;
+    this.decorZ = pz;
     this.decor.rebuild(this.decorItems, px, pz);
   }
 

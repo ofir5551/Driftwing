@@ -77,6 +77,7 @@ export function bayouCover(): CoverStyle {
     flowers: { chance: 0.03, colors: PETALS },
     extra: 'aBayou',
     paint,
+    rise: true,
     shapes: [{ name: 'cover-palmetto', geometry: palmettoGeometry, cap: 2600 }],
   };
 }

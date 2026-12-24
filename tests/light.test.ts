@@ -85,6 +85,14 @@ describe('contact shadows', () => {
     expect(f.nx / f.ny).toBeCloseTo(-0.5);
   });
 
+  it('lie on the bank, not on open water', () => {
+    const bank = (x: number) => (x > 0 ? 1 : -Infinity); // land to the right of x = 0
+    expect(blobFrame(bank, -3, 0, 0, 2, out).y).toBe(-Infinity);
+    const f = blobFrame(bank, 0.5, 1, 0, 2, out);
+    expect([f.y, f.nx, f.ny, f.nz].every(Number.isFinite)).toBe(true);
+    expect(f.y).toBe(1);
+  });
+
   it('lie flat at the foot of something standing off the ground (a ledge, a roof)', () => {
     const f = blobFrame(() => 0, 0, 30, 0, 2, out);
     expect([f.y, f.nx, f.ny, f.nz]).toEqual([30, 0, 1, 0]);

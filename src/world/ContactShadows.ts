@@ -2,8 +2,14 @@ import * as THREE from 'three';
 import { Config } from '../core/Config';
 import { commitInstances } from './instances';
 
-/** Ground height at x,z (a level's terrain); used to lay a contact shadow on the slope. */
+/**
+ * Ground height at x,z (a level's terrain); used to lay a contact shadow on the slope.
+ * -Infinity where there is none to shade (a tree standing in open water): no shadow there.
+ */
 export type GroundFn = (x: number, z: number) => number;
+
+/** The shade of a contact shadow: a cool dark grey. */
+export const CONTACT_SHADE = new THREE.Color(0.08, 0.09, 0.15);
 
 /** Strength and fade distance, shared by every contact-shadow mesh (Game sets them per frame). */
 export const contactUniforms = {
@@ -13,6 +19,8 @@ export const contactUniforms = {
   uNearStrength: { value: 0 },
   /** Distances over which the shadow map's shadows fade out (x start, y end). */
   uMapFade: { value: new THREE.Vector2(0, 1) },
+  /** Their shade (a level with darker ground than the default sets its own, and puts it back). */
+  uShade: { value: CONTACT_SHADE.clone() },
 };
 
 /** Where a blob lies: on the ground (tilted to its slope) or flat at the object's foot. */
@@ -43,16 +51,26 @@ export function blobFrame(
   out.nz = 0;
   if (!ground) return out;
   const g = ground(x, z);
+  if (g === -Infinity) {
+    out.y = g;
+    return out;
+  }
   if (Math.abs(g - y) > 1.5) return out;
   const e = Math.max(0.5, r * 0.5);
-  const gx = (ground(x + e, z) - ground(x - e, z)) / (2 * e);
-  const gz = (ground(x, z + e) - ground(x, z - e)) / (2 * e);
+  const gx = (sample(ground, x + e, z, g) - sample(ground, x - e, z, g)) / (2 * e);
+  const gz = (sample(ground, x, z + e, g) - sample(ground, x, z - e, g)) / (2 * e);
   const len = Math.hypot(gx, 1, gz);
   out.y = g;
   out.nx = -gx / len;
   out.ny = 1 / len;
   out.nz = -gz / len;
   return out;
+}
+
+/** The ground at x,z, or `level` where there is none (the water beside a tree on the bank). */
+function sample(ground: GroundFn, x: number, z: number, level: number): number {
+  const g = ground(x, z);
+  return g === -Infinity ? level : g;
 }
 
 /** Cached blob frames kept before the cache starts over (a long flight's worth of ground). */
@@ -80,6 +98,7 @@ function blobMaterial(): THREE.ShaderMaterial {
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
+      uniform vec3 uShade;
       uniform float uStrength;
       uniform float uFar;
       uniform float uNearStrength;
@@ -91,7 +110,7 @@ function blobMaterial(): THREE.ShaderMaterial {
         // Light under the shadow map's real shadows, full where those have faded out.
         float k = mix(uNearStrength, uStrength, smoothstep(uMapFade.x, uMapFade.y, vDist));
         a *= a * k * (1.0 - smoothstep(uFar * 0.6, uFar, vDist));
-        gl_FragColor = vec4(0.08, 0.09, 0.15, a);
+        gl_FragColor = vec4(uShade, a);
       }`,
     transparent: true,
     depthWrite: false,
@@ -157,6 +176,7 @@ export class ContactShadows {
         this.frames.set(k, f);
       }
       fy = f[0];
+      if (fy === -Infinity) return;
       n.set(f[1], f[2], f[3]);
     }
     q.setFromUnitVectors(UP, n);

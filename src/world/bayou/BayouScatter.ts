@@ -9,7 +9,7 @@ import {
   type Cypress,
   type Steamer,
 } from './BayouLayout';
-import { TREE_HEIGHT } from './shapes';
+import { TREE_HEIGHT } from './trees';
 
 /** Prop kinds (index into BayouDecor's meshes). */
 export const P = {

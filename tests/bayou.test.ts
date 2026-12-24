@@ -13,7 +13,7 @@ import {
 } from '../src/world/bayou/BayouLayout';
 import { BayouScatter, P, PROP_STRIDE, T } from '../src/world/bayou/BayouScatter';
 import { BayouWorld } from '../src/world/bayou/BayouWorld';
-import { TREE_HEIGHT } from '../src/world/bayou/shapes';
+import { TREE_HEIGHT } from '../src/world/bayou/trees';
 import { flyBot } from './helpers';
 
 const L = new BayouLayout(1337);

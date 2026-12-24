@@ -258,12 +258,35 @@ export function cherryDetailGeometry(): THREE.BufferGeometry {
   );
 }
 
+/** A tree's matrix: only the entries a turn about y, a scale and a move touch ever change. */
 const m = new THREE.Matrix4();
-const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
-const sc = new THREE.Vector3();
-const up = new THREE.Vector3(0, 1, 0);
 const col = new THREE.Color();
+
+/** What a level with a great many trees may opt in to. */
+export interface TreeOptions {
+  /**
+   * Compass slices the trees are sorted into round the bird, each its own mesh
+   * with its own bounds, so the slices behind the camera and off to its sides aren't drawn
+   * (default 1: one mesh all the way round, always drawn). More slices, more draw calls.
+   */
+  slices?: number;
+}
+
+/** Instances a slice's mesh starts with room for; it doubles when it runs out. */
+const SLICE_START = 256;
+
+/** Give an instanced mesh twice the room, keeping what this refill has put in it so far. */
+function grow(mesh: THREE.InstancedMesh): void {
+  const matrices = mesh.instanceMatrix.array as Float32Array;
+  const colors = mesh.instanceColor!.array as Float32Array;
+  mesh.dispose(); // frees the old buffers on the GPU; the renderer makes the new ones
+  const n = mesh.instanceMatrix.count * 2;
+  mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+  (mesh.instanceMatrix.array as Float32Array).set(matrices);
+  (mesh.instanceColor.array as Float32Array).set(colors);
+}
 
 /**
  * One global instanced mesh per tree shape (by default round and pine; a scatter list's type
@@ -273,12 +296,19 @@ const col = new THREE.Color();
 export class Trees {
   readonly group = new THREE.Group();
   private readonly meshes: THREE.InstancedMesh[] = [];
-  /** Per type: index into `meshes` of its far and near mesh (-1: no near shape). */
+  /**
+   * Per type: index into `meshes` of its far and near mesh (-1: no near shape). With slices, a
+   * shape has one mesh per slice, in a row from this index.
+   */
   private readonly far: number[];
   private readonly near: number[];
   /** Per type: index into `meshes` of its distant shape (-1: none), beyond render.treeFar. */
   private readonly distant: number[];
   private readonly counts: number[];
+  private readonly slices: number;
+  /** Per mesh, in a sliced forest: the box its trees' feet stand in and their tallest scale. */
+  private readonly boxes: THREE.Box3[] = [];
+  private readonly scales: number[] = [];
   private readonly casters: ShadowCasters[];
   /** Contact shadows under the trees near the bird (medium and high). */
   readonly contact: ContactShadows;
@@ -302,7 +332,9 @@ export class Trees {
      * one): a dense forest casts from its far shapes, as the shadow only needs the silhouette.
      */
     casterShapes: (THREE.BufferGeometry | undefined)[] = [],
+    options: TreeOptions = {},
   ) {
+    const slices = (this.slices = options.slices ?? 1);
     const mat = (this.material = new THREE.MeshToonMaterial({
       vertexColors: true,
       gradientMap: getToonGradient(),
@@ -343,16 +375,34 @@ export class Trees {
       mesh.setColorAt(0, col.set('#fff'));
       return this.meshes.push(mesh) - 1;
     };
-    this.far = geometries.map((g) => make(g, capacity, 'tree'));
+    // A sliced shape: a row of meshes, each culled by the bounds its refill gives it.
+    const ring = (g: THREE.BufferGeometry, name: string) => {
+      if (slices === 1) return make(g, capacity, name);
+      const first = this.meshes.length;
+      for (let s = 0; s < slices; s++) {
+        const mesh = this.meshes[make(g, SLICE_START, name)];
+        mesh.frustumCulled = true;
+        mesh.boundingSphere = new THREE.Sphere();
+      }
+      g.computeBoundingSphere();
+      return first;
+    };
+    this.far = geometries.map((g) => ring(g, 'tree'));
     // The near ring holds a small share of the trees in view; overflow falls back to far shapes.
     this.near = geometries.map((_, i) => {
       const g = near[i];
-      return g ? make(g, Math.ceil(capacity / 3), 'tree-near') : -1;
+      if (!g) return -1;
+      return slices > 1 ? ring(g, 'tree-near') : make(g, Math.ceil(capacity / 3), 'tree-near');
     });
     this.distant = geometries.map((_, i) => {
       const g = distant[i];
-      return g ? make(g, capacity, 'tree-distant') : -1;
+      return g ? ring(g, 'tree-distant') : -1;
     });
+    if (slices > 1)
+      for (let i = 0; i < this.meshes.length; i++) {
+        this.boxes.push(new THREE.Box3());
+        this.scales.push(0);
+      }
     this.counts = this.meshes.map(() => 0);
     for (const mesh of this.meshes) mesh.receiveShadow = true;
     // Sun-shadow casters near the bird, one per type, in the detailed shape where there is one.
@@ -368,13 +418,26 @@ export class Trees {
     this.group.add(...this.meshes, ...this.casters.map((c) => c.mesh), this.contact.mesh);
   }
 
-  rebuild(lists: Iterable<number[]>, px: number, pz: number, maxDist: number): void {
+  /**
+   * Refill round (px, pz) out to `maxDist`; detailed shapes within `detail` m, distant ones
+   * beyond `distant` (0 = never; both the quality preset's unless a level has its own).
+   */
+  rebuild(
+    lists: Iterable<number[]>,
+    px: number,
+    pz: number,
+    maxDist: number,
+    detail = Config.render.treeDetail,
+    distant = Config.render.treeFar,
+  ): void {
     const counts = this.counts;
     counts.fill(0);
     const max2 = maxDist * maxDist;
-    const near2 = Config.render.treeDetail ** 2;
-    const tf = Config.render.treeFar;
-    const far2 = tf > 0 ? tf * tf : Infinity;
+    const slices = this.slices;
+    for (const b of this.boxes) b.makeEmpty();
+    this.scales.fill(0);
+    const near2 = detail ** 2;
+    const far2 = distant > 0 ? distant ** 2 : Infinity;
     // The chunk set (and so this refill) changes about once per chunk flown.
     for (const c of this.casters) c.begin(px, pz, Config.world.chunkSize);
     this.contact.begin(px, pz);
@@ -388,27 +451,58 @@ export class Trees {
         const type = list[k];
         let mi = this.near[type] >= 0 && d2 < near2 ? this.near[type] : this.far[type];
         if (d2 > far2 && this.distant[type] >= 0) mi = this.distant[type];
-        if (counts[mi] >= this.meshes[mi].instanceMatrix.count) mi = this.far[type];
+        const s = list[k + 4];
+        if (slices > 1) {
+          const turn = Math.atan2(x - px, z - pz) / (Math.PI * 2) + 0.5;
+          mi += Math.min(slices - 1, Math.floor(turn * slices));
+          if (counts[mi] >= this.meshes[mi].instanceMatrix.count) grow(this.meshes[mi]);
+          this.boxes[mi].expandByPoint(p.set(x, list[k + 2], z));
+          this.scales[mi] = Math.max(this.scales[mi], s);
+        } else if (counts[mi] >= this.meshes[mi].instanceMatrix.count) mi = this.far[type];
         const mesh = this.meshes[mi];
         const idx = counts[mi];
         if (idx >= mesh.instanceMatrix.count) continue;
-        const s = list[k + 4];
-        q.setFromAxisAngle(up, list[k + 5]);
-        m.compose(p.set(x, list[k + 2], z), q, sc.set(s, s * (0.9 + list[k + 6] * 0.3), s));
+        // The matrix written out: a turn about y, a scale and a place (no quaternion to
+        // build and compose, for thousands of trees a refill).
+        const cos = Math.cos(list[k + 5]) * s;
+        const sin = Math.sin(list[k + 5]) * s;
+        const e = m.elements;
+        e[0] = e[10] = cos;
+        e[2] = -sin;
+        e[8] = sin;
+        e[5] = s * (0.9 + list[k + 6] * 0.3);
+        e[12] = x;
+        e[13] = list[k + 2];
+        e[14] = z;
         mesh.setMatrixAt(idx, m);
         this.casters[type].add(x, z, m);
         this.contact.add(x, list[k + 2], z, this.crowns[type] * s * blob, this.ground);
         // Per-tree tint: slight hue/brightness drift so groves look painted, not stamped.
         const t = list[k + 6];
-        mesh.setColorAt(idx, col.setRGB(0.88 + t * 0.2, 0.92 + t * 0.12, 0.85 + (1 - t) * 0.2));
+        const tints = mesh.instanceColor!.array;
+        tints[idx * 3] = 0.88 + t * 0.2;
+        tints[idx * 3 + 1] = 0.92 + t * 0.12;
+        tints[idx * 3 + 2] = 0.85 + (1 - t) * 0.2;
         counts[mi]++;
       }
     for (let i = 0; i < this.meshes.length; i++) {
       const mesh = this.meshes[i];
       commitInstances(mesh, counts[i]);
+      if (slices > 1) this.bound(i);
     }
     for (const c of this.casters) c.end();
     this.contact.end();
+  }
+
+  /** A slice's bounds: the box its trees stand in, grown by the largest tree's size. */
+  private bound(i: number): void {
+    const mesh = this.meshes[i];
+    mesh.visible = mesh.count > 0;
+    if (!mesh.boundingSphere || mesh.count === 0) return;
+    this.boxes[i].getBoundingSphere(mesh.boundingSphere);
+    const g = mesh.geometry.boundingSphere!;
+    // A tree reaches `g` from its foot at scale 1, up to 1.2x taller by its tint (see rebuild).
+    mesh.boundingSphere.radius += (g.center.length() + g.radius) * this.scales[i] * 1.2;
   }
 
   dispose(): void {

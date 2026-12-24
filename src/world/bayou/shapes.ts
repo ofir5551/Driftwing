@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Config } from '../../core/Config';
 import { smoothstep } from '../../core/math';
 import { mulberry32 } from '../noise';
-import { colored, limb, lobe, painted, topLit } from '../Trees';
+import { colored, lobe, painted } from '../Trees';
 import {
   CABIN_HALF,
   DOCK_LEN,
@@ -13,11 +12,11 @@ import {
   STEAMER_HD,
   STEAMER_HL,
 } from './BayouLayout';
+import { moss } from './trees';
 
 /**
- * Firefly Bayou's shapes, in metres, standing on y = 0 and facing +z: the trees (bald cypress,
- * live oak, mangrove on its prop roots, sabal palm, and the Old Cypress), all but the palm hung
- * with Spanish moss; the stilt cabin, its dock, a pirogue and a lantern post; the sunk paddle
+ * Firefly Bayou's shapes, in metres, standing on y = 0 and facing +z (its forest is in `trees`):
+ * the stilt cabin, its dock, a pirogue and a lantern post; the sunk paddle
  * steamer; cypress knees, lily pads, cattails, egrets, herons, alligators and floating logs.
  * Low poly, vertex coloured, flat shaded.
  */
@@ -28,283 +27,7 @@ const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
   return g;
 };
 
-/** Nominal heights (m at scale 1) of the tree types, so the scatter can fit them under the canopy. */
-export const TREE_HEIGHT = [20, 12.5, 7, 10, 1];
-
-const BARK = '#6e5d50';
 const BARK_PALE = '#8a7a6a';
-const MOSS = new THREE.Color('#a6ac94');
-const MOSS_DARK = new THREE.Color('#7f8770');
-
-/**
- * Spanish moss: a strand hanging from (x, y, z), a thin three-sided cone point down, pale
- * grey-green, darker toward its tip.
- */
-function moss(x: number, y: number, z: number, len: number, r: number): THREE.BufferGeometry {
-  const g = new THREE.ConeGeometry(r, len, 3, 1, true).rotateX(Math.PI);
-  return painted(g, (_x, py, _z, o) =>
-    o.copy(MOSS_DARK).lerp(MOSS, smoothstep(-len / 2, len / 2, py)),
-  ).translate(x, y - len / 2, z);
-}
-
-/** `n` moss strands hung round a ring of radius `r` at height `y` (seeded). */
-function mossRing(
-  n: number,
-  r: number,
-  y: number,
-  len: number,
-  seed: number,
-  out: THREE.BufferGeometry[],
-): void {
-  const k = Config.bayou.moss;
-  const count = Math.round(n * k);
-  const rand = mulberry32(seed);
-  for (let i = 0; i < count; i++) {
-    const a = (i / Math.max(1, count)) * Math.PI * 2 + rand() * 0.8;
-    const rr = r * (0.45 + 0.55 * rand());
-    out.push(
-      moss(
-        Math.sin(a) * rr,
-        y + (rand() - 0.5) * 1.2,
-        Math.cos(a) * rr,
-        len * (0.6 + 0.6 * rand()),
-        0.22 + 0.15 * rand(),
-      ),
-    );
-  }
-}
-
-/**
- * A bald cypress (~20 m at scale 1): a buttressed foot flaring out of the water, a straight
- * tapering trunk, and a flat-topped crown of feathery tiers hung with moss. `detail`: 2 near
- * (~150 triangles), 1 mid (~90), 0 distant (~30): a swamp is thousands of them.
- */
-export function cypressGeometry(detail: number, seed: number): THREE.BufferGeometry {
-  const rand = mulberry32(seed);
-  const parts: THREE.BufferGeometry[] = [
-    // The buttress: wide at the waterline, fluted.
-    painted(
-      new THREE.CylinderGeometry(0.55, 1.6, 3.4, detail === 2 ? 6 : 4, 1, true),
-      (x, y, z, o) => {
-        const a = Math.atan2(x, z) * 4;
-        o.set(BARK).lerp(new THREE.Color(BARK_PALE), 0.3 + 0.3 * Math.cos(a) + y * 0.05);
-      },
-      1.7,
-    ),
-    colored(
-      new THREE.CylinderGeometry(0.3, 0.55, 12, detail === 2 ? 5 : 3, 1, true),
-      BARK_PALE,
-      9.4,
-    ),
-  ];
-  const hues = ['#556f3c', '#5e7a42', '#678449', '#5a7440'];
-  if (detail === 0) {
-    // One broad flat crown: from afar a cypress is its silhouette.
-    parts.push(lobe(4.2, 0, 15, 0, hues[seed % 4], seed * 7, 0.42));
-    return topLit(merge(parts), 0.66, 1.1);
-  }
-  const tiers = detail === 2 ? 4 : 3;
-  for (let i = 0; i < tiers; i++) {
-    const u = i / (tiers - 1);
-    const a = rand() * Math.PI * 2;
-    const off = (1 - u * 0.5) * (1.5 + rand() * 1.3);
-    const r = 3 + rand() * 1.3 - u * 0.5;
-    parts.push(
-      lobe(
-        r,
-        Math.sin(a) * off,
-        11.5 + u * 6.6 + rand() * 0.6,
-        Math.cos(a) * off,
-        hues[i % 4],
-        seed * 7 + i,
-        0.48,
-      ),
-    );
-  }
-  // Limbs out to the tiers (near only).
-  if (detail === 2)
-    for (let i = 0; i < 2; i++) {
-      const a = i * Math.PI + rand();
-      parts.push(
-        limb(Math.sin(a) * 2.6, 10.5 + i * 1.5, 12.5 + i * 1.6, Math.cos(a) * 2.6, 0.2, BARK),
-      );
-    }
-  mossRing(detail === 2 ? 7 : 4, 3.2, 12, 3.4, seed + 11, parts);
-  return topLit(merge(parts), 0.66, 1.1);
-}
-
-/**
- * A live oak (~12.5 m tall, ~18 m across at scale 1): a short thick trunk, heavy limbs
- * spreading low (near only), a broad flat crown of dark lobes, draped with moss.
- */
-export function oakGeometry(detail: number, seed: number): THREE.BufferGeometry {
-  const rand = mulberry32(seed);
-  const parts: THREE.BufferGeometry[] = [
-    colored(new THREE.CylinderGeometry(0.6, 0.95, 4.2, detail === 2 ? 6 : 4, 1, true), BARK, 2.1),
-  ];
-  const hues = ['#435f34', '#4c6a39', '#55733e', '#4a6538'];
-  if (detail === 0) {
-    parts.push(lobe(7.5, 0, 8.6, 0, hues[seed % 4], seed * 5, 0.42));
-    return topLit(merge(parts), 0.64, 1.1);
-  }
-  const limbs = detail === 2 ? 5 : 4;
-  for (let i = 0; i < limbs; i++) {
-    const a = (i / limbs) * Math.PI * 2 + rand() * 0.6;
-    const out = 4.5 + rand() * 2.5;
-    if (detail === 2 && i < 2)
-      parts.push(limb(Math.sin(a) * out, 3.6, 6.4 + rand() * 1.2, Math.cos(a) * out, 0.42, BARK));
-    parts.push(
-      lobe(
-        3.2 + rand() * 1.2,
-        Math.sin(a) * out,
-        8.3 + rand() * 1.3,
-        Math.cos(a) * out,
-        hues[i % 4],
-        seed * 5 + i,
-        0.55,
-      ),
-    );
-  }
-  mossRing(detail === 2 ? 7 : 4, 6.2, 7.6, 3.8, seed + 21, parts);
-  return topLit(merge(parts), 0.64, 1.1);
-}
-
-/**
- * A red mangrove (~7 m): a broad dome of glossy dark leaves on a short trunk standing on a cage
- * of arching prop roots that reach out into the water (near only; mid-distance a few stubs).
- */
-export function mangroveGeometry(detail: number, seed: number): THREE.BufferGeometry {
-  const rand = mulberry32(seed);
-  const parts: THREE.BufferGeometry[] = [
-    colored(
-      new THREE.CylinderGeometry(0.2, 0.28, 3.4, detail === 2 ? 5 : 3, 1, true),
-      '#6a5646',
-      3.3,
-    ),
-  ];
-  const hues = ['#3b6434', '#44703a', '#4d7a3f'];
-  if (detail === 0) {
-    parts.push(lobe(4.2, 0, 4.9, 0, hues[seed % 3], seed * 3, 0.6));
-    return topLit(merge(parts), 0.66, 1.12);
-  }
-  const roots = detail === 2 ? 5 : 3;
-  for (let i = 0; i < roots; i++) {
-    const a = (i / roots) * Math.PI * 2 + rand() * 0.5;
-    const r = 2.2 + rand() * 1.1;
-    // Each root arches out from the trunk down into the mud.
-    parts.push(limb(Math.sin(a) * r, -0.3, 2.6, Math.cos(a) * r, 0.11, '#7a6452'));
-  }
-  const lobes = 3;
-  for (let i = 0; i < lobes; i++) {
-    const a = (i / lobes) * Math.PI * 2 + rand();
-    parts.push(
-      lobe(
-        3 + rand() * 0.7,
-        Math.sin(a) * 1.9,
-        4.6 + rand() * 0.8,
-        Math.cos(a) * 1.9,
-        hues[i % 3],
-        seed * 3 + i,
-        0.68,
-      ),
-    );
-  }
-  return topLit(merge(parts), 0.66, 1.12);
-}
-
-/** A sabal palm (~10 m): a slim grey trunk, a brown skirt of old fronds, a fan of green ones. */
-export function palmGeometry(detail: number, seed: number): THREE.BufferGeometry {
-  const rand = mulberry32(seed);
-  const lean = (rand() - 0.5) * 0.12;
-  const parts: THREE.BufferGeometry[] = [
-    colored(
-      new THREE.CylinderGeometry(0.22, 0.3, 8.6, detail === 2 ? 5 : 3, 1, true),
-      '#8a7d6a',
-      4.3,
-    ),
-  ];
-  if (detail === 0) {
-    parts.push(lobe(2.2, 0, 9.1, 0, '#5b7d3e', seed, 0.5));
-    const g0 = merge(parts);
-    g0.rotateZ(lean);
-    return topLit(g0, 0.7, 1.1);
-  }
-  if (detail === 2)
-    parts.push(colored(new THREE.ConeGeometry(0.9, 1.6, 5, 1, true), '#7d6a4a', 8.2));
-  const n = detail === 2 ? 8 : 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rand() * 0.3;
-    const up = i % 2 ? 0.25 : -0.35;
-    const f = colored(new THREE.BoxGeometry(1.1, 0.06, 3.1), i % 3 ? '#5b7d3e' : '#66874a')
-      .translate(0, 0, 1.55)
-      .rotateX(-up)
-      .rotateY(a)
-      .translate(0, 9.1, 0);
-    parts.push(f);
-  }
-  const g = merge(parts);
-  g.rotateZ(lean);
-  return topLit(g, 0.7, 1.1);
-}
-
-/**
- * The Old Cypress: centuries old, `top` m tall, a huge fluted foot, a massive trunk splitting
- * into heavy limbs, a wide flat crown of many tiers, and moss hanging thick from all of it.
- */
-export function giantGeometry(top: number): THREE.BufferGeometry {
-  const rand = mulberry32(77);
-  const k = top / 44;
-  const parts: THREE.BufferGeometry[] = [
-    painted(
-      new THREE.CylinderGeometry(1.6, 4.6, 7, 12, 2, true),
-      (x, y, z, o) => {
-        const a = Math.atan2(x, z) * 6;
-        o.set(BARK).lerp(new THREE.Color(BARK_PALE), 0.35 + 0.35 * Math.cos(a) + y * 0.03);
-      },
-      3.5,
-    ),
-    colored(new THREE.CylinderGeometry(1.0, 1.6, 20, 9, 1, true), BARK_PALE, 17),
-  ];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + rand() * 0.5;
-    const out = 7 + rand() * 6;
-    parts.push(limb(Math.sin(a) * out, 22, 30 + rand() * 5, Math.cos(a) * out, 0.6, BARK));
-  }
-  const hues = ['#4f6a38', '#587340', '#617d46', '#546e3c'];
-  for (let i = 0; i < 16; i++) {
-    const a = rand() * Math.PI * 2;
-    const u = rand();
-    const off = 3 + (1 - u * 0.6) * 9 * Math.sqrt(rand());
-    parts.push(
-      lobe(
-        4.5 + rand() * 2.2,
-        Math.sin(a) * off,
-        29 + u * 11,
-        Math.cos(a) * off,
-        hues[i % 4],
-        300 + i,
-        0.5,
-      ),
-    );
-  }
-  mossRing(30, 12, 29, 6, 99, parts);
-  mossRing(14, 6, 25, 5, 98, parts);
-  // Knees round its foot.
-  for (let i = 0; i < 14; i++) {
-    const a = rand() * Math.PI * 2;
-    const r = 6 + rand() * 9;
-    parts.push(
-      colored(new THREE.ConeGeometry(0.35, 0.9 + rand(), 5), BARK_PALE, 0.4).translate(
-        Math.sin(a) * r,
-        0,
-        Math.cos(a) * r,
-      ),
-    );
-  }
-  const g = merge(parts);
-  g.scale(k, k, k);
-  return topLit(g, 0.6, 1.12);
-}
 
 // --- Cabins ----------------------------------------------------------------------------------
 
@@ -695,11 +418,9 @@ export function palmettoGeometry(): THREE.BufferGeometry {
     // The stem.
     pts.push(0, 0, 0, sx + sa * 0.04, sy, sz - ca * 0.04, sx - sa * 0.04, sy, sz + ca * 0.04);
   }
-  const both: number[] = [...pts];
-  for (let k = 0; k < pts.length; k += 9)
-    both.push(...pts.slice(k, k + 3), ...pts.slice(k + 6, k + 9), ...pts.slice(k + 3, k + 6));
+  // One face each: the cover's material draws both sides.
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(both, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   const out = painted(g, (x, y, z, o) =>
     o
       .set('#3d5a30')

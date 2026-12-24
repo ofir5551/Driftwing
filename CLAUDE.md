@@ -109,6 +109,10 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Config.species` entry) scales it, neutral for the Tern. `Bird.ts` visuals only: one rig built
   from a `BirdShape.ts` and repainted from a `Plumage.ts` palette. `Species.ts`: the birds (shape,
   plumage, tuning). `ChaseCamera.ts` polar springs. `fx/TrailStyle.ts`: wingtip trail colours.
+- `world/Rise.ts`: `withRise`, instances that grow out of the ground with the eye's distance, so
+  nothing pops at the edge of its reach (hold them a refill's flight past it). With it, for a
+  dense forest: `Trees`' `slices` (trees out of view aren't drawn), `ChunkOptions.refresh` (refill
+  every so many metres), `CoverStyle.rise`. All opt-in; the bayou uses them.
 - `world/`: `noise` -> `Terrain` height field shared by `ChunkManager` (streaming in budgeted stages, LOD,
   generic per-chunk decor with an optional one-chunk-a-frame `prepare`, optional `GroundCover`),
   `instances` (`commitInstances`: end every instanced refill with it, it uploads only what is used), `Trees` (instanced; near, far and optional distant shapes; sun-shadow casters and contact shadows), `Islands`, `Wisps` (+ optional level `WispPlanner`), `Thermals` (columns that launch the bird on the way in; the surge is `FlightModel`'s). `DayCycle`
@@ -359,7 +363,9 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   round a point), `BayouScatter` (pure, per chunk: the forest by distance to the water
   (cypress, live oak, mangrove, palm), the cypresses standing in the water, cabin sites with
   docks, lanterns and pirogues, steamers; reeds, lilies, wading birds, gators, logs and knees
-  lazily), `BayouDecor` (instancing, near/mid/distant trees, lit panes and lantern globes that
+  lazily), `trees` (one crown plan per kind, drawn at three details so the silhouette holds),
+  `leaves` (leaf dabs painted on the near crowns), `BayouDecor` (instancing, sliced trees that
+  rise at the forest's edge, lit panes and lantern globes that
   glow after dark), `land` (ground colour; `aBayou` for the cover), `cover` (cattails,
   sawgrass, saw palmetto), `shapes`, `BayouWisps` (the opening down the home channel and round
   the Old Cypress, channel runs, grove skims, dives, cypress swings; the run in curves onto

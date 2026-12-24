@@ -220,6 +220,11 @@ export class Journey {
     return this.allOpen || !isUnlockId(id) || this.granted.has(id);
   }
 
+  /** A level picked only because everything is open (`allOpen`): its milestone is still ahead. */
+  isVisit(id: LevelId): boolean {
+    return this.allOpen && isUnlockId(id) && !this.granted.has(id);
+  }
+
   /** Whatever a milestone opens can be picked (null: no milestone, open from the start). */
   isOpen(id: UnlockId | null): boolean {
     return this.allOpen || id === null || this.granted.has(id);

@@ -140,19 +140,22 @@ export function saveSettings(s: Settings): void {
 }
 
 // The first level keeps the original key so existing best scores carry over.
-const bestKey = (level: LevelId) => (level === 'highlands' ? BEST : `${BEST}:${level}`);
+const bestKey = (level: LevelId, visit: boolean) =>
+  visit ? `${PREFIX}visit-best:${level}` : level === 'highlands' ? BEST : `${BEST}:${level}`;
 
-export function loadBest(level: LevelId): number {
+/** `visit`: a level only open because of `?unlocked`. Its best is kept apart, since a normal best
+ *  opens its level for good (levels flown before the journey existed stay open). */
+export function loadBest(level: LevelId, visit = false): number {
   try {
-    return Number(read(bestKey(level))) || 0;
+    return Number(read(bestKey(level, visit))) || 0;
   } catch {
     return 0;
   }
 }
 
-export function saveBest(level: LevelId, score: number): void {
+export function saveBest(level: LevelId, score: number, visit = false): void {
   try {
-    write(bestKey(level), String(score));
+    write(bestKey(level, visit), String(score));
   } catch {
     /* not persisted */
   }

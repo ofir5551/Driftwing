@@ -32,7 +32,7 @@ import { FullscreenPrompt } from './ui/FullscreenPrompt';
 import { DEFAULT_PLUMAGE, plumageDef } from './player/Plumage';
 import { DEFAULT_TRAIL, trailDef } from './fx/TrailStyle';
 import { DEFAULT_SPECIES, speciesDef } from './player/Species';
-import { applyUpdate, registerServiceWorker, updateReady } from './pwa';
+import { applyUpdate, installAsUnlocked, registerServiceWorker, updateReady } from './pwa';
 import { findName } from './world/Discoveries';
 import { PhotoCard } from './ui/PhotoCard';
 import { edenPhoto, photoUrl } from './world/eden/photos';
@@ -62,6 +62,12 @@ const journey =
 // `?unlocked` opens every level, plumage and trail for this session without granting (or
 // saving) anything; the dev channel always does.
 journey.allOpen = DEV_CHANNEL || params.has('unlocked');
+// The players' game opened with `?unlocked`: it says so on the title, and installs as its own app.
+const unlockedGame = params.has('unlocked') && !DEV_CHANNEL && !PERSONAL_CHANNEL;
+if (unlockedGame) {
+  document.title = 'Driftwing Unlocked';
+  installAsUnlocked();
+}
 if (DEV_CHANNEL) {
   // A quiet corner label, so the dev build is never mistaken for the players' one.
   const tag = document.createElement('div');
@@ -111,7 +117,9 @@ gameplay.flock.setBirds(
 const audio = new GameAudio(game, gameplay.progress);
 // A find already made is never made again (in any session that keeps the journey).
 gameplay.discoveries.known = (id) => journey.hasFound(id);
-gameplay.progress.best = loadBest(game.level.id);
+/** A level's best; one only open because of `?unlocked` keeps its own, so it never unlocks. */
+const bestOf = (id: LevelId) => loadBest(id, journey.isVisit(id));
+gameplay.progress.best = bestOf(game.level.id);
 audio.setStyle(game.level.music);
 
 /** Dresses the bird from the Aviary picks; a pick whose milestone is not open (a `?journey=`
@@ -199,7 +207,8 @@ function applySettings(s: Settings): void {
 /** Saves the best score and the journey. */
 function persist(): void {
   const id = game.level.id;
-  if (gameplay.progress.best > loadBest(id)) saveBest(id, gameplay.progress.best);
+  if (gameplay.progress.best > bestOf(id))
+    saveBest(id, gameplay.progress.best, journey.isVisit(id));
   bankJourney();
 }
 
@@ -224,7 +233,7 @@ function switchLevel(id: LevelId): void {
       }
       game.setLevel(id, build);
       audio.setStyle(game.level.music);
-      gameplay.progress.best = loadBest(id);
+      gameplay.progress.best = bestOf(id);
       // Each level keeps its own flock: the birds gathered here wait here.
       if (testFlock === null) gameplay.flock.setBirds(journey.flockOf(id));
       settings.level = id;
@@ -323,7 +332,7 @@ const handlers: MenuHandlers = {
     journey.newFlight();
     gameplay.discoveries.restart();
     gameplay.newFlight();
-    bestBefore = loadBest(game.level.id);
+    bestBefore = bestOf(game.level.id);
     game.setMode('playing');
     gameplay.hud.visible = true;
     menu.showPlaying();
@@ -402,7 +411,7 @@ const handlers: MenuHandlers = {
     track('whats_new');
   },
   selectLevel: switchLevel,
-  isNewLevel: (id) => id !== 'highlands' && loadBest(id) <= 0,
+  isNewLevel: (id) => id !== 'highlands' && bestOf(id) <= 0,
   selectTime(t: TimeOfDay) {
     settings.timeOfDay = t;
     game.setTimeOfDay(t);
@@ -460,7 +469,14 @@ const handlers: MenuHandlers = {
     }, VEIL_MS);
   },
 };
-const menu = new Menu(ui, settings, journey, handlers, seenVersion(seen.saved, seen.playedBefore));
+const menu = new Menu(
+  ui,
+  settings,
+  journey,
+  handlers,
+  seenVersion(seen.saved, seen.playedBefore),
+  unlockedGame,
+);
 // A first visit has nothing to announce: remember this version as seen straight away.
 if (seen.saved === null && !seen.playedBefore) saveSeenVersion(VERSION);
 

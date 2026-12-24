@@ -1993,7 +1993,11 @@ counting on the title screen (an open question: maybe a rare plumage every 1000)
   run, so nobody loses a world they already fly.
 - `?level=` still opens any level (for development) but does not unlock it. `?journey=N` sets
   light for testing. `?unlocked` opens every level on the picker for that session without
-  granting or saving anything.
+  granting anything: a level still locked in the real journey keeps its best under its own key
+  (`Journey.isVisit`), because a normal best opens its level for good. Light flown there counts
+  as usual. The title shows a small "✧ Unlocked" pill under the name, and the page swaps in
+  `manifest-unlocked.webmanifest` (own id, starts at `./?unlocked`), so it installs beside the
+  normal game as "Driftwing Unlocked" and opens unlocked.
 
 ### In flight and the Rest card
 

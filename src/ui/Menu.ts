@@ -300,12 +300,16 @@ export class Menu {
     h: MenuHandlers,
     /** The version whose What's new the player last saw. */
     seenVersion: string,
+    /** The game was opened with `?unlocked`: the title says so under the name. */
+    unlocked: boolean,
   ) {
     // A personal stage (e.g. a wedding invitation) has its own title.
     const personal = PERSONAL_LEVEL?.personal;
     this.start = this.panel(
       'start',
-      `<div class="title-top"><h1></h1><p class="tag"></p></div>
+      `<div class="title-top"><h1></h1><p class="tag"></p>${
+        unlocked ? '<p class="unlocked-tag">✧ Unlocked</p>' : ''
+      }</div>
        <div class="title-bottom">
        <div class="levels" role="radiogroup" aria-label="Level">${LISTED_LEVELS.map(
          (l) =>

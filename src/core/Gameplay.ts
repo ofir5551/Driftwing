@@ -431,6 +431,7 @@ export class Gameplay {
     this.roost.hide();
     this.flock.clearPerch();
     this.flock.snap();
+    this.flock.setHelmets(g.level.helmet ?? false);
     g.autopilotTarget = null;
   }
 
@@ -1033,7 +1034,8 @@ export class Gameplay {
     this.soft.update(dt, halfH);
     this.thermals.render(time, halfH, this.tmp.copy(AIR).lerp(pal.fog, 0.25));
     this.lanterns.update(dt, time, this.lanternSpark, 14 * density);
-    this.beacon.update(dt, time, g.chase.camera);
+    const sea = g.world.sea;
+    this.beacon.update(dt, time, g.chase.camera, sea && !sea.eyeOut ? sea.surface : undefined);
     this.pointToBeacon(dt);
     this.roost.update(time, pal.stars);
     this.flock.update(dt, time, pose, g.world);

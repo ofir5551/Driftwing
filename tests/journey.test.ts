@@ -298,6 +298,7 @@ describe('parseJourney', () => {
               'glacier',
               'bayou',
               'orbit',
+              'deep',
             ].includes(id),
         ),
         found: [],

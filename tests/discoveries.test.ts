@@ -43,6 +43,8 @@ import { mapleFinds } from '../src/world/maple/finds';
 import { EdenLayout, VENUE } from '../src/world/eden/EdenLayout';
 import { OrbitLayout } from '../src/world/orbit/OrbitLayout';
 import { orbitFinds } from '../src/world/orbit/finds';
+import { DeepLayout } from '../src/world/deep/DeepLayout';
+import { deepFinds } from '../src/world/deep/finds';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -490,6 +492,25 @@ describe('Each level’s finds can be made', () => {
     };
     expect(swim(1)).toBe('orbit.glow');
     expect(swim(0)).toBeNull();
+  });
+
+  it('Whalesong Deep: in the bones, a turn round a whale, and a leap at the stars only at night', () => {
+    const L = new DeepLayout(SEED);
+    const defs = deepFinds(L);
+    const B = L.sitesNear(0, 0, 6000, []).find((s) => s.kind === 'bones')!;
+    expect(makes(defs, 'bones', B.x, B.y + 9, B.z)).toBe(true);
+    expect(makes(defs, 'bones', B.x, B.y + 30, B.z)).toBe(false);
+    const W = L.whale(L.homePod, 0, { x: 0, y: 0, z: 0, yaw: 0, half: 0 });
+    const { look } = tracker(defs.filter((d) => d.id === 'deep.waltz'));
+    expect(circle(look, W.x, W.z, 34, W.y)).toEqual(['deep.waltz']);
+    const jump = (y: number, stars: number): boolean => {
+      const { look: l } = tracker(defs.filter((d) => d.id === 'deep.leap'));
+      for (let i = 0; i < 6; i++) if (l(0, Config.deep.surface + y, 0, stars)) return true;
+      return false;
+    };
+    expect(jump(24, 1)).toBe(true);
+    expect(jump(24, 0)).toBe(false);
+    expect(jump(12, 1)).toBe(false);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

@@ -13,10 +13,12 @@ uniform float uFar;
 uniform float uWiden;
 varying vec2 vUv;
 varying float vFace;
+varying float vY;
 void main() {
   vUv = uv;
   vec3 axis = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vec4 wp = modelMatrix * vec4(position, 1.0);
+  vY = wp.y;
   float d = max(length(axis.xz - cameraPosition.xz), 1.0);
   wp.xz = axis.xz + (wp.xz - axis.xz) * max(1.0, d / uWiden);
   wp.xyz = cameraPosition + (wp.xyz - cameraPosition) * min(1.0, uFar / d);
@@ -31,16 +33,23 @@ const frag = /* glsl */ `
 uniform vec3 uColor;
 uniform float uIntensity;
 uniform float uTime;
+uniform float uTop;
 varying vec2 vUv;
 varying float vFace;
+varying float vY;
 void main() {
   float rise = fract(vUv.y * 6.0 - uTime * 0.25);
   float shimmer = 0.85 + 0.15 * sin(rise * 6.2832);
   float fade = pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.02, vUv.y);
+  // Seen from under a sea it melts into the surface instead of ending there in a square edge.
+  fade *= smoothstep(uTop, uTop - 60.0, vY);
   float a = fade * pow(vFace, 1.5) * shimmer * uIntensity;
   // Over 1 in the core, so bloom gives it a halo.
   gl_FragColor = vec4(uColor * (0.8 + 1.2 * vFace), a);
 }`;
+
+/** Nothing over it: a height no beacon reaches. */
+const OPEN = 1e5;
 
 /**
  * The beacon over a flight's destination: a tall column of light that rises when a journey
@@ -64,6 +73,7 @@ export class Beacon {
         uColor: { value: this.color },
         uIntensity: { value: 0 },
         uTime: { value: 0 },
+        uTop: { value: OPEN },
         uFar: { value: 800 },
         uWiden: { value: Config.destinations.beamWiden },
       },
@@ -108,7 +118,8 @@ export class Beacon {
     this.level = this.target = this.flare = 0;
   }
 
-  update(dt: number, time: number, camera: THREE.PerspectiveCamera): void {
+  /** `top`: the height (m) the light fades out under (a sea's surface seen from below). */
+  update(dt: number, time: number, camera: THREE.PerspectiveCamera, top = OPEN): void {
     if (!this.mesh.visible) return;
     const K = Config.destinations;
     // Rises over ~2.5 s; after an arrival it fades over ~3 s under the flare.
@@ -130,6 +141,7 @@ export class Beacon {
     const u = this.mat.uniforms;
     u.uIntensity.value = (this.level * 0.55 + this.flare * 0.6) * near * bright;
     u.uTime.value = time;
+    u.uTop.value = top;
     u.uFar.value = camera.far * K.beamFar;
     u.uWiden.value = K.beamWiden;
   }

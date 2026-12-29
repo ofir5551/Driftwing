@@ -48,6 +48,7 @@ export class GameAudio {
     game.events.on('cloud', (e) =>
       e.water ? this.sfx.waterDive(e.inside, e.strength) : this.sfx.cloud(e.inside, e.strength),
     );
+    game.events.on('breach', (e) => this.sfx.waterDive(!e.out, e.strength));
     game.onStep(() => {
       const s = game.flight;
       if (s.emerged) this.sfx.emerge(game.world.flightGround(s.x, s.z) < Config.world.waterLevel);
@@ -69,6 +70,12 @@ export class GameAudio {
         if (this.engine.ready && game.mode !== 'paused') this.sfx.calve(r.loud, r.near);
         r.loud = 0;
       }
+      // And a whale's song.
+      const song = game.world.song;
+      if (song && song.loud > 0) {
+        if (this.engine.ready && game.mode !== 'paused') this.sfx.whale(song.loud, song.phrase);
+        song.loud = 0;
+      }
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;
@@ -85,12 +92,20 @@ export class GameAudio {
       this.sfx.update(p.speed * (1 - (game.world.hush ?? 0)), p.paused);
       this.sfx.weather(w ? w.rain : 0, w ? w.wind : 0, p.paused);
       // Inside a cloud everything sounds thick and close, deepest a few metres down.
-      this.engine.setMuffle(s.cloud / c.cloudMuffle, c.cloudCutoff, 0.08);
+      // Under the sea all of it is a little dulled, until a leap out opens it up again.
+      const sea = game.world.sea;
+      const under = sea !== undefined && s.y < sea.surface;
+      this.engine.setMuffle(
+        under ? Config.deep.muffle : s.cloud / c.cloudMuffle,
+        c.cloudCutoff,
+        0.08,
+      );
       // Under deep water, now and then a bubble rises past the bird.
       if (
-        s.cloud > c.cloudIn &&
-        game.world.flightGround(s.x, s.z) < Config.world.waterLevel &&
-        Math.random() < 0.35
+        (under && Math.random() < 0.12) ||
+        (s.cloud > c.cloudIn &&
+          game.world.flightGround(s.x, s.z) < Config.world.waterLevel &&
+          Math.random() < 0.35)
       )
         this.sfx.bubble();
     });

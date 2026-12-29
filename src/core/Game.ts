@@ -88,6 +88,8 @@ export class Game {
   private readonly env: FlightEnv;
   /** The bird is under the top of soft cloud (with hysteresis: in at `cloudIn`, out at the top). */
   private inCloud = false;
+  /** In a level flown under the sea: 1 in the water, -1 out of it; 0 elsewhere. */
+  private atSea = 0;
   /** Systems that want a fixed-step tick or a per-frame update hook in (M3+). */
   private readonly stepHooks: ((dt: number) => void)[] = [];
   private readonly frameHooks: ((dt: number, time: number) => void)[] = [];
@@ -257,6 +259,8 @@ export class Game {
     this.world = world;
     this.spawn = spawn;
     this.inCloud = false;
+    this.atSea = world.sea ? 1 : 0;
+    this.bird.setHelmet(this.level.helmet ?? false);
     this.scene.add(world.group);
     // The bird flies on as the same species.
     Object.assign(
@@ -375,6 +379,7 @@ export class Game {
       s.contactStrength = Math.max(s.contactStrength, hit);
     }
     this.stepCloud();
+    this.stepBreach();
     if (s.flapped) this.events.emit('flap', { x: s.x, y: s.y, z: s.z });
     if (s.climbBeat) this.events.emit('wingbeat', { x: s.x, y: s.y, z: s.z });
     // Water splashes; the ground only makes a sound or dust when the level reports a solid strike
@@ -401,6 +406,18 @@ export class Game {
     this.world.plunge?.(s.x, s.z, clamp(0.35 + strength / 16, 0.35, 1));
     const water = this.world.flightGround(s.x, s.z) < Config.world.waterLevel;
     this.events.emit('cloud', { inside, x: s.x, y: s.y, z: s.z, strength, water });
+  }
+
+  /** Leaping out through the sea's surface and splashing back in: the event, once each way. */
+  private stepBreach(): void {
+    const sea = this.world.sea;
+    if (!sea) return;
+    const s = this.flight;
+    const out = s.y > sea.surface;
+    if (out === (this.atSea === -1)) return;
+    this.atSea = out ? -1 : 1;
+    const strength = Math.abs(Math.sin(s.pitch) * s.speed + s.liftVy);
+    this.events.emit('breach', { out, x: s.x, y: sea.surface, z: s.z, strength });
   }
 
   /** The bird melts into the soft cloud it glides into, or is tinted under water (Bird's veil). */
@@ -486,9 +503,16 @@ export class Game {
     this.chase.update(o, Math.max(dt, 1e-4), this.camGround, this.camPush);
     this.world.update(o.x, o.z);
     this.world.bird?.(o.x, o.y, o.z, o.yaw, o.speed);
-    this.world.frame(dt, this.time, this.day);
-    this.updateVeil(o);
     const cam = this.chase.camera;
+    const sea = this.world.sea;
+    if (sea) sea.eyeOut = cam.position.y > sea.surface;
+    this.world.frame(dt, this.time, this.day);
+    if (sea) {
+      // A leap out of the water is under the shared sky, the only time this level draws it.
+      this.sky.mesh.visible = this.clouds.mesh.visible = sea.eyeOut;
+      this.bird.lamp = sea.lit;
+    }
+    this.updateVeil(o);
     this.applyPalette();
     this.sky.update(this.day, cam, this.time);
     this.water.update(
@@ -574,6 +598,17 @@ export class Game {
       this.hemi.color.lerp(FLASH_LIGHT, Math.min(1, w.flash * 0.7));
       this.hemi.intensity += w.flash * 1.6;
       fog.color.lerp(FLASH_LIGHT, w.flash * 0.18);
+    }
+    // Under the sea: the water veils what is far, and has taken its share of the light by here.
+    const sea = this.world.sea;
+    if (sea) {
+      if (!sea.eyeOut) {
+        fog.color.copy(sea.color);
+        fog.near = sea.near;
+        fog.far = sea.far;
+      }
+      this.sun.intensity *= sea.sun;
+      this.hemi.intensity *= sea.sky;
     }
     const cam = this.chase.camera;
     const far = Config.render.drawDistance * 1.3;

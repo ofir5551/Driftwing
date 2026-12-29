@@ -194,6 +194,54 @@ const VOICES: Record<SpeciesId, SpeciesVoice> = {
   },
 };
 
+/** Whale song: phrases of notes, each note its bend as [seconds, Hz] points. */
+const WHALE_SONG: readonly (readonly (readonly [number, number])[])[][] = [
+  // A long moan that lifts at its end.
+  [
+    [
+      [0, 175],
+      [1.2, 165],
+      [2.4, 250],
+      [3, 330],
+    ],
+  ],
+  // A high call that sags away.
+  [
+    [
+      [0, 420],
+      [0.5, 520],
+      [1.6, 390],
+      [2.8, 180],
+    ],
+  ],
+  // A call, and its answer lower down.
+  [
+    [
+      [0, 260],
+      [0.7, 390],
+      [1.3, 370],
+    ],
+    [
+      [0, 230],
+      [1, 215],
+      [2.2, 130],
+    ],
+  ],
+  // A slow growl far down, then a rising whoop.
+  [
+    [
+      [0, 92],
+      [1.4, 105],
+      [2.2, 88],
+    ],
+    [
+      [0, 190],
+      [0.6, 300],
+      [0.9, 560],
+    ],
+  ],
+];
+
 /** Soft procedural SFX: everything is filtered noise or a sine, shaped by envelopes. */
 export class Sfx {
   private windGain!: GainNode;
@@ -615,5 +663,68 @@ export class Sfx {
     // The rumble, and the water's slap and wash after it.
     this.burst('lowpass', 260, 60, 0.8, 0.45 * loud, 3.2, 0.06);
     this.burst('bandpass', 1100, 260, 0.7, 0.22 * loud, 2.4, 0.12, 0.25);
+  }
+
+  /**
+   * A phrase of a humpback's song from somewhere in the blue: long moans that bend up or sag
+   * away, a call and its answer, a low creaking growl. A sine with a quiet octave, wavering,
+   * almost all of it in the reverb, so it has no place, only a distance (`loud` 0..1).
+   */
+  whale(loud: number, phrase: number): void {
+    const ctx = this.engine.ctx;
+    if (!ctx || loud <= 0) return;
+    const line =
+      WHALE_SONG[Math.min(WHALE_SONG.length - 1, Math.floor(phrase * WHALE_SONG.length))];
+    // Each time a little higher or lower, slower or quicker: no two whales sing it alike.
+    const pitch = 0.88 + Math.random() * 0.26;
+    const pace = 0.95 + Math.random() * 0.4;
+    let at = ctx.currentTime + 0.05;
+    for (const note of line) {
+      const dur = note[note.length - 1][0] * pace;
+      const env = ctx.createGain();
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 500 + 900 * loud;
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(0.13 * loud, at + dur * 0.3);
+      env.gain.setValueAtTime(0.13 * loud, at + dur * 0.6);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      const vib = ctx.createOscillator();
+      const depth = ctx.createGain();
+      vib.frequency.value = 4.2 + Math.random();
+      depth.gain.value = 14; // cents
+      vib.connect(depth);
+      let last: OscillatorNode | null = null;
+      for (const [mul, gain] of [
+        [1, 1],
+        [2, 0.22],
+        [3, 0.07],
+      ]) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        g.gain.value = gain;
+        o.frequency.setValueAtTime(note[0][1] * pitch * mul, at);
+        for (const [s, hz] of note.slice(1))
+          o.frequency.exponentialRampToValueAtTime(hz * pitch * mul, at + s * pace);
+        depth.connect(o.detune);
+        o.connect(g).connect(flt);
+        o.start(at);
+        o.stop(at + dur + 0.05);
+        last = o;
+      }
+      flt.connect(env);
+      const dry = ctx.createGain();
+      dry.gain.value = 0.35 * loud;
+      env.connect(dry).connect(this.engine.sfxBus);
+      env.connect(this.engine.sfxSend);
+      vib.start(at);
+      vib.stop(at + dur + 0.05);
+      if (last)
+        last.onended = () => {
+          env.disconnect();
+          dry.disconnect();
+        };
+      at += dur + 0.25 * pace;
+    }
   }
 }

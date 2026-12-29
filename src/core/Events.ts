@@ -17,6 +17,11 @@ export interface GameEvents {
    * in m/s; `water` when it is water.
    */
   cloud: { inside: boolean; x: number; y: number; z: number; strength: number; water: boolean };
+  /**
+   * The bird leapt out through the sea's surface or splashed back in (a level flown under it);
+   * y is the surface, strength the m/s it crossed at.
+   */
+  breach: { out: boolean; x: number; y: number; z: number; strength: number };
   /** A trick began (the motion and its music start together). */
   trickStart: { kind: TrickKind; x: number; y: number; z: number };
   /** A trick landed (scored only while playing). */

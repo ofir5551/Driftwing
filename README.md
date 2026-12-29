@@ -351,6 +351,26 @@ you back to choose again).
 | **Into the river of ice**                      | **Low over the glow, under the aurora**    |
 | ![Ice](docs/screenshots/orbit-ice.jpg)         | ![Night](docs/screenshots/orbit-night.jpg) |
 
+- **Whalesong Deep**: under the sea, slow and buoyant. Every bird wears a brass diving helmet,
+  with glass blown to fit its bill and a lamp that lights as the water darkens (your flock wear
+  theirs too). It opens over a sunlit reef, under the rippling mirror of the surface, with a
+  coral arch ahead and a whale and her calf swimming over it. The land falls in steps: gardens
+  of coral at the top, a terrace of tall swaying kelp half way down, and at the bottom the
+  abyss, where almost no sun comes and everything makes its own light: lantern corals, glowing
+  jellyfish, the round windows of a house on the sea floor. Fly up hard at the surface and you
+  leap clean out of the sea, over in a dolphin's arc and back in with a splash. Jellyfish toss
+  you up from their bells, warm vents carry you out of the deep, fish part round your wings,
+  and the whales sing. There are galleons, drowned temples and an old whale's bones to find.
+  The music is a slow steel tongue drum.
+
+![Whalesong Deep title screen](docs/screenshots/deep-title.jpg)
+
+| Over the reef, toward the coral arch      | A house in the abyss                      |
+| ----------------------------------------- | ----------------------------------------- |
+| ![Reef](docs/screenshots/deep-reef.jpg)   | ![House](docs/screenshots/deep-house.jpg) |
+| **A galleon among the kelp**              | **Out through the surface**               |
+| ![Wreck](docs/screenshots/deep-wreck.jpg) | ![Leap](docs/screenshots/deep-leap.jpg)   |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -404,7 +424,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|eden`, `?unlocked` (every level, bird and
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|eden`, `?unlocked` (every level, bird and
 trail open without unlocking them in the normal game; the title says so, and installing from
 there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
@@ -517,6 +537,11 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   tiling noise texture. Everything solid is a single signed distance (`src/world/orbit/`), so
   steering, glances, the camera and the wisps ask the same question in all three directions.
   The level brings its own air (`World.air`), added to the bird's own way of flying.
+- **Whalesong Deep**: one patch over the shared materials (`src/world/deep/sea.ts`) does the
+  water: colours lose their reds with depth, everything fades into a sea lit from above, light
+  ripples on the floor, and the helmet's lamp brings the colours back near the bird. The surface
+  is one mesh seen from both sides, a mirror with a window of sky from below and a sea from
+  above; the shared sky and clouds are only drawn while the eye is out of the water.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

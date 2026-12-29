@@ -522,6 +522,33 @@ const shots = [
     wait: 3000,
     place: { x: 0, y: 44, z: 120, yaw: 0.2, pitch: 0.02, phase: 0.88 },
   },
+  // Whalesong Deep (default seed): the reef and its arch with the whales over it, the house in
+  // the abyss, the galleon in the kelp, out through the surface.
+  { name: 'deep-title', query: '?level=deep', wait: 9000 },
+  {
+    name: 'deep-reef',
+    query: '?level=deep&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 187, z: 165, yaw: 0, pitch: 0, phase: 0.3 },
+  },
+  {
+    name: 'deep-house',
+    query: '?level=deep&autopilot',
+    wait: 3000,
+    place: { x: -20, y: 58, z: 735, yaw: -0.15, pitch: 0, phase: 0.86 },
+  },
+  {
+    name: 'deep-wreck',
+    query: '?level=deep&autopilot',
+    wait: 3000,
+    place: { x: 850, y: 112, z: 1240, yaw: 2, pitch: 0, phase: 0.3 },
+  },
+  {
+    name: 'deep-leap',
+    query: '?level=deep&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 249, z: 430, yaw: 0.2, pitch: 0.12, phase: 0.5 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

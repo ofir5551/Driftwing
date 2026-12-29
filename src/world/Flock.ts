@@ -8,6 +8,9 @@ import { getToonGradient } from './Terrain';
 
 /** Shared clock for the wingbeats (set each frame). */
 const flockTime = { value: 0 };
+/** 1 where the birds wear diving helmets (a level's `helmet`), else 0. */
+const flockHelmet = { value: 0 };
+const HEAD = [0, 0.05, 0.4] as const;
 
 /** Wing tip's distance from the body axis (m, before scaling): aWing is |x| over this. */
 const SPAN = 1.15;
@@ -85,7 +88,20 @@ function birdGeometry(): THREE.BufferGeometry {
     const k = 1 - 0.35 * Math.abs(f);
     col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
   }
-  const g = mergeGeometries([body, head, bill, tailG, wings])!;
+  // A diving helmet over the head: brass behind, pale glass in front. The shader draws it in to
+  // a point where none is worn (`aHelm`).
+  const helm = prep(new THREE.IcosahedronGeometry(0.19, 1).translate(...HEAD), '#e0a040');
+  const hc = helm.getAttribute('color') as THREE.BufferAttribute;
+  const glass = new THREE.Color('#a8dce4');
+  for (let i = 0; i < hc.count; i++)
+    if (helm.getAttribute('position').getZ(i) > HEAD[2] + 0.07)
+      hc.setXYZ(i, glass.r, glass.g, glass.b);
+  const parts = [body, head, bill, tailG, wings, helm];
+  for (const p of parts) {
+    const own = new Float32Array(p.getAttribute('position').count).fill(p === helm ? 1 : 0);
+    p.setAttribute('aHelm', new THREE.BufferAttribute(own, 1));
+  }
+  const g = mergeGeometries(parts)!;
   g.computeVertexNormals();
   return g;
 }
@@ -103,14 +119,21 @@ function birdMaterial(): THREE.MeshToonMaterial {
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFlockTime = flockTime;
+    shader.uniforms.uHelmet = flockHelmet;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aWing;\nattribute vec3 aBird;\nuniform float uFlockTime;',
+        '#include <common>\nattribute float aWing;\nattribute float aHelm;\nattribute vec3 aBird;\nuniform float uFlockTime;\nuniform float uHelmet;',
+      )
+      // Brass is brass whatever the bird's own tint.
+      .replace(
+        '#include <color_vertex>',
+        '#include <color_vertex>\nif (aHelm > 0.5) vColor.rgb = color.rgb;',
       )
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
+if (aHelm > 0.5 && uHelmet < 0.5) transformed = vec3(${HEAD.map((v) => v.toFixed(2)).join(', ')});
 {
   float span = abs(aWing);
   float beat = sin(uFlockTime * 15.0 + aBird.x * 6.2832);
@@ -204,6 +227,11 @@ export class Flock {
     this.off = new Float32Array(this.n * 3);
     this.vel = new Float32Array(this.n * 3);
     this.flapFor = new Float32Array(this.n);
+  }
+
+  /** Whether the birds wear diving helmets (a level's `helmet`). */
+  setHelmets(on: boolean): void {
+    flockHelmet.value = on ? 1 : 0;
   }
 
   /** The kept flock (tints in the order they joined); the newest fly. Snaps them to place. */

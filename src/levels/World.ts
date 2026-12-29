@@ -26,6 +26,7 @@ export type LevelId =
   | 'glacier'
   | 'bayou'
   | 'orbit'
+  | 'deep'
   | 'eden';
 
 /**
@@ -105,6 +106,10 @@ export interface World {
    * the moon it circles. Read each frame, eased by the camera.
    */
   readonly gaze?: number;
+  /** A level flown under the sea: where its surface is and the light down here. */
+  readonly sea?: Undersea;
+  /** A whale's song due now, sounded once by the audio, which clears it. */
+  readonly song?: Song;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
@@ -124,6 +129,33 @@ export interface Weather {
   thunder: number;
   /** 0..1: how close that thunder struck (a sharp crack, or a far rumble). */
   thunderNear: number;
+}
+
+/**
+ * The sea a level is flown under, written by the World each frame before the light is set.
+ * Water dims and tints what is seen through it, by depth: the scene's fog and lights follow
+ * the bird's. Above the surface (a breach) the shared sky is drawn and the day's own light holds.
+ */
+export interface Undersea {
+  /** Height (m) of the sea's surface. */
+  readonly surface: number;
+  /** The eye is over the surface. */
+  eyeOut: boolean;
+  /** The water's colour round the eye, and the fog's near and far (m). */
+  readonly color: THREE.Color;
+  near: number;
+  far: number;
+  /** What is left of the sun and of the sky's light where the bird is (0..1). */
+  sun: number;
+  sky: number;
+  /** 0..1: how far the birds' helmet lamps are lit. */
+  readonly lit: number;
+}
+
+/** A phrase of a whale's song: loudness 0..1 (0: none), and which of its phrases (0..1). */
+export interface Song {
+  loud: number;
+  phrase: number;
 }
 
 /** A one-off rumble for the audio: loudness 0..1 (0: none) and how near (0 far .. 1 close). */
@@ -212,6 +244,8 @@ export interface LevelDef {
    * sky, water and clouds are not drawn.
    */
   readonly space?: boolean;
+  /** Birds wear a diving helmet here (the player's, its flock and the waiting stray). */
+  readonly helmet?: boolean;
   /** Share of the usual wash of colour over the darkest parts (default 1; space stays black). */
   readonly shadowTint?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */

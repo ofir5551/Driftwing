@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Helmet } from './Helmet';
 import { Config } from '../core/Config';
 import { clamp, expDecay, smoothstep } from '../core/math';
 import { getToonGradient } from '../world/Terrain';
@@ -293,6 +294,9 @@ export class Bird {
   private plumageGlow = 0;
   private glowBase = 0;
   private feetMat!: THREE.MeshToonMaterial;
+  /** The diving helmet, while a level has birds wear one, and the crest it covers. */
+  private helmet: Helmet | null = null;
+  private crest: THREE.Mesh | null = null;
   /** Materials made by the last build, disposed with it. */
   private materials: THREE.Material[] = [];
 
@@ -348,9 +352,31 @@ export class Bird {
     this.feetMat.color.set(colors.feet);
   }
 
+  /** Puts the diving helmet on or takes it off (a level change, never mid-flight). */
+  setHelmet(on: boolean): void {
+    if (on === (this.helmet !== null)) return;
+    if (on) {
+      this.helmet = new Helmet(this.shape.head);
+      this.head.add(this.helmet.group);
+    } else {
+      this.head.remove(this.helmet!.group);
+      this.helmet!.dispose();
+      this.helmet = null;
+    }
+    if (this.crest) this.crest.visible = !on;
+  }
+
+  /** 0..1: how far the helmet's lamp is lit. */
+  set lamp(k: number) {
+    if (this.helmet) this.helmet.lit = k;
+  }
+
   /** Rebuilds the bird as another species, keeping its plumage (menu time, not a hot path). */
   setShape(shape: BirdShape): void {
     if (shape === this.shape) return;
+    // Its helmet comes off, and one cut to the new head goes on.
+    const helmeted = this.helmet !== null;
+    this.setHelmet(false);
     this.body.traverse((o) => {
       if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
     });
@@ -360,6 +386,7 @@ export class Bird {
     this.head = new THREE.Group();
     this.root.add(this.body);
     this.build(shape);
+    this.setHelmet(helmeted);
   }
 
   private build(shape: BirdShape): void {
@@ -369,6 +396,7 @@ export class Bird {
     this.elbows.length = 0;
     this.primaries.length = 0;
     this.tailFeathers.length = 0;
+    this.crest = null;
     const H = shape.head;
     const T = shape.tail;
     const W = shape.wing;
@@ -483,6 +511,7 @@ export class Bird {
       crest.position.set(...H.crest.pos);
       crest.rotation.x = H.crest.tilt; // tip lifts a little off the nape
       this.head.add(crest);
+      this.crest = crest;
     }
     for (const s of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(H.eye.r, 8, 6), eyeMat);

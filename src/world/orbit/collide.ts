@@ -2,16 +2,30 @@ import { Config } from '../../core/Config';
 import { angleDelta, clamp } from '../../core/math';
 import type { FlightInput, FlightState } from '../../player/FlightModel';
 import { glanceOffWall } from '../city/collide';
-import type { OrbitLayout } from './OrbitLayout';
 
-const n = { x: 0, y: 1, z: 0 };
+type Vec = { x: number; y: number; z: number };
+
+/**
+ * A level whose solids are one signed distance, met from every side (Quiet Orbit's bodies,
+ * Whalesong Deep's reefs and wrecks).
+ */
+export interface Solids {
+  /** Signed distance (m) to anything solid (< 0 inside). */
+  solid(x: number, y: number, z: number): number;
+  /** The unit way out at a point, into `out`. */
+  normal(x: number, y: number, z: number, out: Vec): unknown;
+  /** Moves a point out to `margin` m clear; `out` gets the way it was pushed. */
+  push(p: Vec, margin: number, out: Vec): unknown;
+}
+
+const n: Vec = { x: 0, y: 1, z: 0 };
 
 /**
  * Look about a second ahead along the bird's own line; if something solid lies there, ease the
  * nose along its surface, up or down as well as to the side (the outward direction of the
  * distance field says which way is out). Strength grows as it nears. Pure, like `glance`.
  */
-export function avoid(s: FlightState, input: FlightInput, L: OrbitLayout): void {
+export function avoid(s: FlightState, input: FlightInput, L: Solids): void {
   const cp = Math.cos(s.pitch);
   const fx = Math.sin(s.yaw) * cp;
   const fy = Math.sin(s.pitch);
@@ -46,7 +60,7 @@ export function avoid(s: FlightState, input: FlightInput, L: OrbitLayout): void 
 }
 
 /** Out of anything touched, and along it: never a stop. Returns the contact's strength. */
-export function glance(s: FlightState, L: OrbitLayout, size: number): number {
+export function glance(s: FlightState, L: Solids, size: number): number {
   if (L.solid(s.x, s.y, s.z) >= size) return 0;
   L.push(s, size, n);
   const flat = Math.hypot(n.x, n.z);

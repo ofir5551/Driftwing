@@ -410,6 +410,8 @@ export const Config = {
     bayou: { shadows: 0.55, clouds: 0.25, shafts: 0.75 },
     // No air, so no cloud shadows, and shade is deeper (the Earth's own light fills it).
     orbit: { shadows: 0.72, clouds: 0, shafts: 0.5 },
+    // Under the sea the light is the sea's own (`deep` below: depth, ripples of light, beams).
+    deep: { shadows: 0.45, clouds: 0, shafts: 0.35 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1100,6 +1102,63 @@ export const Config = {
     dust: 260, // motes drifting round the camera (they show the speed)
     reach: 0.92, // share of the draw distance at which scenery has shrunk away
   },
+  deep: {
+    farRes: 10, // ground quads per chunk side beyond lodDistance
+    // The bird's flight under water (World.air, on top of its own tuning; live).
+    air: {
+      speed: -0.08, // cruise ~24 m/s against 26: unhurried
+      topSpeed: -0.12,
+      turn: 1.08,
+      bleed: 0.85, // a kick carries: the bird glides on
+      gravity: 0.3, // the water holds it: a climb hardly slows it, a dive hardly speeds it
+      climb: 1.35, // ~46 deg nose-up
+      dive: 1.2, // ~58 deg nose-down
+    },
+    // Plan (read when a level is created). Heights in m; the sea's surface is `surface`.
+    surface: 240, // the sea's surface: everything below it is water, right down to the floor
+    ceiling: 320, // m, the soft ceiling: well over the highest leap
+    abyss: 24, // the deep floor
+    terrace: 96, // the ledge half way down, where the kelp grows
+    reef: 172, // the sunlit reef tops
+    scale: 0.00082, // frequency of the noise that lays out reef, terrace and abyss
+    lowerWall: [-0.2, -0.09], // noise band of the wall from the abyss up to the terrace
+    upperWall: [0.06, 0.17], // ... and of the drop-off from the reef down to the terrace
+    cell: 440, // m, grid cell that may hold one landmark (arch, spire, wreck, house, temple, bones)
+    landmarks: 0.72, // share of the cells that do
+    podCell: 900, // m, grid cell that may hold a pod of whales
+    pods: 0.6, // share that do (where the water is deep enough for them)
+    jellyCell: 210, // m, grid cell that may hold a bloom of lantern jellyfish
+    jellies: 0.4, // share that do
+    schoolCell: 125, // m, grid cell that may hold a school of fish
+    schools: 0.66,
+    // Breaching (breach.ts; live): out through the surface, over in an arc, back in.
+    leapGravity: 10.5, // m/s^2 that brings the leaping bird back down
+    leapKick: 1.12, // its climb is worth this much more as it leaves the water ...
+    leapMin: 8, // m/s ... and at least this
+    leapMax: 24, // m/s ... and at most this
+    leapPull: 0.6, // rad, the steepest it noses over by itself
+    // Lantern jellyfish: a bird that lands on a bell is tossed up by it, like an updraft.
+    bellSpring: 3.2, // m above a bell's rim that counts as landing on it
+    whaleSpeed: 7, // m/s a pod swims
+    songNear: 260, // m within which a pod's song is heard
+    songEvery: 11, // s between its phrases, more or less
+    // The light (sea.ts; live).
+    fade: 82, // m of water that takes the sunlight down to a third
+    dark: 0.13, // the least light down in the abyss (so nothing is ever only black)
+    sight: 285, // m, how far one sees through clear water (two thirds gone)
+    sightDeep: 215, // ... down in the abyss
+    caustics: 0.95, // strength of the rippling light on the reef
+    beams: 0.5, // brightness of the sunbeams slanting down
+    lamp: 2.1, // brightness of the helmet's lamp in the dark
+    lampReach: 95, // m
+    glow: 1.7, // brightness of the living light (over 1: bloom haloes it)
+    wake: 34, // m round the bird within which the dark seabed lights up
+    motes: 620, // plankton drifting round the camera
+    muffle: 0.42, // how far the water muffles the sound (0: not at all)
+    windows: 2.2, // brightness of the lit portholes after dark
+    reach: 0.74, // share of the draw distance at which scenery has shrunk away
+    bubbles: 5, // per s from the helmet's valve
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -1296,8 +1355,9 @@ export const Config = {
     ivy: 4550,
     glacier: 4800,
     bayou: 5050,
-    orbit: 5300, // the newest level, just before the final bird
-    phoenix: 5550, // the final bird, the end of the track (later birds go before it)
+    orbit: 5300,
+    deep: 5550, // the newest level, just before the final bird
+    phoenix: 5800, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

@@ -549,6 +549,11 @@ export class Music {
         if (dur > 2.5 && this.rand() < 0.3)
           this.rhodes(t + this.sched!.stepDur * 1.5, midi + 12, vel * 0.35, -pan, dur, level);
         return this.rhodes(t, midi, vel, pan, dur, level);
+      case 'tongue':
+        // A long note now and then has the drum's low tongue hum under it, a fifth and more down.
+        if (dur > 2.5 && this.rand() < 0.3)
+          this.tongue(t + this.sched!.stepDur * 0.5, midi - 12, vel * 0.4, -pan, dur, level);
+        return this.tongue(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
       case 'clarinet':
@@ -1222,6 +1227,57 @@ export class Music {
       o.start(t);
       o.stop(end + 0.05);
     }
+  }
+
+  /**
+   * Steel tongue drum under water: a cut tongue of steel sounds its note, its octave and the
+   * twelfth over it, nothing else, each dying sooner than the one below. A soft mallet starts
+   * them round, the pitch springs up into place as a drop's does, and the water makes the ring
+   * waver slowly.
+   */
+  private tongue(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 1.5, 2.4), 7);
+    const mix = ctx.createGain();
+    const wave = ctx.createOscillator();
+    const depth = ctx.createGain();
+    wave.frequency.value = 0.9 + this.rand() * 0.7;
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(11, t + 0.9); // cents
+    wave.connect(depth);
+    let last: OscillatorNode | null = null;
+    for (const [ratio, gain, ring] of [
+      [3, 0.13, 0.3],
+      [2, 0.34, 0.6],
+      [1, 1, 1],
+    ] as const) {
+      if (f * ratio > 9000) continue;
+      const o = ctx.createOscillator();
+      const env = ctx.createGain();
+      o.frequency.value = f * ratio;
+      o.detune.setValueAtTime(-70, t);
+      o.detune.setTargetAtTime(0, t, 0.022);
+      depth.connect(o.detune);
+      const end = t + len * ring;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(level * vel * gain * 0.95, t + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(env).connect(mix);
+      o.start(t);
+      o.stop(end + 0.05);
+      last = o;
+    }
+    wave.start(t);
+    wave.stop(t + len + 0.1);
+    this.out(mix, pan, last ?? undefined);
   }
 
   /**

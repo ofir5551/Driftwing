@@ -268,6 +268,19 @@ export const ORBIT_KEYS: DayKey[] = [
   { root: 60, mode: 'dorianPenta' }, // C, twilight
 ];
 
+/**
+ * Whalesong Deep: open and weightless in the light (lydian, then plain major at noon), warm in
+ * the golden hour, minor as the blue closes in, and dorian, dark but never sad, among the
+ * lights of the deep at night.
+ */
+export const DEEP_KEYS: DayKey[] = [
+  { root: 65, mode: 'lydianPenta' }, // F, dawn
+  { root: 62, mode: 'majorPenta' }, // D, day
+  { root: 58, mode: 'lydianPenta' }, // Bb, golden hour
+  { root: 59, mode: 'minorPenta' }, // B, dusk
+  { root: 57, mode: 'dorianPenta' }, // A, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

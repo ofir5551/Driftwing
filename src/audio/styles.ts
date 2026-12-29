@@ -5,6 +5,7 @@ import {
   CITY_KEYS,
   COAST_KEYS,
   DAY_KEYS,
+  DEEP_KEYS,
   DUNES_KEYS,
   IVY_KEYS,
   EDEN_KEYS,
@@ -38,7 +39,8 @@ export type Voice =
   | 'piano'
   | 'crystal'
   | 'clarinet'
-  | 'rhodes';
+  | 'rhodes'
+  | 'tongue';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -410,5 +412,24 @@ export const ORBIT_MUSIC: MusicStyle = {
   droneFifth: 0.4,
   reverb: 1.5,
   arp: { pattern: [0, 2, 4, 6, 7, 4, 5, 2], perStep: 1, octave: 12 },
+  pulse: 0,
+};
+
+/**
+ * Whalesong Deep: a steel tongue drum heard through water, very slow, in one of the
+ * longest rooms: low rounded notes that ring and waver, over a pad as deep as the floor.
+ * The whales themselves are the level's sound effects, and sing over the top of it.
+ */
+export const DEEP_MUSIC: MusicStyle = {
+  keys: DEEP_KEYS,
+  bpm: 51,
+  progression: [0, 3, 0, 2, 4, 1, 3, 0],
+  voice: 'tongue',
+  density: 0.85,
+  grace: 0.05,
+  pad: { wave: 'sine', detune: 7, attack: 7, release: 9, level: 0.06 },
+  droneFifth: 0.5,
+  reverb: 1.6,
+  arp: { pattern: [0, 3, 5, 2, 4, 7, 5, 3], perStep: 1, octave: 0 },
   pulse: 0,
 };

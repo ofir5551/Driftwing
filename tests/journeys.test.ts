@@ -47,6 +47,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   bayou: { first: 120, total: 7 },
   // Open space all the way: the ribbon leads straight on.
   orbit: { first: 160, total: 9 },
+  // Up walls and over reefs, but the water is open: a landmark every few hundred metres.
+  deep: { first: 160, total: 11, each: 2 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

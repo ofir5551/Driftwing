@@ -53,6 +53,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'glacier', kind: 'level', name: 'Glacier Shelf' },
   { id: 'bayou', kind: 'level', name: 'Firefly Bayou' },
   { id: 'orbit', kind: 'level', name: 'Quiet Orbit' },
+  { id: 'deep', kind: 'level', name: 'Whalesong Deep' },
   { id: 'phoenix', kind: 'species', name: 'Phoenix' },
 ];
 
@@ -78,6 +79,7 @@ const ADDED_LATER: ReadonlySet<string> = new Set([
   'glacier',
   'bayou',
   'orbit',
+  'deep',
 ]);
 /** The track as it stood before saves recorded what they had seen. */
 const LEGACY_SEEN: readonly UnlockId[] = UNLOCKS.map((u) => u.id).filter(

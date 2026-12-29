@@ -24,10 +24,12 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: '0.17.0',
     date: '2026-12-29',
-    title: 'Quiet Orbit',
+    title: 'Quiet Orbit and Whalesong Deep',
     items: [
       'Feature: New level — Quiet Orbit, high above the Earth: fly far faster in the thin air, climb and dive far more steeply than anywhere else, glide through turning garden rings, down a river of ice, and on down to skim the northern lights.',
       'Feature: Up there, little moons take the place of updrafts: pass close and one catches you into orbit. Circle over its cottages and sheep as long as you like, then steer away and it flings you on, harder with every lap.',
+      'Feature: New level — Whalesong Deep, under the sea: glide over coral reefs, through forests of kelp and down into the dark, where jellyfish and lantern corals light the way and the whales sing. Fly up hard at the surface and you leap right out of the water.',
+      'Feature: Every bird has a brass diving helmet for it, made to fit its own bill, with a lamp that lights as the water darkens. Your flock wear theirs too.',
     ],
   },
   {

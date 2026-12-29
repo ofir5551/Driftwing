@@ -145,6 +145,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
   lakes where cypress groves stand in the water, fireflies everywhere after dark.
 - **Quiet Orbit**: gardens adrift above the Earth. The weightless one: silence and awe, a
   far quicker pace with none of the hurry, the whole sky to climb and dive in, sunrise after sunrise.
+- **Whalesong Deep**: reefs, kelp and the dark under a warm sea. The buoyant one: slow and
+  wondering, depth instead of height, light that goes out as you sink and life that lights up
+  instead, whales for company, and the leap out into the air.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1752,6 +1755,67 @@ day, a plain major in the evening, suspended at dusk, C dorian at night.
   `shadowTint`, `dawnPhase`; `rhodes` in `Music`.
 - Cost at the review's viewpoints (whole frame, High): 180-400k triangles, 65-90 draw calls.
 
+## Whalesong Deep
+
+Mood: wonder, held in slow motion. Orbit's opposite and its pair: there the sky has no bottom,
+here it has a lid, and the way to go is down. It opens by day over a bright reef, straight at a
+coral arch, a whale and her calf swimming above it. The time of day shows through the water
+(green gold in the evening, violet at dusk, moonbeams at night), but depth matters more.
+
+Depth is the light (`sea.ts`, `Config.deep`). Three steps, the surface at 240 m: reef tops at
+172, a kelp terrace at 96, the abyss at 24, joined by steep walls. Red goes first and the sun by
+degrees, until at the bottom the sea is a dark blue with its own lights: lantern corals, specks
+that glow and fade in the sand, jellyfish, lit windows. A glide from the reef to the abyss is
+a sunset one can fly back up from. The bird itself is dimmed far less than the scenery, so it
+always reads.
+
+The helmet (`player/Helmet.ts`): every species wears one here, made to its measure from its
+`BirdShape`: brass shell and collar, rivets, portholes at the eyes, a clear dome blown over the
+bill (a crane's is long), a valve that bubbles, and a lamp on the brow. The lamp lights by
+itself as the water darkens and paints a warm pool on what is near, in its true colours. The
+flock wear them too. `LevelDef.helmet` puts them on; any level could.
+
+How it flies (`World.air`, `Config.deep.air`): the water holds the bird up. It cruises a little
+slower (~24 m/s), climbs and dives more steeply, and hardly gains or loses pace doing it.
+
+The leap (`breach`): over the surface nothing holds up a bird in a brass helmet, so it flies a
+dolphin's arc, thrown by the climb it came out with (8 to 24 m/s up): out, over and back in nose
+first, about three seconds. The arc is steered through the input, so the nose follows by the
+flight model's own springs, and left and right stay the player's. The sky, the clouds and the
+sea from above are drawn only while the eye is out; sound opens up with it and closes again.
+
+What carries the bird up: warm vents in the abyss (the thermals, as bubble columns) and the
+lantern jellyfish, whose bells toss a bird that lands on them.
+
+Life: pods of whales on wide circles, a calf at the mother's flank, singing in long phrases one
+hears from 260 m; schools of fish that stream or wheel in a ball and part round the bird;
+mantas, turtles; bubbles from the helmet.
+
+Landmarks (`DeepLayout`, pure; at most one per 440 m cell, by step): coral arches and leaning
+spires on the reef; houses of round cabins on legs with lit portholes, galleons broken in two,
+drowned temples; whale bones in the abyss. One house always waits at the foot of the first
+drop-off. All that is solid is one signed distance, shared with Quiet Orbit's look-ahead and
+glance (`orbit/collide`), so nothing stops a bird.
+
+Wisps (`DeepWisps`): the opening goes through the arch, out through the surface in a leap, and
+down the wall into the deep. Then low glides that follow the land up and down its steps, arches
+and naves threaded, swings round spires, wrecks and houses, corkscrews, plunges, and a leap now
+and then, laid on the arc the bird will fly. On the run in to a beacon a ribbon climbs to its
+height early, since many stand on top of a wall.
+
+Journeys: to houses and wrecks (the beacon beside them), through temples and arches (the beacon
+in the middle). Seen from under water a beacon melts into the surface. Finds: through a great
+whale's ribs in the abyss; one whole turn round a living whale; at night, a leap higher than the
+ribbons ever go.
+
+Music: a steel tongue drum (`tongue`) over a deep sine pad at 51 bpm, all but the slowest, no
+beat, a long reverb, muffled a little by the water. The whales sing over the top of it.
+
+- Code: `world/deep/`, `player/Helmet`; `World.sea`, `World.song`; `LevelDef.helmet`; the
+  `breach` event; `tongue` in `Music`, `whale` in `Sfx`.
+- Cost at the review's viewpoints (whole frame, High): 490-650k triangles, 120-185 draw calls;
+  about 250k on Low. The reef is the costliest place, its corals and its ground about equally.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2058,7 +2122,8 @@ earlier than first planned, since new birds are the heart of it.
 | 4800 | **Glacier Shelf**                              |                   16 |
 | 5050 | **Firefly Bayou**                              |                   17 |
 | 5300 | **Quiet Orbit**                                |                   18 |
-| 5550 | **Phoenix** (and its own plumage): the end     |                   19 |
+| 5550 | **Whalesong Deep**                             |                   19 |
+| 5800 | **Phoenix** (and its own plumage): the end     |                   20 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3151,5 +3216,14 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   The moons grew by half as well, as a wider orbit is a gentler turn with more to look at.
 - Ribbons that turn right round something need `WispPlanner.loops`: the shared rules dropped the
   path once its end lay behind the bird's nose, which on the far side of a moon it always does.
+- Whalesong Deep is one place with three depths rather than a flat sea floor: with a lid on the
+  sky, going down had to be the journey. The whole world is under water; shores and islands were
+  left out, as the Atolls have them.
+- Its leap is a thrown arc, not flight: gliding on over the waves would have made it a second
+  Atoll. A leap that always comes back down keeps the level under the sea, and needs no rule.
+- The helmets are on every bird and cannot be taken off here: they are the joke and the charm of
+  it. The dome is clear and the bill stays in sight, so each species is still itself.
+- The lamp is painted in the scenery's shaders, not a real light: one more light would have cost
+  every material in the level, and this one can also give colours back their red.
 - The painterly pass tints the darkest pixels with the level's light, which turned space slate
   blue; `shadowTint` turns that down for this level only.

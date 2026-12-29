@@ -336,8 +336,8 @@ you back to choose again).
   opens in the dark as the sun comes round the Earth's edge, behind a garden ring: a great
   wheel, slowly turning, with fields, woods, cottages and a stream under glass on its inner
   face, and the ribbon goes straight through it. Beyond hang small moons, some bare and
-  cratered, some all meadow with a cabin and a lamplit path; pass close and one draws you
-  round and flings you on. A river of ice winds between them, with a clear lane down its
+  cratered, some all meadow with a cabin and a lamplit path; pass close and one catches
+  you into orbit, round and round over its rooftops, until you steer away and it flings you on. A river of ice winds between them, with a clear lane down its
   middle. Below, the Earth slides by: coasts, clouds, storms, towns alight on its night side.
   The floor is the glow at the top of the air, which wakes in rings under your wings and lets
   you dip in, and after dark the aurora stands on it. The music is a soft electric piano in a

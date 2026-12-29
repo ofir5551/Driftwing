@@ -2,6 +2,7 @@ import { Config } from '../../core/Config';
 import { angleDelta, clamp, lerp } from '../../core/math';
 import { GoalLean } from '../goal';
 import type { WispCursor, WispPlanner } from '../Wisps';
+import { orbitRadius } from './gravity';
 import type { Body, Moon, OrbitLayout, Ring } from './OrbitLayout';
 
 type Spawn = (x: number, y: number, z: number) => void;
@@ -208,7 +209,7 @@ export class OrbitPlanner implements WispPlanner {
   private trySwing(c: WispCursor, m: Moon, base: number, want: number, tilt: number): boolean {
     this.begin(c);
     const side = angleDelta(base, Math.atan2(m.x - c.x, m.z - c.z)) > 0 ? -1 : 1;
-    const R0 = m.r * 1.5 + 14;
+    const R0 = orbitRadius(m.r);
     let turned = 0;
     for (let i = 0; i < 40 && turned < want; i++) {
       const dx = this.x - m.x;
@@ -366,6 +367,14 @@ export class OrbitPlanner implements WispPlanner {
       px = P[k];
       py = P[k + 1];
       pz = P[k + 2];
+    }
+    // And room beyond its end for the next path to turn away in.
+    const n = P.length - 3;
+    for (let s = 1; s <= 4; s++) {
+      const x = P[n] + (P[n] - P[n - 3]) * s;
+      const y = clamp(P[n + 1] + (P[n + 1] - P[n - 2]) * s, low, high);
+      const z = P[n + 2] + (P[n + 2] - P[n - 1]) * s;
+      if (L.dist(x, y, z, 20) < MARGIN) return false;
     }
     return true;
   }

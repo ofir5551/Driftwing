@@ -42,6 +42,9 @@ export class ChaseCamera {
    * place, not a mode, so nothing switches on or off in time and nothing jumps.
    */
   soft = 0;
+  /** -1..1: something beside the bird to turn to and take in (+1: to its left; `World.gaze`). */
+  gaze = 0;
+  private readonly look: Spring = { x: 0, v: 0 };
   /** The cloud top over the bird, eased (the aim's floor). */
   private topY = 0;
   /** The lens's floor over soft cloud, sprung (continuous in speed, so it never jolts). */
@@ -75,6 +78,8 @@ export class ChaseCamera {
     if (fresh) {
       this.topY = here;
       this.floorOn = false;
+      this.look.x = this.gaze;
+      this.look.v = 0;
       this.yaw.x = p.yaw;
       this.pitch.x = targetPitch;
       this.dist.x = targetDist;
@@ -86,17 +91,22 @@ export class ChaseCamera {
     springStep(this.pitch, targetPitch, c.posOmega, dt);
     springStep(this.dist, targetDist, c.posOmega * 0.6, dt);
 
-    const d = this.dist.x;
+    // Circling something, the lens swings out round the bird until both are in view.
+    springStep(this.look, this.gaze, c.gazeOmega, dt);
+    const look = this.look.x * (c.gazeYaw + narrow * c.gazeNarrow);
+    const lens = this.yaw.x + look;
+
+    const d = this.dist.x * (1 + Math.abs(this.look.x) * c.gazeBack);
     const back = d * Math.cos(this.pitch.x);
-    const cx = p.x - Math.sin(this.yaw.x) * back;
-    const cz = p.z - Math.cos(this.yaw.x) * back;
+    const cx = p.x - Math.sin(lens) * back;
+    const cz = p.z - Math.cos(lens) * back;
     const ground = Math.max(groundAt(cx, cz), Config.world.waterLevel);
     // The cloud top over the bird, eased: the cloud's heaps meet in sharp creases, so taken
     // straight at speed it jolts the lens (a shake) each time the bird crosses one.
     this.topY += (here - this.topY) * expDecay(c.cloudEase, dt);
     const cam = this.camera;
-    const fx = Math.sin(p.yaw);
-    const fz = Math.cos(p.yaw);
+    const fx = Math.sin(p.yaw + look);
+    const fz = Math.cos(p.yaw + look);
     let y = p.y + c.height - Math.sin(this.pitch.x) * d;
     const k = this.soft;
     if (k > 0) {

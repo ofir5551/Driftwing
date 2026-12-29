@@ -4,7 +4,7 @@ import type { Body, Moon, OrbitLayout } from './OrbitLayout';
 
 /**
  * Quiet Orbit's finds: the old probe with its golden record, far off and high (no ribbon leads
- * there); a whole turn round one small moon (the ribbons, and its pull, let go after half);
+ * there); a whole turn round one small moon (the ribbons leave it after half: stay in its orbit);
  * and at night, a glide down inside the glowing deck.
  */
 export function orbitFinds(L: OrbitLayout): DiscoveryDef[] {

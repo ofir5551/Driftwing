@@ -11,9 +11,10 @@ import {
   NEUTRAL_TUNING,
   stepFlight,
   type FlightInput,
+  type FlightTuning,
 } from '../src/player/FlightModel';
 import { avoid, glance } from '../src/world/orbit/collide';
-import { Swing } from '../src/world/orbit/gravity';
+import { Orbiter, orbitRadius } from '../src/world/orbit/gravity';
 import { bakeNoiseTile, TILE } from '../src/world/orbit/noiseTile';
 import { OrbitLayout, bodyDist, type Body } from '../src/world/orbit/OrbitLayout';
 import { flyBot } from './helpers';
@@ -173,41 +174,119 @@ describe('gravity', () => {
   const m = L.homeMoon;
   const cruise = Config.flight.cruiseSpeed * (1 + O.air.speed);
 
-  /** Flies past the home moon `aside` m off its surface with a fixed stick. */
-  const pass = (aside: number, steerX: number, seconds = 14) => {
-    const s = createFlightState(m.x + m.r + aside, m.y, m.z - 190, 0, NEUTRAL_TUNING, O.air);
-    const g = new Swing();
-    let slung = 0;
-    let top = 0;
+  /** Flies past the home moon `aside` m off its surface; `stickAt` steers, by time and state. */
+  const pass = (
+    aside: number,
+    stickAt: (t: number, g: Orbiter) => FlightInput,
+    seconds: number,
+    tune: FlightTuning = NEUTRAL_TUNING,
+    dy = 0,
+  ) => {
+    // On its +x side facing +z, so the moon lies to the right: steering left is away.
+    const s = createFlightState(m.x + m.r + aside, m.y + dy, m.z - 240, 0, tune, O.air);
+    const g = new Orbiter();
+    const r = {
+      s,
+      slung: 0,
+      laps: 0,
+      near: Infinity,
+      wide: 0,
+      touched: 0,
+      left: 0,
+      low: 0,
+      high: 0,
+    };
     for (let t = 0; t < seconds; t += DT) {
-      const inp = stick(steerX);
-      slung = Math.max(slung, g.step(s, inp, L, DT));
+      const inp = stickAt(t, g);
+      const k = g.step(s, inp, L, DT);
+      if (k > 0 && r.slung === 0) {
+        r.slung = k;
+        r.left = s.speed;
+      }
+      avoid(s, inp, L);
       stepFlight(s, inp, env, DT);
-      glance(s, L, 1.6);
-      top = Math.max(top, s.speed);
+      if (glance(s, L, 1.6) > 0) r.touched++;
+      if (g.moon) r.laps = Math.max(r.laps, g.swept / (Math.PI * 2));
+      if (g.moon && g.swept > Math.PI) {
+        const d = Math.hypot(s.x - m.x, s.y - m.y, s.z - m.z);
+        r.near = Math.min(r.near, d);
+        r.wide = Math.max(r.wide, d);
+        r.low = Math.min(r.low, s.y - m.y);
+        r.high = Math.max(r.high, s.y - m.y);
+      }
     }
-    return { s, slung, top, far: Math.hypot(s.x - m.x, s.z - m.z) };
+    return r;
   };
 
-  it('bends a passing bird round the moon and lets it go faster', () => {
-    const r = pass(24, 0);
-    expect(Math.abs(r.s.yaw)).toBeGreaterThan(0.5);
-    expect(r.slung).toBeGreaterThan(0);
-    expect(r.top).toBeGreaterThan(cruise * 1.2);
-    expect(r.far).toBeGreaterThan(m.r * O.pullReach);
+  it('catches a passing bird into a steady orbit, hands off', () => {
+    for (const aside of [20, 40, 70]) {
+      const r = pass(aside, () => stick(), 24);
+      expect(r.laps, `aside ${aside}`).toBeGreaterThan(1.5);
+      expect(r.near).toBeGreaterThan(orbitRadius(m.r) - 7);
+      expect(r.wide).toBeLessThan(orbitRadius(m.r) + 14);
+      expect(r.touched).toBe(0);
+      expect(r.s.speed).toBeGreaterThan(cruise * 1.2);
+    }
   });
 
-  it('never holds a bird: steering away leaves at once, untouched', () => {
-    // It passes on the moon's +x side; facing +z that is its left, so away is a left turn.
-    const r = pass(24, -0.6, 3.5);
+  it('holds every bird, the widest turner and the fastest', () => {
+    for (const bird of ['swallow', 'crane', 'falcon', 'owl', 'phoenix'] as const) {
+      const r = pass(35, () => stick(), 24, Config.species[bird]);
+      expect(r.laps, bird).toBeGreaterThan(1.2);
+      expect(r.touched, bird).toBe(0);
+      expect(r.wide, bird).toBeLessThan(orbitRadius(m.r) + 22);
+    }
+  });
+
+  it('lets go when steered away, and flings harder the longer it went round', () => {
+    const after = (laps: number) => {
+      let t0 = Infinity;
+      return pass(
+        30,
+        (t, g) => {
+          if (g.swept > laps * Math.PI * 2) t0 = Math.min(t0, t);
+          return stick(t >= t0 && t < t0 + 1.2 ? -0.7 : 0);
+        },
+        34,
+      );
+    };
+    const short = after(0.6);
+    const long = after(2.5);
+    expect(short.slung).toBeGreaterThan(0);
+    expect(long.slung).toBeGreaterThan(short.slung);
+    expect(long.left).toBeGreaterThan(short.left + 6);
+    // And it is really gone, not caught again by the same moon.
+    expect(Math.hypot(long.s.x - m.x, long.s.z - m.z)).toBeGreaterThan(m.r * O.catchReach);
+  });
+
+  it('never keeps a bird: hands off, it lets go by itself after its laps', () => {
+    const r = pass(30, () => stick(), 48);
+    expect(r.slung).toBeCloseTo(1);
+    expect(r.laps).toBeGreaterThan(O.orbitLaps - 0.2);
+    expect(Math.hypot(r.s.x - m.x, r.s.z - m.z)).toBeGreaterThan(m.r * O.catchReach);
+  });
+
+  it('leaves alone a bird steering past', () => {
+    const r = pass(40, () => stick(-0.6), 4);
     expect(r.slung).toBe(0);
-    expect(r.top).toBeLessThan(cruise * 1.1);
+    expect(r.laps).toBe(0);
+    expect(r.s.speed).toBeLessThan(cruise * 1.1);
+  });
+
+  it('is shaped by the stick: in draws closer, up and down tip it over the moon', () => {
+    const level = pass(30, () => stick(), 22);
+    const tight = pass(30, (_t, g) => stick(g.moon ? 0.8 : 0), 22);
+    expect(tight.near).toBeLessThan(level.near - 4);
+    expect(tight.touched).toBe(0);
+    const tipped = pass(30, (t) => stick(0, t > 7 && t < 8.5 ? 1 : 0), 24);
+    expect(tipped.high - tipped.low).toBeGreaterThan(m.r);
+    expect(tipped.touched).toBe(0);
   });
 
   it('does nothing out in the open', () => {
     const s = createFlightState(0, 176, 0, 0, NEUTRAL_TUNING, O.air);
     const inp = stick(0.3, 0.1);
-    expect(new Swing().step(s, inp, L, DT)).toBe(0);
+    expect(new Orbiter().step(s, inp, L, DT)).toBe(0);
     expect(inp).toEqual(stick(0.3, 0.1));
   });
 });

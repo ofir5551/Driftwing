@@ -115,6 +115,48 @@ void main() {
   });
 }
 
+/**
+ * A moon's ground, painted per pixel over its vertex colours (brush strokes, tufts, dust): the
+ * bird circles it close by, and a moon-sized triangle's blend of two colours reads as a blur.
+ * The noise tile laid on from the three axes of the unit sphere; what stands on it is left be.
+ */
+function moonMaterial(m: THREE.MeshToonMaterial, tile: THREE.Texture): THREE.MeshToonMaterial {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTile = { value: tile };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vUnit;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUnit = position;');
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+uniform sampler2D uTile;
+varying vec3 vUnit;
+vec4 wrapped(float f, vec3 w) {
+  return texture2D(uTile, vUnit.zy * f) * w.x + texture2D(uTile, vUnit.xz * f + 0.3) * w.y
+    + texture2D(uTile, vUnit.xy * f + 0.6) * w.z;
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+{
+  float ground = 1.0 - smoothstep(1.02, 1.03, length(vUnit));
+  vec3 w = pow(abs(normalize(vUnit)), vec3(4.0));
+  w /= w.x + w.y + w.z;
+  vec4 broad = wrapped(0.9, w);
+  vec4 fine = wrapped(4.2, w);
+  float paint = (broad.r - 0.5) * 0.5 + (fine.r - 0.5) * 0.55 + (fine.g - 0.5) * 0.35;
+  diffuseColor.rgb *= 1.0 + paint * ground;
+  // Warm where the paint is light, cool where it is deep.
+  diffuseColor.rgb += vec3(0.03, 0.012, -0.03) * paint * ground;
+}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'orbit-moon';
+  return m;
+}
+
 /** Ice that tumbles slowly where it floats, each lump at its own pace, flashing in the sun. */
 function iceMaterial(range: THREE.Vector2, time: { value: number }): THREE.MeshPhongMaterial {
   const m = new THREE.MeshPhongMaterial({
@@ -162,6 +204,7 @@ mat3 tumble(vec3 at) {
 export class OrbitDecor {
   readonly group = new THREE.Group();
   private readonly solid: THREE.MeshToonMaterial;
+  private readonly ground: THREE.MeshToonMaterial;
   private readonly glow: THREE.MeshBasicMaterial;
   private readonly glass: THREE.ShaderMaterial;
   private readonly iceMat: THREE.MeshPhongMaterial;
@@ -186,28 +229,30 @@ export class OrbitDecor {
   constructor(
     private readonly L: OrbitLayout,
     sun: THREE.Vector3,
+    tile: THREE.Texture,
   ) {
     const seed = L.seed;
-    this.solid = withRise(
+    const toon = (): THREE.MeshToonMaterial =>
       new THREE.MeshToonMaterial({
         vertexColors: true,
         gradientMap: getToonGradient(),
         fog: false,
         side: THREE.DoubleSide,
-      }),
-      this.range,
-    );
+      });
+    this.solid = withRise(toon(), this.range);
+    this.ground = withRise(moonMaterial(toon(), tile), this.range);
     this.glow = glowMaterial(this.range);
     this.glass = glassMaterial(this.range, sun);
     this.iceMat = iceMaterial(this.iceRange, this.time);
     const mats = { solid: this.solid, glow: this.glow, glass: this.glass };
+    const moon = { ...mats, solid: this.ground };
     const g = this.group;
     this.ring = new Kind('ring', ringShape(seed), 6, mats, g);
     this.dock = new Kind('dock', dockShape(), 6, mats, g);
     this.gardens = [0, 1].map(
-      (k) => new Kind('garden-moon', moonShape(seed + k, true), 24, mats, g),
+      (k) => new Kind('garden-moon', moonShape(seed + k, true), 24, moon, g),
     );
-    this.rocks = [0, 1].map((k) => new Kind('moon', moonShape(seed + 9 + k, false), 24, mats, g));
+    this.rocks = [0, 1].map((k) => new Kind('moon', moonShape(seed + 9 + k, false), 24, moon, g));
     this.pod = new Kind('greenhouse', podShape(seed), 16, mats, g);
     this.sat = new Kind('satellite', satShape(), 16, mats, g);
     this.probe = new Kind('probe', probeShape(), 1, mats, g);
@@ -316,6 +361,6 @@ export class OrbitDecor {
         o.dispose();
       }
     });
-    for (const m of [this.solid, this.glow, this.glass, this.iceMat]) m.dispose();
+    for (const m of [this.solid, this.ground, this.glow, this.glass, this.iceMat]) m.dispose();
   }
 }

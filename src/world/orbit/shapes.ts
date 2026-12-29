@@ -373,7 +373,7 @@ export function dockShape(): Shape {
 }
 
 /** Metres the moons' trees and cabins are built for: a unit sphere stands for this radius. */
-const MOON_SCALE = 32;
+const MOON_SCALE = 50;
 
 /** A small moon, a unit sphere: grass, ponds, woods and a cabin (`garden`), or cratered rock. */
 export function moonShape(seed: number, garden: boolean): Shape {
@@ -407,7 +407,7 @@ export function moonShape(seed: number, garden: boolean): Shape {
     return { h: h * smoothstep(1, 0.93, d.y) - 0.004, pit };
   };
 
-  const ball = new THREE.IcosahedronGeometry(1, garden ? 11 : 13);
+  const ball = new THREE.IcosahedronGeometry(1, garden ? 14 : 15);
   const pos = ball.getAttribute('position');
   const col = new Float32Array(pos.count * 3);
   const d = new THREE.Vector3();
@@ -442,12 +442,13 @@ export function moonShape(seed: number, garden: boolean): Shape {
     return new THREE.Vector3(Math.sin(a) * s, u, Math.cos(a) * s);
   };
   if (garden) {
-    for (let i = 0; i < 120; i++) {
+    const farms = FARMS.map(([u, a]) => spot(u, a));
+    for (let i = 0; i < 260; i++) {
       const at = spot(rand() * 1.75 - 0.95, rand() * Math.PI * 2);
       const r = relief(at);
       if (r.pit > 0.25 || at.y > 0.9 || field(at.x, at.y, at.z, 2.6) < -0.3) continue;
       // The cabin's own clearing.
-      if (at.distanceTo(HOME) < 0.26) continue;
+      if (at.distanceTo(HOME) < 0.2 || farms.some((f) => at.distanceTo(f) < 0.2)) continue;
       const foot = at.clone().multiplyScalar(1 + r.h - 0.003);
       const turn = rand() * 6;
       const s = S * (0.85 + 0.8 * rand());
@@ -457,6 +458,31 @@ export function moonShape(seed: number, garden: boolean): Shape {
     const foot = HOME.clone().multiplyScalar(1 + relief(HOME).h - 0.006);
     for (const g of cot.solid) solid.push(stand(g, foot, HOME, 0.4, S * 1.15));
     for (const g of cot.glow) glow.push(stand(g, foot, HOME, 0.4, S * 1.15));
+    // Farms round its middle, each with a lamp at the door and sheep about it.
+    for (const at of farms) {
+      const lift = (d: THREE.Vector3, k = 0): THREE.Vector3 =>
+        d.clone().multiplyScalar(1 + relief(d).h + k);
+      const home = cottage(rand);
+      const turn = rand() * 6;
+      const f = lift(at, -0.006);
+      for (const g of home.solid) solid.push(stand(g, f, at, turn, S * 1.15));
+      for (const g of home.glow) glow.push(stand(g, f, at, turn, S * 1.15));
+      for (let i = 0; i < 9; i++) {
+        const by = at
+          .clone()
+          .add(new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(0.36));
+        by.normalize();
+        if (by.distanceTo(at) < 0.1 || relief(by).pit > 0.3) continue;
+        if (i > 1) {
+          const face = rand() * 6;
+          for (const g of sheep()) solid.push(stand(g, lift(by), by, face, S * 1.1));
+          continue;
+        }
+        const l = lamp();
+        solid.push(stand(l.solid, lift(by), by, 0, S * 1.2));
+        glow.push(stand(l.glow, lift(by), by, 0, S * 1.2));
+      }
+    }
     // Lamps from its door up to the crown.
     for (let i = 0; i < 5; i++) {
       const at = HOME.clone().lerp(UP, 0.2 + i * 0.15);
@@ -499,6 +525,22 @@ export function moonShape(seed: number, garden: boolean): Shape {
 }
 /** Where a garden moon's cabin stands: a little down from the crown. */
 const HOME = new THREE.Vector3(0.12, 0.8, 0.58).normalize();
+
+/** Homesteads round a garden moon's middle, where the orbit passes: height and bearing. */
+const FARMS: readonly [number, number][] = [
+  [0.12, 2.1],
+  [-0.2, 3.7],
+  [0.28, 5.3],
+];
+
+/** A sheep, ~1.6 m long; its feet at the origin. */
+function sheep(): THREE.BufferGeometry[] {
+  return [
+    colored(new THREE.IcosahedronGeometry(0.62, 0).scale(1, 0.8, 1.3), '#f6efe2', 0.8),
+    colored(new THREE.BoxGeometry(0.4, 0.45, 0.5).translate(0, 0, 0.95), '#5a4c48', 1),
+    colored(new THREE.BoxGeometry(0.5, 0.5, 0.9), '#5a4c48', 0.2),
+  ];
+}
 
 /** A pair of solar wings along x: dark blue cells in a brass frame. */
 function wings(from: number, half: readonly number[], out: THREE.BufferGeometry[]): void {

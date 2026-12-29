@@ -508,7 +508,7 @@ const shots = [
     name: 'orbit-moon',
     query: '?level=orbit&autopilot',
     wait: 3000,
-    place: { x: 178, y: 160, z: 925, yaw: -0.35, pitch: 0, phase: 0.3 },
+    place: { x: 215, y: 185, z: 880, yaw: 0, pitch: 0, phase: 0.3 },
   },
   {
     name: 'orbit-ice',

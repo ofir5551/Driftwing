@@ -1,6 +1,7 @@
 import { Config } from '../../core/Config';
 import { clamp, smoothstep } from '../../core/math';
 import type { Spawn } from '../../levels/World';
+import { orbitRadius } from './gravity';
 import { createNoise2D, hash2, type Noise2D } from '../noise';
 
 /** A garden ring: a great wheel, open in the middle, its axis level along `yaw`. */
@@ -157,10 +158,10 @@ export class OrbitLayout {
     };
     this.homeMoon = {
       kind: 'moon',
-      x: 100,
-      y: 142,
+      x: 110,
+      y: 158,
       z: O.cell * 2,
-      r: 42,
+      r: 62,
       yaw: 2.6,
       garden: true,
       home: true,
@@ -242,9 +243,9 @@ export class OrbitLayout {
     return d;
   }
 
-  /** The nearest moon whose pull reaches (x, y, z), or null. */
+  /** The nearest moon that would catch a bird at (x, y, z), or null. */
   moonAt(x: number, y: number, z: number): Moon | null {
-    const reach = Config.orbit.pullReach;
+    const reach = Config.orbit.catchReach;
     let best: Moon | null = null;
     let bd = Infinity;
     for (const b of this.bodiesNear(x, z, Config.orbit.moonMax * reach, this.near)) {
@@ -319,10 +320,18 @@ export class OrbitLayout {
       // In the lane itself only a floor of small ice, well under the way through.
       let y = y0 + (d - O.iceLane) * 0.22 + (h(5) - 0.5) * (12 + d * 0.45);
       if (d < O.iceLane + r) y = y0 - 14 - 12 * h(5);
-      if (y < O.deck + 14 || this.dist(x, y, z, 40) < 24) continue;
+      if (y < O.deck + 14 || !this.open(x, y, z)) continue;
       out.push({ x, y, z, r, n: h(6) });
     }
     return out;
+  }
+
+  /** Whether a lump of ice may float here: well off every body, and off a moon's orbit. */
+  private open(x: number, y: number, z: number): boolean {
+    for (const b of this.bodiesNear(x, z, 60, this.near))
+      if (bodyDist(b, x, y, z) < (b.kind === 'moon' ? orbitRadius(b.r) - b.r + 18 : 24))
+        return false;
+    return true;
   }
 
   /** Signed distance (m) to the nearest solid lump of ice near a point (Infinity: none). */

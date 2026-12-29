@@ -91,6 +91,10 @@ export const Config = {
     maxFov: 90,
     rollFollow: 0.35, // fraction of the bird's bank the camera adopts
     pitchFollow: 0.4, // fraction of the bird's pitch used to place the camera
+    gazeYaw: 0.5, // rad the camera turns toward what the bird circles (a small moon) ...
+    gazeNarrow: 0.22, // ... and more on a narrow screen (times how narrow)
+    gazeBack: 0.5, // share it backs off as well
+    gazeOmega: 1.8, // spring frequency of that turn
     cloudAim: 0, // m over the cloud top the camera aims while the bird is in the cloud
     waterAim: 3.5, // m under the water the camera may aim to follow the bird (clear water shows it)
     cloudSoft: 2, // m over which the camera eases onto its floor over a soft surface instead of stopping dead
@@ -1056,22 +1060,33 @@ export const Config = {
     ringR: 120, // m, a garden ring's radius at its ground
     ringHalf: 26, // m, half its width along the axis
     ringGlass: 21, // m, how far the glass over the garden reaches toward the axis
-    moonMin: 22, // m, radius of the smallest moon
-    moonMax: 46, // m, of the largest
+    moonMin: 34, // m, radius of the smallest moon
+    moonMax: 76, // m, of the largest
     gardenMoons: 0.55, // share of the moons with grass, a tree and a cabin
     // The river of ice: chunks drifting along a noise's zero contour, a clear lane between.
     iceScale: 0.0007, // its frequency: a river every ~700 m
     iceLane: 13, // m, half width of the clear lane down its middle
     iceBank: 85, // m from the middle its banks end
     iceCell: 24, // m, grid cell that holds a few chunks
-    // Gravity: a moon draws a passing bird round and lets it go faster (gravity.ts; live).
-    pullReach: 3.3, // moon radii from its centre within which it pulls
-    pullTurn: 0.62, // stick the pull adds toward the moon at its strongest
-    pullSpeed: 9, // m/s^2 gained while swinging round
-    pullTop: 1.3, // times the cruise the pull speeds the bird up to
-    pullSpan: 3.4, // rad of swing after which the pull has let go
-    slingFrom: 0.8, // rad of swing a parting boost needs
-    slingBoost: 8, // m/s of parting boost after a long swing
+    // Gravity: a moon catches a passing bird into orbit and flings it on (gravity.ts; live).
+    catchReach: 2.5, // moon radii from its centre within which it catches
+    catchTime: 1.2, // s over which it takes the stick
+    orbitAt: 1.26, // moon radii from its centre the orbit runs ...
+    orbitClear: 10, // ... and this many m more
+    orbitIn: 1.12, // moon radii (and 0.7 of those m) with the stick held in toward it
+    orbitEase: 1.3, // 1/s, how fast the orbit draws in to its own height
+    orbitLead: 0.7, // s ahead on the orbit the pull aims
+    orbitTilt: 0.75, // rad the orbit can tip from level
+    orbitTip: 0.7, // rad/s the stick tips it, up or down
+    orbitSpeed: 1.25, // times the cruise it circles at to begin with
+    orbitGain: 0.12, // ... and this much more each lap
+    orbitLaps: 4, // laps after which it lets go by itself (unless the stick holds in)
+    pullSpeed: 9, // m/s^2 gained while circling
+    breakStick: 0.3, // how far the stick is held away to leave ...
+    breakTime: 0.28, // ... and for how many s
+    slingFrom: 1, // rad gone round before leaving is a fling
+    slingBoost: 8, // m/s of it after half a turn
+    slingLaps: 16, // m/s more after all the laps
     wispSpacing: 21, // m between wisps (the usual rhythm at this speed)
     // The Earth and the sky (Planet; live).
     dip: 0.3, // rad the Earth's edge lies below the level horizon

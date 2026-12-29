@@ -378,8 +378,11 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   garden rings, small moons, greenhouses, satellites, the far probe; the ice river along a
   noise's zero contour with a clear lane (`lane`, `laneY`); every solid is one signed distance
   (`dist`, `iceDist`, `solid`), with `normal`/`push` off its gradient), `collide` (pure:
-  look-ahead and glance on that distance, up and down as well as sideways), `gravity` (pure: a
-  moon's pull bends a passing bird round and lets it go faster; `World.sling` tells Gameplay),
+  look-ahead and glance on that distance, up and down as well as sideways), `gravity` (pure:
+  `Orbiter`, a moon catches a passing bird into orbit by steering through its input, the stick
+  tips and tightens it, away lets go with a fling; `orbitRadius` is shared by the ribbons, the
+  beacons and the ice's clearing; `World.sling` tells Gameplay, `World.gaze` turns the
+  `ChaseCamera` toward the moon),
   `OrbitWisps` (through rings, swings round moons, the ice lane, plunges to the deck,
   corkscrews; planner options in `Wisps`: `loops`, `reanchorHeight`, `expireBeyond`, `magnet`),
   `noiseTile` (pure: the one texture), `Planet` (Earth, its edge and space in one shader; the

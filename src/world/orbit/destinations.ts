@@ -2,6 +2,7 @@ import { Config } from '../../core/Config';
 import type { DestinationSource } from '../Destinations';
 import { landmarkDestinations, landmarkName } from '../landmarks';
 import { hash2 } from '../noise';
+import { orbitRadius } from './gravity';
 import { dockOf, type Body, type OrbitLayout } from './OrbitLayout';
 
 const MOON_FIRST = [
@@ -39,7 +40,7 @@ export function orbitDestinations(L: OrbitLayout): DestinationSource {
             name: landmarkName(n, MOON_FIRST, MOON_KIND),
             x: b.x,
             z: b.z,
-            aside: b.r + 24,
+            aside: orbitRadius(b.r),
             roost: { x: b.x, y: b.y + b.r * 0.995, z: b.z, yaw },
           });
         } else if (b.kind === 'ring' && !b.home) {

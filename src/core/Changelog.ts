@@ -27,7 +27,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     title: 'Quiet Orbit',
     items: [
       'Feature: New level — Quiet Orbit, high above the Earth: fly far faster in the thin air, climb and dive far more steeply than anywhere else, glide through turning garden rings, down a river of ice, and on down to skim the northern lights.',
-      'Feature: Up there, little moons take the place of updrafts: pass close and one swings you round and flings you on.',
+      'Feature: Up there, little moons take the place of updrafts: pass close and one catches you into orbit. Circle over its cottages and sheep as long as you like, then steer away and it flings you on, harder with every lap.',
     ],
   },
   {

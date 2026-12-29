@@ -482,6 +482,7 @@ export class Game {
     this.bird.update(o, s.sinceFlap + alpha * STEP, s.sinceClimbBeat + alpha * STEP, this.time, dt);
     // Over soft cloud the camera keeps above where it rides while the bird skims the tops.
     this.chase.soft = this.world.softGround ? this.world.softGround(o.x, o.z) : 0;
+    this.chase.gaze = this.world.gaze ?? 0;
     this.chase.update(o, Math.max(dt, 1e-4), this.camGround, this.camPush);
     this.world.update(o.x, o.z);
     this.world.bird?.(o.x, o.y, o.z, o.yaw, o.speed);

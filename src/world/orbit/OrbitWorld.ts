@@ -12,7 +12,7 @@ import type { HeightField } from '../Terrain';
 import { Airglow } from './Airglow';
 import { orbitDestinations } from './destinations';
 import { orbitFinds } from './finds';
-import { Swing } from './gravity';
+import { Orbiter } from './gravity';
 import { OrbitDecor } from './OrbitDecor';
 import { OrbitLayout } from './OrbitLayout';
 import { OrbitPlanner } from './OrbitWisps';
@@ -29,7 +29,7 @@ const LANTERN_FOOT = 14;
  * Quiet Orbit as a World. There is no terrain, water or sky of the shared kind: the Earth and
  * space are painted by `Planet`, the ground is the glowing top of the air (`Airglow`, soft: the
  * bird can dip into it), and everything else hangs free (`OrbitDecor`). The air is thin (`air`:
- * fast, coasting, steep), the small moons pull (`gravity`), and nothing stops the bird.
+ * fast, coasting, steep), the small moons catch the bird into orbit (`gravity`), and nothing stops the bird.
  */
 export class OrbitWorld implements World {
   readonly group = new THREE.Group();
@@ -42,12 +42,13 @@ export class OrbitWorld implements World {
   readonly softSparks = new THREE.Color('#5dffc0');
   readonly air: Readonly<Air> = Config.orbit.air;
   sling = 0;
+  gaze = 0;
   hush = 0.6;
   private readonly planet: Planet;
   private readonly airglow: Airglow;
   private readonly decor: OrbitDecor;
   private readonly dust: Dust;
-  private readonly swing = new Swing();
+  private readonly orbiter = new Orbiter();
   private readonly at = { x: 0, y: 0, z: 0 };
 
   constructor(seed: number) {
@@ -62,7 +63,7 @@ export class OrbitWorld implements World {
     };
     this.planet = new Planet(seed);
     this.airglow = new Airglow(this.planet.tile);
-    this.decor = new OrbitDecor(L, this.planet.sun);
+    this.decor = new OrbitDecor(L, this.planet.sun, this.planet.tile);
     this.dust = new Dust(seed, Config.orbit.dust);
     this.at.y = L.spawn.y;
     this.group.add(this.planet.mesh, this.decor.group, this.airglow.group, this.dust.mesh);
@@ -115,8 +116,9 @@ export class OrbitWorld implements World {
   }
 
   assist(s: FlightState, input: FlightInput): void {
-    const k = this.swing.step(s, input, this.layout, STEP);
+    const k = this.orbiter.step(s, input, this.layout, STEP);
     if (k > 0) this.sling = k;
+    this.gaze = this.orbiter.gaze;
     avoid(s, input, this.layout);
   }
 

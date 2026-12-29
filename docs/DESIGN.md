@@ -1703,15 +1703,20 @@ bird's own factors, not multiplied by them, or the Phoenix would run away with i
 field of view and distance count from the level's own cruise. The wind's rush is hushed, and
 comes back a little low down where there is air to hear it in (`hush`).
 
-Gravity (`gravity`): there are no thermals; the small moons do their work. Passing within 3.3
-radii, the bird is drawn round by a hand on the stick, gathers speed, and gets a parting boost
-as it leaves (the updraft's sound and a burst of light). It helps only a bird already passing,
-lets go after about half a turn and yields at once to a stick held against it, so it can
-never capture anyone.
+Gravity (`gravity`): there are no thermals; the small moons do their work. A bird passing
+within 2.5 radii is caught: over about a second the pull takes the stick and settles it onto a
+circle a little over the treetops, on the plane it came in on. In orbit the stick shapes it: up
+and down tip the plane (to ~43 degrees), toward the moon tightens it. The camera swings out and
+turns to the moon, or on an upright phone it would be out of sight at the bird's side. Speed
+builds lap by lap (1.25x cruise, up to 1.7x). Steering away for a quarter of a second lets go
+with a fling: 8 m/s after half a turn, up to 24 after four laps (the updraft's sound, a burst
+of light). Hands off, the moon lets go by itself after those four laps, so nobody has to know
+how to leave; a stick held in stays as long as it likes. The moon that let go doesn't catch
+again until the bird is clear of it.
 
 Plan (`OrbitLayout`, pure): at most one body per 520 m cell, at any height between the deck and
 the soft ceiling (430 m). Garden rings (120 m radius, always two cells apart, their axes level
-so they can be flown through), small moons (22-46 m; half of them gardens with ponds, woods,
+so they can be flown through), small moons (34-76 m; half of them gardens with ponds, woods,
 a cabin and a lamplit path to the crown, half cratered rock with crystals in some pits),
 greenhouses, old satellites, and one far probe placed by hand. The ice river follows a noise's
 zero contour, banks rising either side of a clear lane 26 m wide, with only a floor of small
@@ -1737,7 +1742,7 @@ that soar back up, a slow corkscrew, and easy glides at every height between.
 Journeys: to a garden moon (the beacon beside it, the cairn on its crown) or a garden ring (the
 beacon in its middle, the cairn on the dock before its mouth). Finds: the old probe and its
 golden record, high and far off to the right of the start; one whole turn round any moon (the
-ribbons and the pull let go after half); at night, swimming in the glow.
+ribbons leave it after half; stay in its orbit); at night, swimming in the glow.
 
 Music: an electric piano (`rhodes`: a tine's ping over a mellow FM body, drifting slowly from
 side to side) over a very slow sine pad at 54 bpm, no beat, a long echo. Lydian at dawn and by
@@ -3140,9 +3145,10 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   already is an alien sky, and the Earth close below gives speed, scale and light to a place
   with no horizon. Full freedom (rolling upside down, no up at all) was left out: the camera,
   the controls and calm all lean on an up, so it climbs and dives steeply instead.
-- Quiet Orbit's moons are a pull that lets go, not real gravity: a true orbit captures a bird
-  that does nothing, and a player should never have to escape. Its first boost (12 m/s, up to
-  1.6x cruise) threw the bird off the ribbon that followed; 8 m/s and 1.3x keep it on.
+- Quiet Orbit's moons first only bent a passing bird's way and let go after half a turn, for fear
+  of trapping it. It read as a nudge, not gravity: players want to be caught. Now they hold a
+  true orbit, and the way out is what keeps it kind: steer away, or do nothing for four laps.
+  The moons grew by half as well, as a wider orbit is a gentler turn with more to look at.
 - Ribbons that turn right round something need `WispPlanner.loops`: the shared rules dropped the
   path once its end lay behind the bird's nose, which on the far side of a moon it always does.
 - The painterly pass tints the darkest pixels with the level's light, which turned space slate

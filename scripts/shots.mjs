@@ -495,6 +495,33 @@ const shots = [
     wait: 3000,
     place: { x: -105, y: 12, z: 545, yaw: -0.62, pitch: -0.1, phase: 0.7 },
   },
+  // Quiet Orbit (default seed): sunrise over the Earth's edge through the garden ring, the
+  // garden moon by day, the ice river, low over the glowing air under the aurora.
+  { name: 'orbit-title', query: '?level=orbit', wait: 9000 },
+  {
+    name: 'orbit-sunrise',
+    query: '?level=orbit&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 176, z: 150, yaw: 0, pitch: 0, phase: 0.12 },
+  },
+  {
+    name: 'orbit-moon',
+    query: '?level=orbit&autopilot',
+    wait: 3000,
+    place: { x: 178, y: 160, z: 925, yaw: -0.35, pitch: 0, phase: 0.3 },
+  },
+  {
+    name: 'orbit-ice',
+    query: '?level=orbit&autopilot',
+    wait: 3000,
+    place: { x: 275, y: 85, z: 560, yaw: 0, pitch: 0, phase: 0.2 },
+  },
+  {
+    name: 'orbit-night',
+    query: '?level=orbit&autopilot',
+    wait: 3000,
+    place: { x: 0, y: 44, z: 120, yaw: 0.2, pitch: 0.02, phase: 0.88 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {

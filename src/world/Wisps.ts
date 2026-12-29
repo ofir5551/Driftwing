@@ -94,6 +94,18 @@ export interface WispPlanner {
    * through the light. Handed over whenever a journey begins or ends.
    */
   setGoal?(lean: GoalLean): void;
+  /** m between path and bird before the path restarts (default `wisps.reanchorHeight`): a level
+   *  whose ribbons climb and dive far needs more. */
+  readonly reanchorHeight?: number;
+  /** m from the bird beyond which a wisp expires (default 900): fast air lays longer ribbons. */
+  readonly expireBeyond?: number;
+  /**
+   * The ribbons turn right round things: a wisp behind the bird's nose may still be ahead along
+   * the ribbon, so the order of the wisps says what has been passed, not which side they are on.
+   */
+  readonly loops?: boolean;
+  /** Times the usual reach and speed of the wisps' own drift toward the bird (default 1). */
+  readonly magnet?: number;
   /** A new flight began (a planner that tells a story in order starts it again). */
   newFlight?(): void;
 }
@@ -155,6 +167,8 @@ export class Wisps {
   private readonly m = new THREE.Matrix4();
   private readonly u: Record<string, THREE.IUniform>;
   private spawned = 0;
+  /** Seq of the farthest wisp along the ribbon the bird has come to (`WispPlanner.loops`). */
+  private reached = -1;
 
   constructor(
     seed: number,
@@ -423,6 +437,10 @@ export class Wisps {
     const c = this.cursor;
     let upcoming = 0;
     let nearAhead = Infinity;
+    const far = this.planner?.expireBeyond ?? 900;
+    const loops = this.planner?.loops ?? false;
+    const draw = this.planner?.magnet ?? 1;
+    let nearNext = Infinity;
     for (const w of this.list) {
       if (!w.alive) continue;
       const dx = w.x - px;
@@ -430,19 +448,24 @@ export class Wisps {
       const dz = w.z - pz;
       const d = Math.hypot(dx, dy, dz);
       const along = dx * fx + dz * fz;
-      if (along < -90 || d > 900) {
+      if (loops) {
+        // Reached, or as good as (flown by within a few wingspans).
+        if (d < 45 && w.seq > this.reached && w.seq <= this.reached + 10) this.reached = w.seq;
+        if (w.seq > this.reached) nearNext = Math.min(nearNext, d);
+      }
+      if ((loops ? w.seq < this.reached && along < -20 : along < -90) || d > far) {
         w.alive = false; // missed: quietly expire
         continue;
       }
-      if (along > 0) {
+      if (loops ? w.seq > this.reached : along > 0) {
         upcoming++;
         nearAhead = Math.min(nearAhead, d);
       }
       w.grow = Math.min(1, w.grow + dt * 1.5);
-      const magnet = T.magnetRadius * this.magnetScale;
+      const magnet = T.magnetRadius * this.magnetScale * draw;
       if (d < magnet && d > 1e-6) {
         // Gentle magnet: drift toward the bird so near-misses still count.
-        const pull = Math.min(d, T.magnetSpeed * dt * (1 - d / magnet + 0.3));
+        const pull = Math.min(d, T.magnetSpeed * draw * dt * (1 - d / magnet + 0.3));
         w.x -= (dx / d) * pull;
         w.y -= (dy / d) * pull;
         w.z -= (dz / d) * pull;
@@ -462,11 +485,17 @@ export class Wisps {
     const off = Math.hypot(cdx, cdz);
     if (
       !c.valid ||
-      ahead < -40 ||
-      Math.abs(c.y - py) > T.reanchorHeight ||
+      (loops ? nearNext > 280 : ahead < -40) ||
+      Math.abs(c.y - py) > (this.planner?.reanchorHeight ?? T.reanchorHeight) ||
       (off > 650 && nearAhead > 280)
-    )
+    ) {
+      if (loops) {
+        // The new ribbon replaces the old one, which is out of reach.
+        for (const w of this.list) w.alive = false;
+        this.reached = this.spawned - 1;
+      }
       this.anchor(px, py, pz, yaw);
+    }
 
     let guard = 0;
     // Only lay a new pattern when the pool has room for it: patterns that cannot spawn would

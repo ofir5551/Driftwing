@@ -255,6 +255,19 @@ export const BAYOU_KEYS: DayKey[] = [
   { root: 57, mode: 'minorPenta' }, // A, twilight
 ];
 
+/**
+ * Quiet Orbit: weightless, so nothing that pulls hard toward home. Lydian's raised fourth hangs
+ * over sunrise and day, a plain major warms the evening, suspended over the dusk side, and
+ * dorian among the stars.
+ */
+export const ORBIT_KEYS: DayKey[] = [
+  { root: 60, mode: 'lydianPenta' }, // C, dawn
+  { root: 67, mode: 'lydianPenta' }, // G, day
+  { root: 63, mode: 'majorPenta' }, // Eb, golden hour
+  { root: 58, mode: 'susPenta' }, // Bb, dusk
+  { root: 60, mode: 'dorianPenta' }, // C, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

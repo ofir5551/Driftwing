@@ -544,6 +544,11 @@ export class Music {
         if (dur > 3 && this.rand() < 0.3)
           this.piano(t, midi - 12, vel * 0.45, pan * 0.6, dur, level);
         return this.piano(t, midi, vel, pan, dur, level);
+      case 'rhodes':
+        // A long note now and then answers itself an octave up, a little later and softer.
+        if (dur > 2.5 && this.rand() < 0.3)
+          this.rhodes(t + this.sched!.stepDur * 1.5, midi + 12, vel * 0.35, -pan, dur, level);
+        return this.rhodes(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
       case 'clarinet':
@@ -1162,6 +1167,61 @@ export class Music {
     this.out(am, pan, lastOsc ?? undefined);
     trem.start(t);
     trem.stop(end + 0.1);
+  }
+
+  /**
+   * Electric piano: a tine struck by a felt hammer. A sine modulated at its own pitch gives the
+   * body, its index falling fast so a harder note barks and then mellows; a quiet, quickly
+   * dying modulator far above is the tine's ping. The sound drifts slowly from side to side, as
+   * the old instrument's tremolo did.
+   */
+  private rhodes(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 1.4, 2.2), 7);
+    const end = t + len;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(level * vel * 0.85, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(level * vel * 0.34, t + 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    const car = ctx.createOscillator();
+    car.frequency.value = f;
+    car.connect(env);
+    const oscs: OscillatorNode[] = [car];
+    for (const [ratio, depth, fall] of [
+      [1, 0.9, 0.9],
+      [14, 0.22, 0.09],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const mod = ctx.createOscillator();
+      const g = ctx.createGain();
+      mod.frequency.value = f * ratio;
+      g.gain.setValueAtTime(f * depth * vel * 1.4, t);
+      g.gain.setTargetAtTime(f * depth * 0.12, t, fall);
+      mod.connect(g).connect(car.frequency);
+      oscs.push(mod);
+    }
+    const am = ctx.createGain();
+    const trem = ctx.createOscillator();
+    const tremGain = ctx.createGain();
+    trem.frequency.value = 1.6 + this.rand() * 0.8;
+    tremGain.gain.value = 0.16;
+    trem.connect(tremGain).connect(am.gain);
+    env.connect(am);
+    oscs.push(trem);
+    this.out(am, pan, car);
+    for (const o of oscs) {
+      o.start(t);
+      o.stop(end + 0.05);
+    }
   }
 
   /**

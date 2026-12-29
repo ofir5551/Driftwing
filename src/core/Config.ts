@@ -404,6 +404,8 @@ export const Config = {
     ivy: { shadows: 0.55, clouds: 0.25, shafts: 0.7 },
     glacier: { shadows: 0.5, clouds: 0.22, shafts: 0.7 },
     bayou: { shadows: 0.55, clouds: 0.25, shafts: 0.75 },
+    // No air, so no cloud shadows, and shade is deeper (the Earth's own light fills it).
+    orbit: { shadows: 0.72, clouds: 0, shafts: 0.5 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1032,6 +1034,57 @@ export const Config = {
     treeFarLow: 210, // m, the same on a preset without distant shapes (low)
     slices: 16, // compass slices of the forest, those out of view not drawn (on creation)
   },
+  orbit: {
+    // The bird's flight up here (World.air, on top of its own tuning; live).
+    air: {
+      speed: 0.65, // cruise ~43 m/s against 26
+      topSpeed: 0.45, // ~99 m/s flat out
+      turn: 1.4, // the turning circle stays near the usual one
+      bleed: 0.35, // speed barely fades: the bird coasts
+      gravity: 0.35, // a climb hardly slows it, a dive hardly speeds it
+      climb: 1.95, // ~67 deg nose-up
+      dive: 1.35, // ~66 deg nose-down
+    },
+    // Plan (read when a level is created).
+    deck: 20, // m, the airglow the bird skims: the top of the Earth's air
+    ceiling: 430, // m above the water level, the soft ceiling
+    cell: 520, // m, grid cell that may hold one ring, moon, greenhouse or satellite
+    ringShare: 0.36, // share of the cells that may hold a garden ring (one in four) that do
+    moonShare: 0.5, // ... a small moon
+    podShare: 0.2, // ... a greenhouse
+    satShare: 0.14, // ... an old satellite
+    ringR: 120, // m, a garden ring's radius at its ground
+    ringHalf: 26, // m, half its width along the axis
+    ringGlass: 21, // m, how far the glass over the garden reaches toward the axis
+    moonMin: 22, // m, radius of the smallest moon
+    moonMax: 46, // m, of the largest
+    gardenMoons: 0.55, // share of the moons with grass, a tree and a cabin
+    // The river of ice: chunks drifting along a noise's zero contour, a clear lane between.
+    iceScale: 0.0007, // its frequency: a river every ~700 m
+    iceLane: 13, // m, half width of the clear lane down its middle
+    iceBank: 85, // m from the middle its banks end
+    iceCell: 24, // m, grid cell that holds a few chunks
+    // Gravity: a moon draws a passing bird round and lets it go faster (gravity.ts; live).
+    pullReach: 3.3, // moon radii from its centre within which it pulls
+    pullTurn: 0.62, // stick the pull adds toward the moon at its strongest
+    pullSpeed: 9, // m/s^2 gained while swinging round
+    pullTop: 1.3, // times the cruise the pull speeds the bird up to
+    pullSpan: 3.4, // rad of swing after which the pull has let go
+    slingFrom: 0.8, // rad of swing a parting boost needs
+    slingBoost: 8, // m/s of parting boost after a long swing
+    wispSpacing: 21, // m between wisps (the usual rhythm at this speed)
+    // The Earth and the sky (Planet; live).
+    dip: 0.3, // rad the Earth's edge lies below the level horizon
+    turnSpeed: 0.0035, // how fast the ground slides by below (planet radii per second)
+    stars: 1,
+    cities: 1.6, // brightness of the city lights on the night side (over 1: bloom haloes them)
+    aurora: 1, // brightness of the aurora, on the Earth's edge and round the bird
+    airglow: 0.8, // brightness of the glowing deck
+    spin: 0.02, // rad/s a garden ring turns
+    windows: 2, // brightness of lit windows and lamps after dark
+    dust: 260, // motes drifting round the camera (they show the speed)
+    reach: 0.92, // share of the draw distance at which scenery has shrunk away
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -1227,8 +1280,9 @@ export const Config = {
     coast: 4300,
     ivy: 4550,
     glacier: 4800,
-    bayou: 5050, // the newest level, just before the final bird
-    phoenix: 5300, // the final bird, the end of the track (later birds go before it)
+    bayou: 5050,
+    orbit: 5300, // the newest level, just before the final bird
+    phoenix: 5550, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

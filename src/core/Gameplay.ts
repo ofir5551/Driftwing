@@ -441,6 +441,7 @@ export class Gameplay {
     this.thermals.update(s.x, s.z);
     if (s.updrafted) this.updraft();
     if (s.emerged) this.onEmerge();
+    if (g.world.sling) this.slung(g.world.sling);
     // In the menu the bot keeps collecting for the backdrop, but it doesn't score.
     const scoring = g.mode === 'playing';
     this.wisps.update(dt, s.x, s.y, s.z, s.yaw, (w) => {
@@ -492,6 +493,27 @@ export class Gameplay {
     } else {
       g.autopilotTarget = this.wisps.nextTarget(s.x, s.z, s.yaw);
     }
+  }
+
+  /** A small moon's pull swung the bird round and let it go: light streams off it as it flies. */
+  private slung(strength: number): void {
+    const g = this.game;
+    const s = g.flight;
+    g.world.sling = 0;
+    this.glow.burst(
+      Math.round(20 + 30 * strength),
+      s.x,
+      s.y,
+      s.z,
+      9,
+      1.5,
+      0.8,
+      this.wispColor,
+      0,
+      0,
+    );
+    this.hud.pulse();
+    g.events.emit('updraft', { x: s.x, y: s.y, z: s.z });
   }
 
   /** A thermal caught the bird: motes sweep up round it as it is launched. */
@@ -734,6 +756,7 @@ export class Gameplay {
    */
   private onCloud(inside: boolean, x: number, z: number, strength: number): void {
     const g = this.game;
+    if (g.world.softSparks) return this.onGlow(g.world.softSparks, strength);
     const col = g.world.softColor ?? WHITE;
     const shade = this.cloudShade.copy(col).multiply(SHADE);
     // Puffs sit a little over the tops: a flat sprite crossing the cloud's surface is cut sharp.
@@ -783,6 +806,42 @@ export class Gameplay {
         );
       }
     }
+  }
+
+  /** Dipping into glowing air, or rising out of it: a fan of sparks thrown back off the wings. */
+  private onGlow(color: THREE.Color, strength: number): void {
+    const s = this.game.flight;
+    const n = Math.round((18 + 14 * Math.min(1, strength / 18)) * this.glow.density);
+    for (let i = 0; i < n; i++) this.glowSpark(s.x, s.y, s.z, s.yaw, s.speed, color, 1.6);
+  }
+
+  /** One spark off a wing in glowing air, carried along with most of the bird's speed. */
+  private glowSpark(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    speed: number,
+    color: THREE.Color,
+    spread: number,
+  ): void {
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const side = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.8);
+    const carry = speed * (0.72 + Math.random() * 0.2);
+    this.glow.emit(
+      x - fz * side,
+      y + (Math.random() - 0.5) * 0.4,
+      z + fx * side,
+      fx * carry - fz * side * spread * 2,
+      (Math.random() - 0.3) * spread * 2,
+      fz * carry + fx * side * spread * 2,
+      0.7 + Math.random() * 0.7,
+      0.3 + Math.random() * 0.35,
+      color,
+      0,
+      0.6,
+    );
   }
 
   /**
@@ -868,6 +927,16 @@ export class Gameplay {
           0,
           1.2,
         );
+      }
+      return;
+    }
+    const sparks = g.world.softSparks;
+    if (sparks) {
+      const o = g.pose;
+      this.wakeTimer -= dt;
+      while (this.wakeTimer <= 0) {
+        this.wakeTimer += 1 / (60 * this.glow.density + 1e-3);
+        this.glowSpark(o.x, o.y, o.z, o.yaw, o.speed, sparks, 0.7);
       }
       return;
     }
@@ -984,7 +1053,7 @@ export class Gameplay {
     }
 
     const c = Config.flight;
-    const speedT = clamp((pose.speed - c.cruiseSpeed) / (c.maxSpeed - c.cruiseSpeed), 0, 1);
+    const speedT = clamp((pose.speed - g.chase.cruise) / (c.maxSpeed - c.cruiseSpeed), 0, 1);
     const cam = g.chase.camera.position;
     // Tricks draw bright ribbons: a roll leaves a spiral.
     const trailIntensity =

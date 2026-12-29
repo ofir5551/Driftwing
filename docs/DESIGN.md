@@ -143,6 +143,8 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Firefly Bayou**: a mangrove bayou by moonlight (the Atchafalaya, Caddo Lake's cypress). The
   hushed one: low down winding channels between walls of moss-hung forest, out over black
   lakes where cypress groves stand in the water, fireflies everywhere after dark.
+- **Quiet Orbit**: gardens adrift above the Earth. The weightless one: silence and awe, a
+  far quicker pace with none of the hurry, the whole sky to climb and dive in, sunrise after sunrise.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1685,6 +1687,66 @@ A minor in the night.
   tree line and the moon); `clarinet` in `Music`.
 - Cost at the review's viewpoints (whole frame, High): 390-470k triangles, 195-235 draw calls.
 
+## Quiet Orbit
+
+Mood: silence and awe. Everything familiar (a cottage, an orchard, a lamp post) hangs over the
+whole Earth, lit from below, and nothing presses. It opens in the dark a few seconds before
+the sun comes round the Earth's edge, straight ahead behind the garden ring; the day runs at
+0.8x, so sunrises come often. By day space is black and the Earth blinding blue and white; at
+dusk its edge burns red; at night its towns light up and the aurora stands on the air.
+
+How it flies (`World.air`, `Config.orbit.air`): the air is thin. The Tern cruises at 43 m/s
+against 26, tops out near 100, keeps the speed it gains, and climbs and dives at up to ~67
+degrees with hardly any change of pace, so up and down are as free as left and right. Turning
+is quicker by as much, which keeps the turning circle in hand. The speeds are added to a
+bird's own factors, not multiplied by them, or the Phoenix would run away with it. The camera's
+field of view and distance count from the level's own cruise. The wind's rush is hushed, and
+comes back a little low down where there is air to hear it in (`hush`).
+
+Gravity (`gravity`): there are no thermals; the small moons do their work. Passing within 3.3
+radii, the bird is drawn round by a hand on the stick, gathers speed, and gets a parting boost
+as it leaves (the updraft's sound and a burst of light). It helps only a bird already passing,
+lets go after about half a turn and yields at once to a stick held against it, so it can
+never capture anyone.
+
+Plan (`OrbitLayout`, pure): at most one body per 520 m cell, at any height between the deck and
+the soft ceiling (430 m). Garden rings (120 m radius, always two cells apart, their axes level
+so they can be flown through), small moons (22-46 m; half of them gardens with ponds, woods,
+a cabin and a lamplit path to the crown, half cratered rock with crystals in some pits),
+greenhouses, old satellites, and one far probe placed by hand. The ice river follows a noise's
+zero contour, banks rising either side of a clear lane 26 m wide, with only a floor of small
+ice under it. All that is solid is one signed distance, so the look-ahead, the glance, the
+lens and the ribbons' clearance share it and work in every direction.
+
+The floor is the airglow, 20 m up: light, not ground. It wakes in rings under a bird that skims
+it, and a dive goes in and glides on out again, sparks streaming off the wings (`softSparks`).
+After dark curtains of aurora stand on it, clearing as the bird reaches them.
+
+The Earth and space (`Planet`): one dome, one fragment shader. A ray meets a sphere whose edge
+lies 0.3 rad below level, or misses it and goes on to the stars. Ground, clouds and towns are
+one 256-texel tiling noise read at many scales; the ground slides by as the garden orbits, a
+great storm turns here and there, lightning flickers, meteors burn below. The air is painted
+from how near the ray comes to the ground. After dark the level's light is the moon, high up,
+so the drawn sun is sunk under the Earth's edge as the stars come out.
+
+Wisps (`OrbitWisps`): 21 m apart (the usual rhythm at this pace) and drawn in from farther. The
+opening runs through the garden ring and round the garden moon beyond. Then rings threaded
+along their axes, moons swung round on tilted orbits, the ice lane, long plunges to the deck
+that soar back up, a slow corkscrew, and easy glides at every height between.
+
+Journeys: to a garden moon (the beacon beside it, the cairn on its crown) or a garden ring (the
+beacon in its middle, the cairn on the dock before its mouth). Finds: the old probe and its
+golden record, high and far off to the right of the start; one whole turn round any moon (the
+ribbons and the pull let go after half); at night, swimming in the glow.
+
+Music: an electric piano (`rhodes`: a tine's ping over a mellow FM body, drifting slowly from
+side to side) over a very slow sine pad at 54 bpm, no beat, a long echo. Lydian at dawn and by
+day, a plain major in the evening, suspended at dusk, C dorian at night.
+
+- Code: `world/orbit/`; `World.air`, `sling`, `softSparks`, `hush`; `LevelDef.space`,
+  `shadowTint`, `dawnPhase`; `rhodes` in `Music`.
+- Cost at the review's viewpoints (whole frame, High): 180-400k triangles, 65-90 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -1990,7 +2052,8 @@ earlier than first planned, since new birds are the heart of it.
 | 4550 | **Ivy City**                                   |                   16 |
 | 4800 | **Glacier Shelf**                              |                   16 |
 | 5050 | **Firefly Bayou**                              |                   17 |
-| 5300 | **Phoenix** (and its own plumage): the end     |                   18 |
+| 5300 | **Quiet Orbit**                                |                   18 |
+| 5550 | **Phoenix** (and its own plumage): the end     |                   19 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3073,3 +3136,14 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   The service worker still precaches every level, so offline play is unchanged. No WebGL or a
   script that won't load says so, with "Try again". Links to the players' build carry preview
   tags and a picture (`public/social.jpg`, `scripts/social.mjs`); personal stages and dev don't.
+- Quiet Orbit went to low orbit over the Earth rather than deep space or another planet: Ringmoon
+  already is an alien sky, and the Earth close below gives speed, scale and light to a place
+  with no horizon. Full freedom (rolling upside down, no up at all) was left out: the camera,
+  the controls and calm all lean on an up, so it climbs and dives steeply instead.
+- Quiet Orbit's moons are a pull that lets go, not real gravity: a true orbit captures a bird
+  that does nothing, and a player should never have to escape. Its first boost (12 m/s, up to
+  1.6x cruise) threw the bird off the ribbon that followed; 8 m/s and 1.3x keep it on.
+- Ribbons that turn right round something need `WispPlanner.loops`: the shared rules dropped the
+  path once its end lay behind the bird's nose, which on the far side of a moon it always does.
+- The painterly pass tints the darkest pixels with the level's light, which turned space slate
+  blue; `shadowTint` turns that down for this level only.

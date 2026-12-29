@@ -11,6 +11,7 @@ import { ChaseCamera } from '../player/ChaseCamera';
 import { DEFAULT_SPECIES, speciesDef, type SpeciesDef } from '../player/Species';
 import {
   createFlightState,
+  NEUTRAL_AIR,
   stepFlight,
   type FlightEnv,
   type FlightInput,
@@ -260,7 +261,7 @@ export class Game {
     // The bird flies on as the same species.
     Object.assign(
       this.flight,
-      createFlightState(spawn.x, spawn.y, spawn.z, spawn.yaw, this.flight.tune),
+      createFlightState(spawn.x, spawn.y, spawn.z, spawn.yaw, this.flight.tune, world.air),
     );
     world.prime(spawn.x, spawn.z);
     this.copyPrev();
@@ -268,6 +269,11 @@ export class Game {
     this.day.setKeys(this.level.sky ?? DAY_SKY, this.level.sunTurn);
     this.setTimeOfDay(this.timeOfDay);
     this.sky.backdrop = this.level.backdrop;
+    const space = this.level.space ?? false;
+    this.composer.shadowTint = this.level.shadowTint ?? 1;
+    this.sky.mesh.visible = this.water.mesh.visible = this.clouds.mesh.visible = !space;
+    // Half of what a level's thin air adds to the cruise widens the view, not all of it.
+    this.chase.cruise = Config.flight.cruiseSpeed * (1 + (world.air ?? NEUTRAL_AIR).speed * 0.6);
     this.clouds.lift = this.level.cloudLift ?? 0;
     this.mirror.setActive((this.level.mirror ?? 0) > 0);
     this.applyLightToggles();
@@ -284,7 +290,8 @@ export class Game {
     this.timeOfDay = t;
     if (params.has('time')) return;
     this.day.frozen = t !== 'auto';
-    this.day.setPhase(t === 'auto' ? this.level.startPhase : presetPhase(t));
+    const dawn = t === 'dawn' ? this.level.dawnPhase : undefined;
+    this.day.setPhase(t === 'auto' ? this.level.startPhase : (dawn ?? presetPhase(t)));
     this.pauseDrawn = false;
   }
 

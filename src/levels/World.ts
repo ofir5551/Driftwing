@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { FlightInput, FlightState } from '../player/FlightModel';
+import type { Air, FlightInput, FlightState } from '../player/FlightModel';
 import type { DayCycle, SkyKey } from '../world/DayCycle';
 import type { Backdrop } from '../world/Sky';
 import type { MusicStyle } from '../audio/styles';
@@ -25,6 +25,7 @@ export type LevelId =
   | 'ivy'
   | 'glacier'
   | 'bayou'
+  | 'orbit'
   | 'eden';
 
 /**
@@ -88,6 +89,17 @@ export interface World {
   readonly weather?: Weather;
   /** A rumble due now (ice calving), sounded once by the audio, which clears it. */
   readonly rumble?: Rumble;
+  /** The level's air, if it flies unlike the rest (see `Air`; default: ordinary air). */
+  readonly air?: Readonly<Air>;
+  /** 0..1: how thin the air is where the bird is, hushing the wind's rush (read each frame). */
+  readonly hush?: number;
+  /**
+   * What the soft ground throws up when the bird dips into it, if not cloud: sparks of this
+   * colour, streaming off its wings (the airglow over the Earth).
+   */
+  readonly softSparks?: THREE.Color;
+  /** A gravity swing let the bird go now (0..1, its strength); Gameplay shows it, then clears it. */
+  sling?: number;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
@@ -147,6 +159,8 @@ export interface LevelDef {
   blurb: string;
   /** Day phase the level opens at (0 dawn .. 0.68 dusk). */
   startPhase: number;
+  /** Phase the picker's Dawn holds, if not the dawn keyframe itself. */
+  readonly dawnPhase?: number;
   /** Multiplier on Config.world.dayLength (the city lingers in its evening). */
   dayScale: number;
   /** The level's score: keys per time of day, tempo, instruments, space. */
@@ -188,6 +202,13 @@ export interface LevelDef {
    * live in the debug panel).
    */
   readonly rough?: number;
+  /**
+   * The level paints everything beyond its scenery itself (space over the Earth): the shared
+   * sky, water and clouds are not drawn.
+   */
+  readonly space?: boolean;
+  /** Share of the usual wash of colour over the darkest parts (default 1; space stays black). */
+  readonly shadowTint?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */
   readonly personal?: PersonalStage;
   /** Soft ceiling, m above water (copied into Config.flight.maxAltitude on a level switch). */

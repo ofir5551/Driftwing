@@ -14,6 +14,7 @@ import {
   JERUSALEM_KEYS,
   KARST_KEYS,
   MAPLE_KEYS,
+  ORBIT_KEYS,
   PEAKS_KEYS,
   RINGMOON_KEYS,
   SALT_KEYS,
@@ -36,7 +37,8 @@ export type Voice =
   | 'whistle'
   | 'piano'
   | 'crystal'
-  | 'clarinet';
+  | 'clarinet'
+  | 'rhodes';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -389,4 +391,24 @@ export const BAYOU_MUSIC: MusicStyle = {
   arp: { pattern: [0, 2, 3, 4, 3, 2, 1, 2], perStep: 1, octave: 0 },
   pulse: 0.3,
   beat: 'lofi',
+};
+
+/**
+ * Quiet Orbit: awe, held very still. An electric piano (soft tines, a slow drift from side to
+ * side) says a few notes at a time over a wide sine pad that takes many seconds to arrive, a
+ * bare fifth under it, and a long empty echo. A slow arpeggio like a satellite's signal comes
+ * with flow. No beat: there is no ground to walk on.
+ */
+export const ORBIT_MUSIC: MusicStyle = {
+  keys: ORBIT_KEYS,
+  bpm: 54,
+  progression: [0, 0, 3, 1, 0, 2, 4, 1],
+  voice: 'rhodes',
+  density: 0.7,
+  grace: 0.04,
+  pad: { wave: 'sine', detune: 9, attack: 6, release: 8, level: 0.055 },
+  droneFifth: 0.4,
+  reverb: 1.5,
+  arp: { pattern: [0, 2, 4, 6, 7, 4, 5, 2], perStep: 1, octave: 12 },
+  pulse: 0,
 };

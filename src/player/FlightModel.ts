@@ -122,6 +122,39 @@ export const NEUTRAL_TUNING: Readonly<FlightTuning> = Object.freeze({
   topSpeed: 1,
 });
 
+/**
+ * How a level's air flies (`World.air`), on top of the bird's own tuning: thin air over the
+ * Earth lets the bird coast fast and climb and dive steeply. Speeds are added to the bird's
+ * factor rather than multiplied, so a bird that is fast everywhere (the Phoenix) doesn't run
+ * away with it; the rest are factors.
+ */
+export interface Air {
+  /** Added to the bird's cruise and minimum speed factor (0: none). */
+  speed: number;
+  /** Added to its top speed factor. */
+  topSpeed: number;
+  /** Turn rate (keeps the turning circle in hand at speed). */
+  turn: number;
+  /** How fast speed above cruise bleeds off (below 1: the bird coasts). */
+  bleed: number;
+  /** Speed traded between height and pace (below 1: a climb hardly slows it). */
+  gravity: number;
+  /** Steepest climb and dive. */
+  climb: number;
+  dive: number;
+}
+
+/** Ordinary air: no change to the model. */
+export const NEUTRAL_AIR: Readonly<Air> = Object.freeze({
+  speed: 0,
+  topSpeed: 0,
+  turn: 1,
+  bleed: 1,
+  gravity: 1,
+  climb: 1,
+  dive: 1,
+});
+
 export interface FlightState {
   x: number;
   y: number;
@@ -155,6 +188,8 @@ export interface FlightState {
   spin: number;
   /** The bird's own flight (read every step, so the debug panel retunes it live). */
   tune: Readonly<FlightTuning>;
+  /** The level's air (read every step, like `tune`). */
+  air: Readonly<Air>;
   /** Metres the bird is under a soft surface (cloud or deep water; 0 out of it). */
   cloud: number;
   /** Seconds of the bird's breath under a soft surface used up (it recovers out of it). */
@@ -179,6 +214,7 @@ export function createFlightState(
   z = 0,
   yaw = 0,
   tune: Readonly<FlightTuning> = NEUTRAL_TUNING,
+  air: Readonly<Air> = NEUTRAL_AIR,
 ): FlightState {
   return {
     x,
@@ -187,7 +223,7 @@ export function createFlightState(
     yaw,
     pitch: 0,
     bank: 0,
-    speed: Config.flight.cruiseSpeed * tune.speed,
+    speed: Config.flight.cruiseSpeed * (tune.speed + air.speed),
     liftVy: 0,
     pitchSpring: { x: 0, v: 0 },
     turnSpring: { x: 0, v: 0 },
@@ -204,6 +240,7 @@ export function createFlightState(
     trick: createTrickState(),
     spin: 0,
     tune,
+    air,
     cloud: 0,
     cloudTime: 0,
     sinceUpdraft: 99,
@@ -246,14 +283,17 @@ function softOpen(ground: number, breath: number, s: FlightState): number {
 export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, dt: number): void {
   const c = Config.flight;
   const m = s.tune;
+  const air = s.air;
   const water = Config.world.waterLevel;
   // The bird's own flap, shared by flaps, climb beats and their cap.
   const flapLift = c.flapLift * m.flapLift;
   const flapCooldown = c.flapCooldown * m.flapCooldown;
   // The bird's own speed envelope (the Tern's is the model's).
-  const cruise = c.cruiseSpeed * m.speed;
-  const minSpeed = c.minSpeed * m.speed;
-  const maxSpeed = c.maxSpeed * m.topSpeed;
+  const cruise = c.cruiseSpeed * (m.speed + air.speed);
+  const minSpeed = c.minSpeed * (m.speed + air.speed);
+  const maxSpeed = c.maxSpeed * (m.topSpeed + air.topSpeed);
+  const maxClimb = c.maxClimb * air.climb;
+  const maxDive = c.maxDive * air.dive;
   s.flapped = false;
   s.climbBeat = false;
   s.updrafted = false;
@@ -274,7 +314,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // proportionally forgiving fade band so calm glides still climb easily.
   const climbAuthority = smoothstep(minSpeed, minSpeed + 7 * Math.min(1, m.speed), s.speed);
   const steerY = clamp(input.steerY, -1, 1);
-  let targetPitch = steerY > 0 ? steerY * c.maxClimb * climbAuthority : steerY * c.maxDive;
+  let targetPitch = steerY > 0 ? steerY * maxClimb * climbAuthority : steerY * maxDive;
   if (s.speed < minSpeed) targetPitch -= (minSpeed - s.speed) * 0.04;
   // A dive-bomb holds the nose down, then pulls out firmly (terrain assist still applies).
   if (diving)
@@ -307,10 +347,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   }
   const shortfall = needed - s.y;
   if (shortfall > 0) {
-    targetPitch = Math.max(
-      targetPitch,
-      Math.min(c.maxClimb, (shortfall / ahead) * c.terrainAssist),
-    );
+    targetPitch = Math.max(targetPitch, Math.min(maxClimb, (shortfall / ahead) * c.terrainAssist));
   }
 
   // Ground cushion: over land the nose-down allowance shrinks to zero as the bird nears its floor
@@ -342,7 +379,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     // we have now: the pitch spring lags, so a steep dive must start easing out well before the floor.
     const sink = Math.max(0, -(Math.sin(s.pitch) * s.speed + s.liftVy));
     const free = smoothstep(0, c.groundCushion, s.y - softTop - cushion - sink * c.groundLead);
-    targetPitch = Math.max(targetPitch, -c.maxDive * (1 - cushioned * (1 - free)));
+    targetPitch = Math.max(targetPitch, -maxDive * (1 - cushioned * (1 - free)));
   }
   // Under that floor (the breath running out, or a dive carried past it) the nose lifts with the
   // distance, but only to `cloudClimb`: the bird rises gently and levels as it reaches the floor,
@@ -368,15 +405,16 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   if (over > 0) targetPitch = Math.min(targetPitch, -over * 0.01);
 
   springStep(s.pitchSpring, targetPitch, c.pitchOmega * (diving ? 1.5 : 1), dt);
-  const pitchMin = diving ? -Config.tricks.divePitch - 0.1 : -c.maxDive - 0.1;
-  s.pitch = clamp(s.pitchSpring.x, pitchMin, c.maxClimb + 0.1);
+  const pitchMin = diving ? -Config.tricks.divePitch - 0.1 : -maxDive - 0.1;
+  s.pitch = clamp(s.pitchSpring.x, pitchMin, maxClimb + 0.1);
 
   // --- Turning & bank ------------------------------------------------------------------------
   // The yaw *rate* follows the input through a critically damped spring: turns ease in and out
   // with no overshoot, and releasing input naturally levels the wings because bank is derived
   // from the current turn rate.
   const steerX = clamp(input.steerX, -1, 1);
-  springStep(s.turnSpring, -steerX * c.maxTurnRate * m.turn, c.turnOmega * m.turn, dt);
+  const turn = m.turn * air.turn;
+  springStep(s.turnSpring, -steerX * c.maxTurnRate * turn, c.turnOmega * turn, dt);
   s.yaw += s.turnSpring.x * dt;
   const targetBank = clamp(-s.turnSpring.x * c.bankPerTurn, -c.maxBank, c.maxBank);
   springStep(s.bankSpring, targetBank, c.bankOmega, dt);
@@ -389,9 +427,10 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // A dive-bomb pulls harder and may run past the usual top speed.
   const g =
     c.gravityAlongPath *
+    air.gravity *
     (s.pitch < 0 ? c.diveGravity * m.diveGravity * (diving ? Config.tricks.diveGravity : 1) : 1);
   const top = maxSpeed + (diving ? Config.tricks.diveExtraSpeed * m.diveExtraSpeed : 0);
-  const relax = s.speed > cruise ? c.speedRelaxFast * m.bleed : c.speedRelax;
+  const relax = s.speed > cruise ? c.speedRelaxFast * m.bleed * air.bleed : c.speedRelax;
   let accel = -g * Math.sin(s.pitch) + (cruise - s.speed) * relax;
   if (s.speed > top) accel -= (s.speed - top) * 1.5;
   if (s.speed < minSpeed) accel += (minSpeed - s.speed) * 2;
@@ -423,7 +462,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.flapped = true;
     s.liftVy = Math.min(s.liftVy + flapLift * ceilingFade, flapLift * 1.6);
     // Past the cap a flap only lifts: it never takes speed away, it just stops adding it.
-    const cap = c.flapSpeedCap * m.speed;
+    const cap = c.flapSpeedCap * (m.speed + air.speed);
     if (s.speed < cap) s.speed = Math.min(s.speed + c.flapBoost, cap);
   }
 
@@ -442,7 +481,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.climbBeatTimer = c.climbBeatInterval;
     s.sinceClimbBeat = 0;
     s.climbBeat = true;
-    const steep = smoothstep(c.climbBeatPitch, c.maxClimb, s.pitch);
+    const steep = smoothstep(c.climbBeatPitch, maxClimb, s.pitch);
     s.liftVy = Math.min(
       s.liftVy + c.climbBeatLift * m.climbBeat * (0.5 + 0.5 * steep) * ceilingFade,
       flapLift * 1.6,
@@ -576,7 +615,7 @@ export function forwardOf(s: FlightState, out: { x: number; y: number; z: number
  */
 export function gust(s: FlightState, boost: number, lift: number): void {
   const c = Config.flight;
-  const top = c.maxSpeed * s.tune.topSpeed;
+  const top = c.maxSpeed * (s.tune.topSpeed + s.air.topSpeed);
   s.speed = Math.min(s.speed + boost, top + boost);
   s.liftVy = Math.min(s.liftVy + lift, c.flapLift * s.tune.flapLift * 1.6);
 }

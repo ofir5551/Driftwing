@@ -45,6 +45,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   glacier: { first: 120, total: 8 },
   // Channels wind through forest: the run in homes on the beacon, rising over crowns on the way.
   bayou: { first: 120, total: 7 },
+  // Open space all the way: the ribbon leads straight on.
+  orbit: { first: 160, total: 9 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

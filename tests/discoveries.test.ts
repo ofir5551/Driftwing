@@ -41,6 +41,8 @@ import { ivyFinds } from '../src/world/ivy/finds';
 import { IvyLayout } from '../src/world/ivy/IvyLayout';
 import { mapleFinds } from '../src/world/maple/finds';
 import { EdenLayout, VENUE } from '../src/world/eden/EdenLayout';
+import { OrbitLayout } from '../src/world/orbit/OrbitLayout';
+import { orbitFinds } from '../src/world/orbit/finds';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -468,6 +470,26 @@ describe('Each level’s finds can be made', () => {
     };
     expect(lit(1)).toEqual(['bayou.cabin']);
     expect(lit(0)).toEqual([]);
+  });
+
+  it('Quiet Orbit: at the old probe, all the way round a moon, and in the aurora only at night', () => {
+    const L = new OrbitLayout(SEED);
+    const defs = orbitFinds(L);
+    const P = L.probe;
+    expect(makes(defs, 'probe', P.x + 14, P.y, P.z)).toBe(true);
+    expect(makes(defs, 'probe', P.x + 80, P.y, P.z)).toBe(false);
+    const M = L.homeMoon;
+    const { look } = tracker(defs.filter((d) => d.id === 'orbit.moon'));
+    expect(circle(look, M.x, M.z, M.r + 30, M.y)).toEqual(['orbit.moon']);
+    const swim = (stars: number): string | null => {
+      const { look: l } = tracker(defs.filter((d) => d.id === 'orbit.glow'));
+      let made: string | null = null;
+      for (let i = 0; i < 20 && !made; i++)
+        made = l(40, Config.orbit.deck - 4, 40, stars)?.id ?? null;
+      return made;
+    };
+    expect(swim(1)).toBe('orbit.glow');
+    expect(swim(0)).toBeNull();
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

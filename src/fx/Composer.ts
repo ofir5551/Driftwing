@@ -42,6 +42,9 @@ export class Composer {
     this.composer.addPass(this.paint);
   }
 
+  /** How much of the light's colour washes the darkest parts (space keeps its black). */
+  shadowTint = 1;
+
   setCamera(camera: THREE.Camera): void {
     this.renderPass.camera = camera;
   }
@@ -90,7 +93,10 @@ export class Composer {
     const u = this.paint.uniforms;
     u.uTime.value = time;
     u.uGrade.value.copy(day.palette.grade);
-    u.uShadowTint.value.copy(day.palette.hemiGround).lerp(day.palette.skyTop, 0.4);
+    u.uShadowTint.value
+      .copy(day.palette.hemiGround)
+      .lerp(day.palette.skyTop, 0.4)
+      .multiplyScalar(this.shadowTint);
     u.uSaturation.value = r.saturation * saturation;
     u.uGrain.value = r.grain;
     u.uVignette.value = r.vignette;

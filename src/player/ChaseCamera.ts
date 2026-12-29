@@ -33,6 +33,8 @@ export class ChaseCamera {
   private readonly chasePos = new THREE.Vector3();
   /** The species' chase distance (a small bird is watched from a little closer). */
   distanceScale = 1;
+  /** The speed the view is at rest at (a level with fast, thin air raises it). */
+  cruise = Config.flight.cruiseSpeed;
   /**
    * 0..1: how soft the surface under the bird is (the cloud sea away from rock and gaps, deep
    * water). Over it the camera never sinks below where it rides while the bird skims it: the bird
@@ -62,7 +64,7 @@ export class ChaseCamera {
     const narrow = clamp(1 / this.camera.aspect, 1, 2.2) - 1;
     const targetDist =
       c.distance * this.distanceScale * (1 + narrow * 0.22) +
-      Math.max(0, p.speed - Config.flight.cruiseSpeed) * 0.04;
+      Math.max(0, p.speed - this.cruise) * 0.04;
     // Only part of the pitch: dives are seen from above, climbs from below, horizon stays calm.
     const targetPitch = p.pitch * c.pitchFollow;
     // The soft surface's top under the bird: the cloud, or the water over a seabed.
@@ -148,7 +150,7 @@ export class ChaseCamera {
     // FOV widens with speed: the cheapest, strongest sense of velocity.
     const base = c.baseFov + narrow * 18;
     const targetFov = clamp(
-      base + (p.speed - Config.flight.cruiseSpeed) * c.fovPerSpeed,
+      base + (p.speed - this.cruise) * c.fovPerSpeed,
       base - 4,
       c.maxFov + narrow * 18,
     );

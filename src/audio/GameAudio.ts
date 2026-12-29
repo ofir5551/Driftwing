@@ -81,7 +81,8 @@ export class GameAudio {
       p.dayKey = game.day.keyIndex;
       p.paused = game.mode === 'paused';
       this.music.setParams(p);
-      this.sfx.update(p.speed, p.paused);
+      // Thin air hardly rushes past.
+      this.sfx.update(p.speed * (1 - (game.world.hush ?? 0)), p.paused);
       this.sfx.weather(w ? w.rain : 0, w ? w.wind : 0, p.paused);
       // Inside a cloud everything sounds thick and close, deepest a few metres down.
       this.engine.setMuffle(s.cloud / c.cloudMuffle, c.cloudCutoff, 0.08);

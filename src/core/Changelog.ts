@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.17.0',
+    date: '2026-12-29',
+    title: 'Quiet Orbit',
+    items: [
+      'Feature: New level — Quiet Orbit, high above the Earth: fly far faster in the thin air, climb and dive far more steeply than anywhere else, glide through turning garden rings, down a river of ice, and on down to skim the northern lights.',
+      'Feature: Up there, little moons take the place of updrafts: pass close and one swings you round and flings you on.',
+    ],
+  },
+  {
     version: '0.16.1',
     date: '2026-12-24',
     title: 'A fuller forest',

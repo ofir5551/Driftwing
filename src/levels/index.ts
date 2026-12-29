@@ -15,6 +15,7 @@ import { Coast } from './Coast';
 import { Ivy } from './Ivy';
 import { Glacier } from './Glacier';
 import { Bayou } from './Bayou';
+import { Orbit } from './Orbit';
 import { DEV_CHANNEL, PERSONAL_ID } from '../core/channel';
 import type { LevelDef, LevelId } from './World';
 
@@ -37,6 +38,7 @@ export const LEVEL_LIST: LevelDef[] = [
   Ivy,
   Glacier,
   Bayou,
+  Orbit,
 ];
 
 export const LEVELS = Object.fromEntries(LEVEL_LIST.map((l) => [l.id, l])) as Record<

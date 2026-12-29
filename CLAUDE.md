@@ -14,7 +14,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted;
   a pill on the title, and it installs as its own app, "Driftwing Unlocked"), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -73,7 +73,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   (Jade River, with its own palettes), `Fjord` (Aurora Fjords), `Jerusalem` (City of Gold),
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
-  `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou),
+  `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou), `Orbit` (Quiet Orbit),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -106,7 +106,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   in the journey) with the pure slot/spring math in `world/formation.ts`. See DESIGN's Destinations.
 - `core/Events.ts`: typed bus (flap, contact, cloud, wisp, lantern, thermal, discovery, destination, arrival, unlock) so audio/fx/ui stay decoupled.
 - `player/FlightModel.ts`: pure arcade glide physics; a bird's `FlightTuning` (its
-  `Config.species` entry) scales it, neutral for the Tern. `Bird.ts` visuals only: one rig built
+  `Config.species` entry) scales it, neutral for the Tern, and a level's `Air` on top. `Bird.ts` visuals only: one rig built
   from a `BirdShape.ts` and repainted from a `Plumage.ts` palette. `Species.ts`: the birds (shape,
   plumage, tuning). `ChaseCamera.ts` polar springs. `fx/TrailStyle.ts`: wingtip trail colours.
 - `world/Rise.ts`: `withRise`, instances that grow out of the ground with the eye's distance, so
@@ -373,6 +373,23 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   (mist on the water at night and dawn; fireflies are Ivy's `Motes` with a fireflies getter,
   and a swarm round the Old Cypress). The moon and the far tree line are the `bayou` backdrop
   in `Sky`; the clarinet is `Music`'s `clarinet` voice.
+- `world/orbit/`: high over the Earth; no terrain, shared sky, water or clouds (`LevelDef.space`)
+  and near-black shadows (`shadowTint`). `OrbitLayout` (pure: at most one body per grid cell:
+  garden rings, small moons, greenhouses, satellites, the far probe; the ice river along a
+  noise's zero contour with a clear lane (`lane`, `laneY`); every solid is one signed distance
+  (`dist`, `iceDist`, `solid`), with `normal`/`push` off its gradient), `collide` (pure:
+  look-ahead and glance on that distance, up and down as well as sideways), `gravity` (pure: a
+  moon's pull bends a passing bird round and lets it go faster; `World.sling` tells Gameplay),
+  `OrbitWisps` (through rings, swings round moons, the ice lane, plunges to the deck,
+  corkscrews; planner options in `Wisps`: `loops`, `reanchorHeight`, `expireBeyond`, `magnet`),
+  `noiseTile` (pure: the one texture), `Planet` (Earth, its edge and space in one shader; the
+  drawn sun sets under the Earth's edge while the light turns to the moon's, `sunSink`),
+  `Airglow` (the soft deck, `Config.orbit.deck`, and the aurora curtains on it), `shapes`,
+  `OrbitDecor` (instanced per kind, refilled every 60 m, grown in by `Rise`; rings turn per
+  frame), `finds`, `destinations`, `OrbitWorld`. Its flight is `World.air` (`Air` in
+  `FlightModel`: speeds added to the bird's, the rest multiplied; neutral elsewhere);
+  `softSparks` and `hush` are its other `World` hooks. Dust is the Glacier's. The electric
+  piano is `Music`'s `rhodes` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

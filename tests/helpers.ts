@@ -26,7 +26,7 @@ export function flyBot(
   /** Flap when the next wisp is well above, as a player does to climb a hill (default off). */
   flaps = false,
 ): { got: number; glances: number; inside: number } {
-  const s = createFlightState(spawn.x, spawn.y, spawn.z, spawn.yaw, tune);
+  const s = createFlightState(spawn.x, spawn.y, spawn.z, spawn.yaw, tune, world.air);
   const wisps = new Wisps(
     seed,
     (x, z) => world.wispFloor(x, z),

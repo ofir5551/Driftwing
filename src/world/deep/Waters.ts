@@ -269,11 +269,9 @@ void main() {
   }
   float lit = stir * uGloom;
   vec3 living = mix(vec3(0.12, 0.85, 1.0), vec3(0.45, 0.5, 1.0), step(0.72, aSeed.w));
-  // Specks in the helmet's lamp shine as dust does in any beam.
-  vec3 toLamp = p - uBird;
-  float ld = max(length(toLamp), 0.1);
-  float beam = smoothstep(0.8, 0.98, dot(toLamp / ld, uLampDir)) * (1.0 - smoothstep(8.0, 46.0, ld));
-  vec3 col = (uShallow * 0.5 + vec3(0.12)) * (0.25 + seaLight(p.y)) * 0.8 + uLamp * beam * 0.6;
+  // Specks near the bird catch its glow.
+  float near = 1.0 - smoothstep(3.0, 24.0, distance(p, uBird));
+  vec3 col = (uShallow * 0.5 + vec3(0.12)) * (0.25 + seaLight(p.y)) * 0.8 + uShine * near * 0.5;
   col += living * lit * uGlow * 2.2 + living * uGloom * 0.16;
   float over = 1.0 - step(uSurf - 0.4, p.y);
   vC = vec4(col, fade * over * (1.0 - uOut));
@@ -303,53 +301,10 @@ void main() {
   return mesh;
 }
 
-/** The lamp's own shaft in the water ahead of the bird: a faint cone, brightest at the glass. */
-function lampCone(): THREE.Mesh {
-  const g = new THREE.CylinderGeometry(0.12, 7.5, 30, 20, 6, true)
-    .translate(0, -15, 0)
-    .rotateX(-Math.PI / 2);
-  const m = new THREE.ShaderMaterial({
-    uniforms: seaUniforms,
-    vertexShader: /* glsl */ `
-varying vec3 vN;
-varying vec3 vP;
-varying float vT;
-void main() {
-  vT = position.z / 30.0;
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vN = mat3(modelMatrix) * normal;
-  vP = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`,
-    fragmentShader: /* glsl */ `
-uniform vec3 uLamp;
-varying vec3 vN;
-varying vec3 vP;
-varying float vT;
-void main() {
-  float f = abs(dot(normalize(vN), normalize(cameraPosition - vP)));
-  float a = pow(f, 1.6) * pow(1.0 - vT, 2.2) * 0.11;
-  gl_FragColor = vec4(uLamp * a, 1.0);
-  #include <colorspace_fragment>
-}`,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-  });
-  const mesh = new THREE.Mesh(g, m);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 4;
-  mesh.name = 'lamp-cone';
-  return mesh;
-}
-
-const Z = new THREE.Vector3(0, 0, 1);
-
 /**
  * The water of Whalesong Deep: the open blue all round, the surface seen from below (the sky
  * through its window of light, a mirror beyond it) and, on a leap, from above, sunbeams, the
- * plankton that lights up in the bird's wake, and the shaft of its helmet's lamp.
+ * plankton that lights up in the bird's wake.
  */
 export class Waters {
   readonly group = new THREE.Group();
@@ -357,7 +312,6 @@ export class Waters {
   private readonly surface: THREE.Mesh;
   private readonly beams: THREE.Mesh;
   private readonly motes: THREE.Mesh;
-  private readonly cone = lampCone();
   private readonly ripples = Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0));
   private readonly trail: THREE.Vector4[];
   private nextRipple = 0;
@@ -387,7 +341,7 @@ export class Waters {
     this.motes = motesMesh(seed, this.moteCount);
     this.trail = (this.motes.material as THREE.ShaderMaterial).uniforms.uTrail
       .value as THREE.Vector4[];
-    this.group.add(this.open, this.surface, this.beams, this.motes, this.cone);
+    this.group.add(this.open, this.surface, this.beams, this.motes);
   }
 
   /** A ring spreads on the surface from (x, z). */
@@ -400,9 +354,8 @@ export class Waters {
     dt: number,
     time: number,
     day: DayCycle,
-    s: { eyeOut: boolean; gloom: number; lit: number },
+    s: { eyeOut: boolean; gloom: number },
     bird: THREE.Vector3,
-    dir: THREE.Vector3,
   ): void {
     const p = day.palette;
     this.open.visible = this.beams.visible = !s.eyeOut;
@@ -427,13 +380,10 @@ export class Waters {
       this.trail[this.nextTrail].set(bird.x, bird.y, bird.z, time);
       this.nextTrail = (this.nextTrail + 1) % TRAIL;
     }
-    this.cone.visible = s.lit > 0.02;
-    this.cone.position.copy(bird).addScaledVector(dir, 1.1);
-    this.cone.quaternion.setFromUnitVectors(Z, dir);
   }
 
   dispose(): void {
-    for (const m of [this.open, this.surface, this.beams, this.motes, this.cone]) {
+    for (const m of [this.open, this.surface, this.beams, this.motes]) {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     }

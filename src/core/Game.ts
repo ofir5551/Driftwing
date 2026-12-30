@@ -265,7 +265,7 @@ export class Game {
     this.spawn = spawn;
     this.inCloud = false;
     this.atSea = world.sea ? 1 : 0;
-    this.bird.setHelmet(this.level.helmet ?? false);
+    this.bird.setUndersea(this.level.undersea ?? false);
     this.scene.add(world.group);
     // The bird flies on as the same species.
     Object.assign(
@@ -516,7 +516,8 @@ export class Game {
     if (sea) {
       // A leap out of the water is under the shared sky, the only time this level draws it.
       this.sky.mesh.visible = this.clouds.mesh.visible = sea.eyeOut;
-      this.bird.lamp = sea.lit;
+      const stroke = Math.min(s.sinceFlap, s.sinceClimbBeat) + alpha * STEP;
+      this.bird.undersea(dt, this.time, o.y < sea.surface, stroke, sea.lit, sea.sun);
     }
     this.updateVeil(o);
     this.applyPalette();

@@ -431,7 +431,7 @@ export class Gameplay {
     this.roost.hide();
     this.flock.clearPerch();
     this.flock.snap();
-    this.flock.setHelmets(g.level.helmet ?? false);
+    this.flock.dry();
     g.autopilotTarget = null;
   }
 
@@ -1038,6 +1038,7 @@ export class Gameplay {
     this.beacon.update(dt, time, g.chase.camera, sea && !sea.eyeOut ? sea.surface : undefined);
     this.pointToBeacon(dt);
     this.roost.update(time, pal.stars);
+    if (sea) this.flock.undersea(sea.surface, sea.lit, sea.sun);
     this.flock.update(dt, time, pose, g.world);
     // Sparks rise from the cairn's lantern while its stray waits, so it reads up close.
     const cur = this.destinations.current;

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { Helmet } from './Helmet';
 import { Config } from '../core/Config';
 import { clamp, expDecay, smoothstep } from '../core/math';
 import { getToonGradient } from '../world/Terrain';
+import { Bubble } from './Bubble';
+import { living, liveUniforms, MARK, mark } from './LivingLight';
 import { WingBeat } from './WingBeat';
 import { DEFAULT_PLUMAGE, plumageDef, type PlumageColors } from './Plumage';
 import { TERN_SHAPE, type BirdShape, type Outline } from './BirdShape';
@@ -294,9 +295,9 @@ export class Bird {
   private plumageGlow = 0;
   private glowBase = 0;
   private feetMat!: THREE.MeshToonMaterial;
-  /** The diving helmet, while a level has birds wear one, and the crest it covers. */
-  private helmet: Helmet | null = null;
-  private crest: THREE.Mesh | null = null;
+  /** Under the sea: the bubble of air round its head, and the marks that glow on its feathers. */
+  private bubble: Bubble | null = null;
+  private readonly live = liveUniforms();
   /** Materials made by the last build, disposed with it. */
   private materials: THREE.Material[] = [];
 
@@ -352,31 +353,46 @@ export class Bird {
     this.feetMat.color.set(colors.feet);
   }
 
-  /** Puts the diving helmet on or takes it off (a level change, never mid-flight). */
-  setHelmet(on: boolean): void {
-    if (on === (this.helmet !== null)) return;
+  /** Dresses the bird for the sea, or for the air again (a level change, never mid-flight). */
+  setUndersea(on: boolean): void {
+    if (on === (this.bubble !== null)) return;
     if (on) {
-      this.helmet = new Helmet(this.shape.head);
-      this.head.add(this.helmet.group);
+      this.bubble = new Bubble(this.shape.head);
+      this.head.add(this.bubble.mesh);
     } else {
-      this.head.remove(this.helmet!.group);
-      this.helmet!.dispose();
-      this.helmet = null;
+      this.head.remove(this.bubble!.mesh);
+      this.bubble!.dispose();
+      this.bubble = null;
+      this.live.uLive.value = 0;
     }
-    if (this.crest) this.crest.visible = !on;
   }
 
-  /** 0..1: how far the helmet's lamp is lit. */
-  set lamp(k: number) {
-    if (this.helmet) this.helmet.lit = k;
+  /**
+   * Under the sea, once a frame after `update`: is the bird under water, seconds since its last
+   * stroke, how dark it is (0..1: its marks glow by it) and how much light is left (0..1).
+   */
+  undersea(
+    dt: number,
+    time: number,
+    under: boolean,
+    stroke: number,
+    dark: number,
+    light: number,
+  ): void {
+    if (!this.bubble) return;
+    const B = Config.bubble;
+    this.bubble.update(dt, time, under, stroke, 0.35 + 0.65 * light);
+    this.live.uLive.value = B.markDay + (B.markDark - B.markDay) * dark;
+    this.live.uLiveBand.value = stroke * B.bandSpeed - 0.15;
+    this.live.uLiveTime.value = time;
   }
 
   /** Rebuilds the bird as another species, keeping its plumage (menu time, not a hot path). */
   setShape(shape: BirdShape): void {
     if (shape === this.shape) return;
-    // Its helmet comes off, and one cut to the new head goes on.
-    const helmeted = this.helmet !== null;
-    this.setHelmet(false);
+    // Its bubble goes, and one blown for the new head takes its place.
+    const undersea = this.bubble !== null;
+    this.setUndersea(false);
     this.body.traverse((o) => {
       if (o instanceof THREE.Mesh) (o.geometry as THREE.BufferGeometry).dispose();
     });
@@ -386,7 +402,7 @@ export class Bird {
     this.head = new THREE.Group();
     this.root.add(this.body);
     this.build(shape);
-    this.setHelmet(helmeted);
+    this.setUndersea(undersea);
   }
 
   private build(shape: BirdShape): void {
@@ -396,7 +412,6 @@ export class Bird {
     this.elbows.length = 0;
     this.primaries.length = 0;
     this.tailFeathers.length = 0;
-    this.crest = null;
     const H = shape.head;
     const T = shape.tail;
     const W = shape.wing;
@@ -427,10 +442,12 @@ export class Bird {
           '#include <color_fragment>\nif (gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, uUnder, 0.55);',
         );
       skyLift(shader, glowU);
+      living(shader, this.live);
       veil(shader);
     };
     plumage.onBeforeCompile = (shader) => {
       skyLift(shader, glowU);
+      living(shader, this.live);
       veil(shader);
     };
     const feetMat = toon(this.c.feet);
@@ -470,6 +487,8 @@ export class Bird {
         .lerp(scratch2.set(this.c.back), smoothstep(-0.01, 0.09, y) * smoothstep(-0.55, -0.3, z));
       if (neck !== null) out.lerp(scratch2.set(this.c.throat), smoothstep(neck, neck + 0.1, z));
     });
+    // (The dots' rows lie either side of the spine, on the back only.)
+    mark(torsoGeo, MARK.back, (x, y, z) => [z, y > 0 ? Math.abs(x) : 9, Math.max(0, -z) * 0.5]);
     const torso = new THREE.Mesh(torsoGeo, plumage);
 
     // Head on a neck pivot so it can stay level through banks, like a real bird's: a face (the
@@ -511,7 +530,6 @@ export class Bird {
       crest.position.set(...H.crest.pos);
       crest.rotation.x = H.crest.tilt; // tip lifts a little off the nape
       this.head.add(crest);
-      this.crest = crest;
     }
     for (const s of [-1, 1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(H.eye.r, 8, 6), eyeMat);
@@ -535,14 +553,14 @@ export class Bird {
       const u = Math.abs((i - (T.count - 1) / 2) / ((T.count - 1) / 2));
       const streamer = u ** 4;
       const f = new THREE.Group();
+      const long = T.length + u * T.spread + streamer * T.streamer;
       const m = new THREE.Mesh(
-        this.feather(
-          T.length + u * T.spread + streamer * T.streamer,
-          T.width * (1 - streamer * T.streamerNarrow),
-          (t, out) => gradient(t, this.c.tailBase, this.c.tailBase, this.c.tailTip, out),
+        this.feather(long, T.width * (1 - streamer * T.streamerNarrow), (t, out) =>
+          gradient(t, this.c.tailBase, this.c.tailBase, this.c.tailTip, out),
         ),
         feathers,
       );
+      mark(m.geometry, MARK.feather, (x, _y, z) => [x / long, z, 0.35 + (0.65 * x) / long]);
       m.position.y = -u * 0.006; // centre feathers on top
       f.add(m);
       tail.add(f);
@@ -558,6 +576,16 @@ export class Bird {
         .set(this.c.dusky)
         .lerp(scratch2.set(this.c.wingTrail), smoothstep(-0.25, -0.15, z))
         .lerp(scratch2.set(this.c.wingLead), smoothstep(0.04, 0.15, z));
+    // How far out from the body a point on the arm, the hand or a primary is (0..1).
+    const span = W.arm + W.hand + W.primaries[0][3];
+    // Rows of light run a little behind the wing's front edge, wherever that lies.
+    const row =
+      (lead: Outline, from: number) =>
+      (x: number, _y: number, z: number): readonly [number, number, number] => [
+        from + x,
+        z - polyZ(lead, x),
+        (from + x) / span,
+      ];
     for (const side of [1, -1]) {
       // Arm: broad inner wing with a scalloped trailing edge of secondaries.
       const arm = new THREE.Mesh(
@@ -574,6 +602,7 @@ export class Bird {
         ),
         feathers,
       );
+      mark(armCoverts.geometry, MARK.wing, row(W.covertLead, 0));
       // Leading edge starts inside the body so no rod end shows at the shoulder. It rides on
       // the front of the arch.
       const AE = W.armEdge;
@@ -600,6 +629,7 @@ export class Bird {
         ),
         feathers,
       );
+      mark(coverts.geometry, MARK.wing, row(W.handLead, W.arm));
       const HE = W.handEdge;
       const handEdge = new THREE.Mesh(
         this.paint(rod(HE.length, HE.r0, HE.r1), this.solid('wingLead')),
@@ -621,6 +651,7 @@ export class Bird {
         // Bases tuck just under the arched coverts.
         g.position.set(px, handArch(px, pz) - 0.004 - 0.002 * i, pz);
         const m = new THREE.Mesh(this.feather(len, W.primaryWidth, primaryColor), feathers);
+        mark(m.geometry, MARK.feather, (x, _y, z) => [x / len, z, (W.arm + px + x) / span]);
         m.rotation.z = 0.05 * (P.length - i); // outer feathers curl up a little
         g.add(m);
         if (i === 0) {

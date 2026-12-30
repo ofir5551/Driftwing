@@ -2,15 +2,21 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Config } from '../core/Config';
 import { clamp } from '../core/math';
+import { FILM } from '../player/Bubble';
 import { FLOCK_TINTS } from './flockTints';
 import { slot, spring, toWorld, type Slot } from './formation';
 import { getToonGradient } from './Terrain';
 
 /** Shared clock for the wingbeats (set each frame). */
 const flockTime = { value: 0 };
-/** 1 where the birds wear diving helmets (a level's `helmet`), else 0. */
-const flockHelmet = { value: 0 };
-const HEAD = [0, 0.05, 0.4] as const;
+/** Under the sea: how brightly the marks on their wings glow (0: not at all). */
+const flockLive = { value: 0 };
+/** The sea's surface (m), and the light its film has to catch (0..1). */
+const flockSurface = { value: 0 };
+const flockLight = { value: 1 };
+/** The bubble of air round each head: where it sits on the body, and its size (m, unscaled). */
+const HEAD = [0, 0.045, 0.42] as const;
+const BUBBLE = 0.21;
 
 /** Wing tip's distance from the body axis (m, before scaling): aWing is |x| over this. */
 const SPAN = 1.15;
@@ -19,7 +25,7 @@ const SPAN = 1.15;
  * A small bird, nose along +z, wings out along x (~60 triangles). Vertex colours shade it
  * (dark back and wingtips, pale belly); each instance's tint multiplies over them. `aWing` is
  * how far out along a wing a vertex lies (signed by side, 0 on the body): the shader beats and
- * folds the wings with it.
+ * folds the wings with it. `aFront` is 1 on a wing's front edge, where the living light runs.
  */
 function birdGeometry(): THREE.BufferGeometry {
   const prep = (g: THREE.BufferGeometry, color: string, belly?: string) => {
@@ -88,18 +94,13 @@ function birdGeometry(): THREE.BufferGeometry {
     const k = 1 - 0.35 * Math.abs(f);
     col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
   }
-  // A diving helmet over the head: brass behind, pale glass in front. The shader draws it in to
-  // a point where none is worn (`aHelm`).
-  const helm = prep(new THREE.IcosahedronGeometry(0.19, 1).translate(...HEAD), '#e0a040');
-  const hc = helm.getAttribute('color') as THREE.BufferAttribute;
-  const glass = new THREE.Color('#a8dce4');
-  for (let i = 0; i < hc.count; i++)
-    if (helm.getAttribute('position').getZ(i) > HEAD[2] + 0.07)
-      hc.setXYZ(i, glass.r, glass.g, glass.b);
-  const parts = [body, head, bill, tailG, wings, helm];
+  const front = new Float32Array(pos.count);
+  // (Of the wing's three triangles a side: its vertices on the front edge, in order.)
+  for (let i = 0; i < pos.count; i++) front[i] = [1, 1, 0, 0, 1, 0, 1, 1, 0][i % 9];
+  const parts = [body, head, bill, tailG, wings];
   for (const p of parts) {
-    const own = new Float32Array(p.getAttribute('position').count).fill(p === helm ? 1 : 0);
-    p.setAttribute('aHelm', new THREE.BufferAttribute(own, 1));
+    const own = p === wings ? front : new Float32Array(p.getAttribute('position').count);
+    p.setAttribute('aFront', new THREE.BufferAttribute(own, 1));
   }
   const g = mergeGeometries(parts)!;
   g.computeVertexNormals();
@@ -119,21 +120,16 @@ function birdMaterial(): THREE.MeshToonMaterial {
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uFlockTime = flockTime;
-    shader.uniforms.uHelmet = flockHelmet;
+    shader.uniforms.uLive = flockLive;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float aWing;\nattribute float aHelm;\nattribute vec3 aBird;\nuniform float uFlockTime;\nuniform float uHelmet;',
-      )
-      // Brass is brass whatever the bird's own tint.
-      .replace(
-        '#include <color_vertex>',
-        '#include <color_vertex>\nif (aHelm > 0.5) vColor.rgb = color.rgb;',
+        '#include <common>\nattribute float aWing;\nattribute float aFront;\nattribute vec3 aBird;\nuniform float uFlockTime;\nvarying vec3 vLive;',
       )
       .replace(
         '#include <begin_vertex>',
         /* glsl */ `#include <begin_vertex>
-if (aHelm > 0.5 && uHelmet < 0.5) transformed = vec3(${HEAD.map((v) => v.toFixed(2)).join(', ')});
+vLive = vec3(aFront, abs(aWing), aBird.x);
 {
   float span = abs(aWing);
   float beat = sin(uFlockTime * 15.0 + aBird.x * 6.2832);
@@ -149,14 +145,69 @@ if (aHelm > 0.5 && uHelmet < 0.5) transformed = vec3(${HEAD.map((v) => v.toFixed
       );
     // Like the player's bird: a soft lift of their own colour, more on faces turned down, so a
     // small bird seen against the light reads as its plumage, not a dark blot.
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vLive;\nuniform float uLive;\nuniform float uFlockTime;',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
     float down = smoothstep(0.1, -0.8, inverseTransformDirection(normal, viewMatrix).y);
-    totalEmissiveRadiance += diffuseColor.rgb * (0.3 + 0.3 * down);`,
-    );
+    totalEmissiveRadiance += diffuseColor.rgb * (0.3 + 0.3 * down);
+    if (uLive > 0.0) {
+      // Under the sea: a line of living light along each wing's front, breathing in its own time.
+      float m = smoothstep(0.62, 0.95, vLive.x) * smoothstep(0.05, 0.2, vLive.y);
+      vec3 hue = mix(vec3(0.1, 0.9, 1.0), vec3(0.45, 0.42, 1.0), vLive.y);
+      totalEmissiveRadiance += hue * m * uLive * (0.7 + 0.3 * sin(uFlockTime * 1.3 + vLive.z * 6.28 - vLive.y * 3.0));
+    }`,
+      );
   };
   m.customProgramCacheKey = () => 'flock-bird';
+  return m;
+}
+
+/** Their bubbles: one sphere a bird, on the same instances, gone where one is out of the sea. */
+function bubbleMesh(n: number, matrices: THREE.InstancedBufferAttribute): THREE.InstancedMesh {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uFlockTime: flockTime, uSurf: flockSurface, uLight: flockLight },
+    vertexShader: /* glsl */ `
+uniform float uFlockTime;
+uniform float uSurf;
+varying vec3 vN;
+varying vec3 vV;
+varying float vWet;
+void main() {
+  vec3 c = (instanceMatrix * vec4(${HEAD.map((v) => v.toFixed(3)).join(', ')}, 1.0)).xyz;
+  vWet = step(c.y, uSurf);
+  float w = 0.03 * sin(position.x * 4.0 + uFlockTime * 2.6 + float(gl_InstanceID)) * vWet;
+  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position * (${BUBBLE.toFixed(3)} + w * ${BUBBLE.toFixed(3)}) + vec3(${HEAD.map((v) => v.toFixed(3)).join(', ')}), 1.0);
+  vN = normalMatrix * mat3(instanceMatrix) * normal;
+  vV = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uFlockTime;
+uniform float uLight;
+varying vec3 vN;
+varying vec3 vV;
+varying float vWet;
+${FILM}
+void main() {
+  if (vWet < 0.5) discard;
+  vec4 c = film(normalize(vN), normalize(vV), uFlockTime * 0.8, uLight);
+  gl_FragColor = vec4(c.rgb, min(c.a, 1.0));
+  #include <colorspace_fragment>
+}`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), mat, n);
+  m.instanceMatrix = matrices;
+  m.frustumCulled = false;
+  m.visible = false;
+  m.renderOrder = 6;
+  m.name = 'flock-bubbles';
   return m;
 }
 
@@ -194,6 +245,7 @@ export interface FlockGround {
  */
 export class Flock {
   readonly mesh: THREE.InstancedMesh;
+  private readonly bubbles: THREE.InstancedMesh;
   private readonly n: number;
   /** Followers flown (at most Config.flock.visible). */
   private count = 0;
@@ -224,14 +276,28 @@ export class Flock {
     this.mesh.count = 0;
     // Instances move every frame; bounds computed once would cull them wrongly.
     this.mesh.frustumCulled = false;
+    this.bubbles = bubbleMesh(this.n, this.mesh.instanceMatrix);
+    this.mesh.add(this.bubbles);
     this.off = new Float32Array(this.n * 3);
     this.vel = new Float32Array(this.n * 3);
     this.flapFor = new Float32Array(this.n);
   }
 
-  /** Whether the birds wear diving helmets (a level's `helmet`). */
-  setHelmets(on: boolean): void {
-    flockHelmet.value = on ? 1 : 0;
+  /** Back in the air: no bubbles, no glow (a new level; `undersea` puts them on each frame). */
+  dry(): void {
+    this.bubbles.visible = false;
+    flockLive.value = 0;
+  }
+
+  /**
+   * Under the sea, each frame: a bubble of air round each head and wings that glow. Its surface, how dark it is and how much light is left (0..1).
+   */
+  undersea(surface: number, dark: number, light: number): void {
+    const B = Config.bubble;
+    this.bubbles.visible = true;
+    flockSurface.value = surface;
+    flockLight.value = 0.35 + 0.65 * light;
+    flockLive.value = B.markDay + (B.markDark - B.markDay) * dark;
   }
 
   /** The kept flock (tints in the order they joined); the newest fly. Snaps them to place. */
@@ -354,7 +420,7 @@ export class Flock {
     }
     // The perched stray is drawn from the last slot: move it down to just after the followers.
     if (this.perched && this.count < this.n - 1) this.copyInstance(this.n - 1, this.count);
-    this.mesh.count = this.count + (this.perched ? 1 : 0);
+    this.bubbles.count = this.mesh.count = this.count + (this.perched ? 1 : 0);
     this.mesh.instanceMatrix.needsUpdate = true;
     this.bird.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;

@@ -33,11 +33,11 @@ export const seaUniforms = {
   uOut: { value: 0 },
   uHaze: { value: new THREE.Color() },
   uHazeAt: { value: new THREE.Vector2(200, 1000) },
-  /** The bird, the way it looks, and its helmet's lamp. */
+  /** The bird, the way it looks, and the light its marks throw round it. */
   uBird: { value: new THREE.Vector3() },
-  uLampDir: { value: new THREE.Vector3(0, 0, 1) },
-  uLamp: { value: new THREE.Color() },
-  uLampReach: { value: 95 },
+  uShineDir: { value: new THREE.Vector3(0, 0, 1) },
+  uShine: { value: new THREE.Color() },
+  uShineReach: { value: 95 },
   /** Living light: its strength, and how far round the bird it wakes. */
   uGlow: { value: 1 },
   uWake: { value: 34 },
@@ -62,9 +62,9 @@ uniform float uOut;
 uniform vec3 uHaze;
 uniform vec2 uHazeAt;
 uniform vec3 uBird;
-uniform vec3 uLampDir;
-uniform vec3 uLamp;
-uniform float uLampReach;
+uniform vec3 uShineDir;
+uniform vec3 uShine;
+uniform float uShineReach;
 uniform float uGlow;
 uniform float uWake;
 // The share of the light over the sea that is left at height y.
@@ -83,6 +83,8 @@ vec3 seaColor(vec3 dir) {
 }
 // How much of what lies d metres off the water between has taken.
 float seaVeil(float d) { float k = d / uSight; return 1.0 - exp(-k * (0.35 + k)); }
+// The bird's glow is strongest the way it looks (dir: from the bird), and faint behind it.
+float shineAhead(vec3 dir) { return 0.3 + 0.7 * smoothstep(-0.1, 0.95, dot(dir, uShineDir)); }
 vec3 seaFog(vec3 col, vec3 w) {
   vec3 to = w - cameraPosition;
   float d = length(to);
@@ -108,7 +110,7 @@ float caustic(vec2 p) {
 
 /**
  * Put a built-in material under the sea: its light fades and blues with its own depth, ripples
- * of light run over what faces up near the surface, the helmet's lamp reaches it, and the water
+ * of light run over what faces up near the surface, the bird's own glow reaches it, and the water
  * veils it with distance. Composes with the material's earlier patches; returns the same one.
  */
 export function withSea<T extends THREE.Material>(m: T): T {
@@ -148,14 +150,14 @@ export function withSea<T extends THREE.Material>(m: T): T {
   }
   reflectedLight.directDiffuse *= uUnSun * left * (1.3 + net * uCaustics * 4.5);
   reflectedLight.indirectDiffuse *= uUnSky * mix(vec3(uDark * 0.55, uDark * 0.9, uDark * 1.25), vec3(1.0), left);
-  // The helmet's lamp: a soft warm cone ahead of the bird, gone with distance.
-  vec3 toLamp = uBird - vSea;
-  float lampD = length(toLamp);
-  toLamp /= max(lampD, 0.01);
-  float cone = smoothstep(0.72, 0.97, dot(-toLamp, uLampDir));
-  float fall = (1.0 - smoothstep(0.25, 1.0, lampD / uLampReach)) / (1.0 + lampD * lampD * 0.0011);
-  float faced = 0.35 + 0.65 * max(dot(seaN, toLamp), 0.0);
-  reflectedLight.directDiffuse += diffuseColor.rgb * uLamp * cone * fall * faced;
+  // The bird's own glow: a soft pool all round it, reaching farther ahead.
+  vec3 toBird = uBird - vSea;
+  float birdD = length(toBird);
+  toBird /= max(birdD, 0.01);
+  float cone = shineAhead(-toBird);
+  float fall = (1.0 - smoothstep(0.25, 1.0, birdD / uShineReach)) / (1.0 + birdD * birdD * 0.0011);
+  float faced = 0.35 + 0.65 * max(dot(seaN, toBird), 0.0);
+  reflectedLight.directDiffuse += diffuseColor.rgb * uShine * cone * fall * faced;
 }`,
       )
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = seaFog(gl_FragColor.rgb, vSea);');
@@ -166,7 +168,8 @@ export function withSea<T extends THREE.Material>(m: T): T {
 
 const ABYSS_DAY = new THREE.Color('#0a2c55');
 const ABYSS_NIGHT = new THREE.Color('#071636');
-const LAMP = new THREE.Color('#ffe2ac');
+/** Pale enough that what it falls on keeps its own colours. */
+const SHINE = new THREE.Color('#b9f2ea');
 const white = new THREE.Color('#ffffff');
 
 /**
@@ -181,9 +184,9 @@ export class Sea implements Undersea {
   sun = 1;
   sky = 1;
   eyeOut = false;
-  /** 0..1: how dark it is where the bird swims (depth or night): the lamp and the glow follow. */
+  /** 0..1: how dark it is where the bird swims (depth or night): the glow follows. */
   gloom = 0;
-  private lamp = 0;
+  private shine = 0;
   private readonly tmp = new THREE.Color();
   private readonly dir = new THREE.Vector3(0, 0, 1);
 
@@ -191,9 +194,9 @@ export class Sea implements Undersea {
     return Config.deep.surface;
   }
 
-  /** 0..1: how far the helmet's lamp is lit. */
+  /** 0..1: how far the bird's marks are lit. */
   get lit(): number {
-    return this.lamp;
+    return this.shine;
   }
 
   frame(dt: number, time: number, day: DayCycle, bird: THREE.Vector3, dir: THREE.Vector3): void {
@@ -238,15 +241,16 @@ export class Sea implements Undersea {
     this.far = u.uSight.value * 2.1;
 
     const want = depth > 0 ? smoothstep(0.45, 0.8, this.gloom) : 0;
-    this.lamp += (want - this.lamp) * (1 - Math.exp(-1.6 * dt));
-    // Tipped down a little, as a lamp is worn: it finds the ground the bird flies over.
+    // (Time stands still: paused, or set down here. Then it is as lit as it will be.)
+    this.shine += (want - this.shine) * (dt > 0 ? 1 - Math.exp(-1.6 * dt) : 1);
+    // Tipped down a little, so it finds the ground the bird flies over.
     this.dir.copy(dir);
     this.dir.y -= 0.24;
     this.dir.normalize();
     u.uBird.value.copy(bird);
-    u.uLampDir.value.copy(this.dir);
-    u.uLamp.value.copy(LAMP).multiplyScalar(D.lamp * this.lamp);
-    u.uLampReach.value = D.lampReach;
+    u.uShineDir.value.copy(this.dir);
+    u.uShine.value.copy(SHINE).multiplyScalar(D.shine * this.shine);
+    u.uShineReach.value = D.shineReach;
     u.uGlow.value = D.glow;
     u.uWake.value = D.wake;
   }

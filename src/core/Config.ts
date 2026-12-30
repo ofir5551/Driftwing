@@ -1107,6 +1107,15 @@ export const Config = {
     dust: 260, // motes drifting round the camera (they show the speed)
     reach: 0.92, // share of the draw distance at which scenery has shrunk away
   },
+  // The birds under the sea (player/Bubble.ts, player/LivingLight.ts; live).
+  bubble: {
+    spring: 150, // 1/s^2, how tightly the bubble round a bird's head keeps its shape
+    damp: 5, // 1/s, how soon it stops trembling
+    kick: 26, // how hard a stroke of the wings sets it trembling
+    markDay: 0.22, // brightness of the glowing marks in full daylight ...
+    markDark: 2.1, // ... and in the dark (over 1: bloom haloes them)
+    bandSpeed: 1.5, // wing lengths per s a stroke's band of light runs out
+  },
   deep: {
     farRes: 10, // ground quads per chunk side beyond lodDistance
     // The bird's flight under water (World.air, on top of its own tuning; live).
@@ -1180,15 +1189,15 @@ export const Config = {
     sightDeep: 215, // ... down in the abyss
     caustics: 0.95, // strength of the rippling light on the reef
     beams: 0.5, // brightness of the sunbeams slanting down
-    lamp: 2.1, // brightness of the helmet's lamp in the dark
-    lampReach: 95, // m
+    shine: 2.8, // brightness of the light the bird's own marks throw round it in the dark
+    shineReach: 62, // m
     glow: 1.7, // brightness of the living light (over 1: bloom haloes it)
     wake: 34, // m round the bird within which the dark seabed lights up
     motes: 620, // plankton drifting round the camera
     muffle: 0.42, // how far the water muffles the sound (0: not at all)
     windows: 2.2, // brightness of the lit portholes after dark
     reach: 0.74, // share of the draw distance at which scenery has shrunk away
-    bubbles: 5, // per s from the helmet's valve
+    bubbles: 5, // per s slipping from the bird's bubble of air
   },
   maple: {
     // Plan (read when a level is created).

@@ -151,7 +151,7 @@ export interface Undersea {
   /** What is left of the sun and of the sky's light where the bird is (0..1). */
   sun: number;
   sky: number;
-  /** 0..1: how far the birds' helmet lamps are lit. */
+  /** 0..1: how dark it is where the bird is: how far its marks are lit. */
   readonly lit: number;
 }
 
@@ -247,8 +247,8 @@ export interface LevelDef {
    * sky, water and clouds are not drawn.
    */
   readonly space?: boolean;
-  /** Birds wear a diving helmet here (the player's, its flock and the waiting stray). */
-  readonly helmet?: boolean;
+  /** Under the sea: every bird has a bubble of air round its head and marks that glow. */
+  readonly undersea?: boolean;
   /** Share of the usual wash of colour over the darkest parts (default 1; space stays black). */
   readonly shadowTint?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */

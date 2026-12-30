@@ -25,7 +25,7 @@ import { Streams } from './Streams';
 import { Waters } from './Waters';
 
 const STEP = 1 / 60;
-/** m: the bird's own size against walls (its helmet's, near enough), and the lens'. */
+/** m: the bird's own size against walls (its bubble's, near enough), and the lens'. */
 const BIRD = 1.6;
 const LENS = 1.6;
 /** m under the bird a lantern's foot is taken to be, over water too deep to stand it in. */
@@ -39,7 +39,7 @@ const BUBBLE = new THREE.Color();
 const SPRAY = new THREE.Color('#f2fbff');
 
 /**
- * Whalesong Deep as a World: a flight under the sea in a diving helmet. The land, its gardens
+ * Whalesong Deep as a World: a flight under the sea in a bubble of air. The land, its gardens
  * and wrecks come from `DeepLayout`; `Sea` holds the light at every depth and `Waters` the
  * water itself. The bird swims rather than flies (`air`: long strokes and glides, up and down as
  * freely as along, borne up a little), currents carry it off (`Drift`), jellyfish toss it up like
@@ -178,7 +178,7 @@ export class DeepWorld implements World {
     this.time = time;
     this.layout.time = time;
     this.sea.frame(dt, time, day, this.at, this.dir);
-    this.waters.frame(dt, time, day, this.sea, this.at, this.dir);
+    this.waters.frame(dt, time, day, this.sea, this.at);
     this.decor.frame(time, day, this.sea.gloom, this.at.x, this.at.z, this.items);
     this.streams.frame(this.at.x, this.at.z, this.drift.hold);
     this.hush = 0.55 - 0.4 * this.drift.hold;
@@ -188,7 +188,7 @@ export class DeepWorld implements World {
     this.spray.update(dt, this.halfHeight);
   }
 
-  /** Bubbles from the helmet's valve, a breath at a time, and more with every stroke. */
+  /** Bubbles slipping from the bird's own, a breath at a time, and more with every stroke. */
   private breathe(dt: number): void {
     const D = Config.deep;
     if (dt <= 0) return;

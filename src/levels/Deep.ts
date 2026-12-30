@@ -89,7 +89,7 @@ const P = {
 
 const DEEP_SKY: SkyKey[] = DAY_SKY.map((k) => ({ ...k, p: P[k.name as keyof typeof P] }));
 
-/** Under the sea in a diving helmet: sunlit reefs, whales, and the glowing dark below. */
+/** Under the sea in a bubble of air: sunlit reefs, whales, and the glowing dark below. */
 export const Deep: LevelDef = {
   id: 'deep',
   name: 'Whalesong Deep',
@@ -99,7 +99,7 @@ export const Deep: LevelDef = {
   music: DEEP_MUSIC,
   backdrop: 'none',
   space: true,
-  helmet: true,
+  undersea: true,
   shadowTint: 0.5,
   // The clouds a leap comes out under ride over the sea's own surface.
   cloudLift: 240,

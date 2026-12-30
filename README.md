@@ -352,9 +352,10 @@ you back to choose again).
 | ![Ice](docs/screenshots/orbit-ice.jpg)         | ![Night](docs/screenshots/orbit-night.jpg) |
 
 - **Whalesong Deep**: under the sea, slow and buoyant: long swimming strokes, and currents that carry you
-  along the reef walls and through the arches. Every bird wears a brass diving helmet,
-  with glass blown to fit its bill and a lamp that lights as the water darkens (your flock wear
-  theirs too). It opens over a sunlit reef, under the rippling mirror of the surface, with a
+  along the reef walls and through the arches. Every bird takes a
+  shimmering bubble of air down round its head, which bursts when you leap out of the sea and
+  gathers again as you dive back in, and the deeper you go the brighter its wings glow (your
+  flock's too). It opens over a sunlit reef, under the rippling mirror of the surface, with a
   coral arch ahead and a whale and her calf swimming over it. The land falls in steps: gardens
   of coral at the top, a terrace of tall swaying kelp half way down, and at the bottom the
   abyss, where almost no sun comes and everything makes its own light: lantern corals, glowing
@@ -540,7 +541,7 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   The level brings its own air (`World.air`), added to the bird's own way of flying.
 - **Whalesong Deep**: one patch over the shared materials (`src/world/deep/sea.ts`) does the
   water: colours lose their reds with depth, everything fades into a sea lit from above, light
-  ripples on the floor, and the helmet's lamp brings the colours back near the bird. The surface
+  ripples on the floor, and the bird's own glow brings the colours back near it. The surface
   is one mesh seen from both sides, a mirror with a window of sky from below and a sea from
   above; the shared sky and clouds are only drawn while the eye is out of the water.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.

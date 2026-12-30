@@ -273,12 +273,12 @@ void main() {
   float l = seaLight(w.y);
   vec3 left = vec3(pow(l, 1.35), pow(l, 0.86), pow(l, 0.7));
   float lit = 0.42 + 0.58 * max(nrm.y, 0.0) + 0.35 * max(dot(nrm, uSunDir), 0.0);
-  vec3 toLamp = uBird - w;
-  float ld = max(length(toLamp), 0.1);
-  float lamp = smoothstep(0.72, 0.97, dot(-toLamp / ld, uLampDir)) * (1.0 - smoothstep(20.0, uLampReach, ld));
+  vec3 toBird = uBird - w;
+  float ld = max(length(toBird), 0.1);
+  float shine = shineAhead(-toBird / ld) * (1.0 - smoothstep(8.0, uShineReach, ld));
   // Silver flanks flash as they turn through the light.
   float flash = pow(max(dot(nrm, normalize(uSunDir + normalize(cameraPosition - w))), 0.0), 18.0) * l;
-  vCol = aHue.rgb * color * ((uGlint * 1.05 + uShallow * 0.35) * left * lit + vec3(uDark) * uDeep * 2.0 + uLamp * lamp * 0.7);
+  vCol = aHue.rgb * color * ((uGlint * 1.05 + uShallow * 0.35) * left * lit + vec3(uDark) * uDeep * 2.0 + uShine * shine * 0.7);
   vCol += uGlint * flash * 0.8;
   float dark = 1.0 - l * uDaylight * 1.6;
   vShine = aHue.a * smoothstep(0.1, 0.7, dark) * smoothstep(0.02, 0.0, abs(position.y + 0.02) - 0.05);

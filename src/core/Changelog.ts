@@ -28,7 +28,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     items: [
       'Feature: New level — Whalesong Deep, under the sea: glide over coral reefs, through forests of kelp and down into the dark, where jellyfish and lantern corals light the way and the whales sing. Fly up hard at the surface and you leap right out of the water.',
       'Feature: Down there you swim: every wingbeat is a long stroke that glides away slowly, you climb and dive as steeply as you like, and with your hands off you drift toward the light. Slip into a current and it carries you along the reef walls and through the arches until you steer out.',
-      'Feature: Every bird has a brass diving helmet for it, made to fit its own bill, with a lamp that lights as the water darkens. Your flock wear theirs too.',
+      'Feature: Every bird takes a shimmering bubble of air down with it. It trembles as you swim, bursts when you leap out and gathers again as you dive back in. The deeper you go, the brighter your wings glow, and your flock’s with them.',
     ],
   },
   {

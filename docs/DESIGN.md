@@ -1769,11 +1769,17 @@ that glow and fade in the sand, jellyfish, lit windows. A glide from the reef to
 a sunset one can fly back up from. The bird itself is dimmed far less than the scenery, so it
 always reads.
 
-The helmet (`player/Helmet.ts`): every species wears one here, made to its measure from its
-`BirdShape`: brass shell and collar, rivets, portholes at the eyes, a clear dome blown over the
-bill (a crane's is long), a valve that bubbles, and a lamp on the brow. The lamp lights by
-itself as the water darkens and paints a warm pool on what is near, in its true colours. The
-flock wear them too. `LevelDef.helmet` puts them on; any level could.
+What the birds wear (`LevelDef.undersea`; every species, the flock and the waiting stray):
+
+- A bubble of air round the head (`player/Bubble.ts`), blown to the measure of the `BirdShape`,
+  bill and all (a crane's is an egg): a thin film, clear in the middle, with a soap bubble's bands
+  of colour at the rim. It trembles at every stroke, bursts as the bird leaps out of the sea and
+  gathers again, wobbling, as it comes back in.
+- Living light (`player/LivingLight.ts`): rows of dots along the wings and down the back, a fine
+  line down each long feather. Hardly there in daylight, bright in the dark; a brighter band runs
+  out along the wings at every stroke. It is painted per pixel from an attribute on the bird's own
+  parts (`aMark`), so it moves with every feather. It also throws a soft pool of pale light round
+  the bird (`shine` in `sea.ts`), reaching farther ahead, which brings nearby colours back.
 
 How it flies: it swims, light and dreamy, never heavy. (`World.air`, `Config.deep.air`.)
 
@@ -1795,7 +1801,7 @@ one that let go doesn't catch again until the bird is clear of it. They keep cle
 solid, the jellyfish and the whales' ways. Close to the eye the threads are faint, so a ride is a
 shimmer round the bird, not a rush of lines.
 
-The leap (`breach`): over the surface nothing holds up a bird in a brass helmet, so it flies a
+The leap (`breach`): over the surface nothing holds the bird up, so it flies a
 dolphin's arc, thrown by the climb it came out with (8 to 24 m/s up): out, over and back in nose
 first, about three seconds. The arc is steered through the input, so the nose follows by the
 flight model's own springs, and left and right stay the player's. The sky, the clouds and the
@@ -1808,7 +1814,7 @@ lantern jellyfish, whose bells toss a bird that lands on them.
 
 Life: pods of whales on wide circles, a calf at the mother's flank, singing in long phrases one
 hears from 260 m; schools of fish that stream or wheel in a ball and part round the bird;
-mantas, turtles; bubbles from the helmet.
+mantas, turtles; small bubbles slipping from the bird's own.
 
 Landmarks (`DeepLayout`, pure; at most one per 440 m cell, by step): coral arches and leaning
 spires on the reef; houses of round cabins on legs with lit portholes, galleons broken in two,
@@ -1831,7 +1837,7 @@ ribbons ever go.
 Music: a steel tongue drum (`tongue`) over a deep sine pad at 51 bpm, all but the slowest, no
 beat, a long reverb, muffled a little by the water. The whales sing over the top of it.
 
-- Code: `world/deep/`, `player/Helmet`; `World.sea`, `World.song`; `LevelDef.helmet`; the
+- Code: `world/deep/`, `player/Bubble`, `player/LivingLight`; `World.sea`, `World.song`; `LevelDef.undersea`; the
   `breach` event; `Air`'s `ease`, `tempo`, `lift` and `stroke`; `tongue` in `Music`, `whale` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 490-650k triangles, 120-185 draw calls;
   about 250k on Low. The reef is the costliest place, its corals and its ground about equally.
@@ -3245,9 +3251,10 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   left out, as the Atolls have them.
 - Its leap is a thrown arc, not flight: gliding on over the waves would have made it a second
   Atoll. A leap that always comes back down keeps the level under the sea, and needs no rule.
-- The helmets are on every bird and cannot be taken off here: they are the joke and the charm of
-  it. The dome is clear and the bill stays in sight, so each species is still itself.
-- The lamp is painted in the scenery's shaders, not a real light: one more light would have cost
+- The birds first wore brass diving helmets with a lamp. They were heavy where the flight had
+  become light, and hid each species' head from the chase camera. A bubble hides nothing, and the
+  light belongs to the bird, as everything else that shines down there makes its own.
+- That light is painted in the scenery's shaders, not a real light: one more light would have cost
   every material in the level, and this one can also give colours back their red.
 - The painterly pass tints the darkest pixels with the level's light, which turned space slate
   blue; `shadowTint` turns that down for this level only.

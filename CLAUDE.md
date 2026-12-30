@@ -108,7 +108,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `player/FlightModel.ts`: pure arcade glide physics; a bird's `FlightTuning` (its
   `Config.species` entry) scales it, neutral for the Tern, and a level's `Air` on top. `Bird.ts` visuals only: one rig built
   from a `BirdShape.ts` and repainted from a `Plumage.ts` palette. `Species.ts`: the birds (shape,
-  plumage, tuning). `Helmet.ts`: the diving helmet, fitted to any `BirdShape`. `ChaseCamera.ts` polar springs. `fx/TrailStyle.ts`: wingtip trail colours.
+  plumage, tuning). `Bubble.ts`, `LivingLight.ts`: under the sea, the bubble round a bird's head (fitted to any `BirdShape`) and the glowing marks on its feathers. `ChaseCamera.ts` polar springs. `fx/TrailStyle.ts`: wingtip trail colours.
 - `world/Rise.ts`: `withRise`, instances that grow out of the ground with the eye's distance, so
   nothing pops at the edge of its reach (hold them a refill's flight past it). With it, for a
   dense forest: `Trees`' `slices` (trees out of view aren't drawn), `ChunkOptions.refresh` (refill
@@ -403,7 +403,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `currents` (pure: `Currents`, streams along the walls and through the arches, checked clear;
   `Drift`, riding one by steering through the input, stick against it to leave; `buoy`), `Streams`
   (draws them), `breach` (pure: `Breach`, the leap out through the surface as an arc steered through the input),
-  `sea` (the light: depth, veil, caustics, the helmets' lamp as shared uniforms and GLSL, `withSea`
+  `sea` (the light: depth, veil, caustics, the birds' own shine as shared uniforms and GLSL, `withSea`
   patches a material; also `World.sea`'s fog and sun), `Waters` (the surface from both sides with
   ripples, the open water behind everything, sunbeams, plankton, bubbles), `DeepScatter` (pure, per
   chunk: corals, kelp, fish schools, mantas and turtles; its cells must divide the chunk size),
@@ -411,8 +411,8 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   in lighter shapes, with contact shadows only; jellies that `spring`), `materials` (sway, swim,
   fish parting round the bird, jellies, landmarks washed by their own lamps), `shapes`, `land`,
   `DeepWisps` (arch and nave runs, rides down a current, swings, plunges, leaps on the bird's own arc, the run in to a
-  beacon), `finds`, `destinations`, `DeepWorld`. The helmets are `player/Helmet.ts`
-  (`LevelDef.helmet`, `Bird.setHelmet`, `Flock.setHelmets`); the whales' song is `World.song` and
+  beacon), `finds`, `destinations`, `DeepWorld`. The birds' bubbles and glow are `player/Bubble.ts`
+  and `player/LivingLight.ts` (`LevelDef.undersea`, `Bird.setUndersea`/`undersea`, `Flock.undersea`); the whales' song is `World.song` and
   `Sfx.whale`; the tongue drum is `Music`'s `tongue` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow

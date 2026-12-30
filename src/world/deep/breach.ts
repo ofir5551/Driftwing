@@ -4,7 +4,7 @@ import type { FlightInput, FlightState } from '../../player/FlightModel';
 
 /**
  * Leaping out through the sea's surface (pure, unit-tested). Under water the bird swims as it
- * likes; over the surface there is nothing to hold it up in its helmet, so it flies a dolphin's
+ * likes; over the surface there is nothing to hold it up, so it flies a dolphin's
  * arc: thrown on by the climb it left the water with, up, over, and back in nose first. The arc
  * is steered through the input, so the nose follows it by the flight model's own springs, and
  * turning left and right stays the player's.

@@ -299,6 +299,7 @@ describe('parseJourney', () => {
               'bayou',
               'orbit',
               'deep',
+              'paper',
             ].includes(id),
         ),
         found: [],

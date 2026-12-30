@@ -412,6 +412,8 @@ export const Config = {
     orbit: { shadows: 0.72, clouds: 0, shafts: 0.5 },
     // Under the sea the light is the sea's own (`deep` below: depth, ripples of light, beams).
     deep: { shadows: 0.45, clouds: 0, shafts: 0.35 },
+    // White paper takes every shadow, so soft ones; the clouds hang on threads and cast none.
+    paper: { shadows: 0.5, clouds: 0, shafts: 0.35 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1199,6 +1201,53 @@ export const Config = {
     reach: 0.74, // share of the draw distance at which scenery has shrunk away
     bubbles: 5, // per s slipping from the bird's bubble of air
   },
+  paper: {
+    // Plan (read when a level is created).
+    fold: 23, // m between the folds of the land (its facets' size)
+    foldJitter: 0.23, // share of that a fold's corners stray
+    chunk: 9, // folds per side of a streamed piece of land
+    flowerCell: 560, // m, grid cell that may hold one sleeping flower
+    flowerAhead: 300, // m from the spawn to the home flower
+    stem: 25, // m, a flower's stem
+    villageCell: 540, // m, grid cell that may hold one village of paper houses
+    villages: 0.62, // share of the cells that do (if the land is level enough)
+    treeCell: 11.5, // m, scatter grid for trees
+    canopy: 8, // m, a grove counts as soft ground this high
+    roofs: 9, // m, so do a village's roofs
+    // Paint (PaintMap; live but for the first two).
+    cells: 256, // cells per side of the painted window the shaders see (a power of two)
+    cell: 8, // m, a cell of paint
+    brush: 27, // m, the least radius of the colour that comes off the bird's wings ...
+    brushHigh: 0.32, // ... and this much more per m of height
+    brushMax: 58, // m, the most
+    brushRate: 2.6, // 1/s the colour comes up under the bird
+    drops: 6, // drops of paint a flap throws ahead
+    dropReach: 15, // m, the blot a drop makes where it lands
+    rollDrops: 22, // drops a roll flings out to both sides
+    splash: 130, // m, the most a dive's pull-out splashes
+    wispReach: 21, // m, the blot a gathered wisp makes
+    wave: 440, // m a flower's colour runs out over the land ...
+    waveTime: 7, // s ... in this long
+    waveBand: 46, // m over which it comes up behind the front
+    // A flower opening (Flowers).
+    wake: 105, // m off, a sleeping flower begins to open
+    wakeHigh: 95, // m over its heart, the highest a passing bird still wakes it
+    openTime: 2.1, // s its petals take
+    burstAt: 0.72, // share of the way open at which its colour bursts out (if the bird is there)
+    burstNear: 34, // m, how near the bird must come for the burst; or the petals open fully
+    toss: 17, // m/s the burst throws the bird up ...
+    tossTime: 1.7, // s ... for this long
+    // Look (live).
+    tint: 1, // how strong the colours are
+    glow: 0.32, // how much painted land shines by itself after dark
+    front: 1.5, // brightness of the wave's running edge
+    crease: 0.07, // how much a fold shows as a line
+    clouds: 34, // paper clouds on their threads (scaled by the quality's particles)
+    lamps: 1, // brightness of windows and hearts after dark
+    petals: 260, // paper petals thrown up by a burst (scaled by the quality's particles)
+    detail: 300, // m within which trees use their finer folds
+    reach: 0.74, // share of the draw distance at which trees and houses have shrunk away
+  },
   maple: {
     // Plan (read when a level is created).
     riverScale: 0.0007, // frequency of the river noise: a valley every ~800 m
@@ -1396,8 +1445,9 @@ export const Config = {
     glacier: 4800,
     bayou: 5050,
     orbit: 5300,
-    deep: 5550, // the newest level, just before the final bird
-    phoenix: 5800, // the final bird, the end of the track (later birds go before it)
+    deep: 5550,
+    paper: 5800, // the newest level, just before the final bird
+    phoenix: 6050, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

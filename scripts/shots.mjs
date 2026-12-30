@@ -9,6 +9,16 @@ const out = process.argv[3] ?? 'docs/screenshots';
 const only = process.argv[4] ?? '';
 mkdirSync(out, { recursive: true });
 
+// Unpainted Valley's flowers round the start.
+const PAPER_ROUND = [
+  [0, 0],
+  [0, 1],
+  [1, 0],
+  [-1, 0],
+  [1, 1],
+  [-1, 1],
+];
+
 const shots = [
   { name: 'title', query: '?time=0.06', wait: 3500 },
   { name: 'day', query: '?autopilot&time=0.3', wait: 7000 },
@@ -549,6 +559,59 @@ const shots = [
     wait: 3000,
     place: { x: 0, y: 249, z: 430, yaw: 0.2, pitch: 0.12, phase: 0.5 },
   },
+  // Unpainted Valley (default seed). `open` lists flowers (their cells) already in bloom.
+  { name: 'paper-title', query: '?level=paper&journey=5900', wait: 7000 },
+  {
+    name: 'paper-bloom',
+    query: '?level=paper&autopilot',
+    wait: 2500,
+    place: {
+      x: 0,
+      y: 62,
+      z: 130,
+      yaw: 0.02,
+      pitch: -0.12,
+      phase: 0.24,
+      open: [[0, 0]],
+      since: 1.3,
+    },
+  },
+  {
+    name: 'paper-village',
+    query: '?level=paper&autopilot',
+    wait: 2500,
+    place: { x: 95, y: 34, z: 300, yaw: 0.9, pitch: -0.1, phase: 0.3, open: [[0, 0]], since: 9 },
+  },
+  {
+    name: 'paper-colours',
+    query: '?level=paper&autopilot',
+    wait: 2500,
+    place: {
+      x: -250,
+      y: 190,
+      z: -150,
+      yaw: 0.35,
+      pitch: -0.28,
+      phase: 0.24,
+      open: PAPER_ROUND,
+      since: 7,
+    },
+  },
+  {
+    name: 'paper-night',
+    query: '?level=paper&autopilot',
+    wait: 2500,
+    place: {
+      x: 60,
+      y: 60,
+      z: 180,
+      yaw: -0.35,
+      pitch: 0.05,
+      phase: 0.86,
+      open: PAPER_ROUND,
+      since: 7,
+    },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {
@@ -581,6 +644,16 @@ const shots = [
 function place(p) {
   const g = window.__dw;
   g.setMode('paused');
+  // Unpainted Valley: flowers opened `since` seconds ago, their paint run out over the land.
+  for (const [i, j] of p.open ?? []) {
+    const f = g.world.layout.flower(i, j);
+    const s = { ...g.flight, x: f.x, y: f.heart + 16, z: f.z, yaw: 0, flapped: false };
+    g.world.flowers.wake(f);
+    for (let k = 0; k < (1.6 + p.since) * 60; k++) {
+      s.z = f.z + Math.max(0, k / 60 - 1.6) * 25;
+      g.world.assist(s, {});
+    }
+  }
   Object.assign(g.flight, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch ?? 0, bank: 0 });
   g.flight.pitchSpring.x = p.pitch ?? 0;
   for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'bank']) g.prev[k] = g.flight[k];

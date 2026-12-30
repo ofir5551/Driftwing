@@ -67,6 +67,11 @@ export class Hud {
     return this.toastTimer > 0;
   }
 
+  /** Over a nearly white level the words get a dark edge instead of their glow. */
+  setPale(on: boolean): void {
+    document.body.classList.toggle('pale-ground', on);
+  }
+
   toast(text: string, seconds = 3): void {
     // A notice cut short goes back to the front of the queue.
     if (this.showingNotice && this.toastTimer > 1) this.notices.unshift(this.toastEl.textContent);

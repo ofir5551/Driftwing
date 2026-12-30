@@ -15,6 +15,7 @@ import {
   JERUSALEM_KEYS,
   KARST_KEYS,
   MAPLE_KEYS,
+  PAPER_KEYS,
   ORBIT_KEYS,
   PEAKS_KEYS,
   RINGMOON_KEYS,
@@ -40,7 +41,8 @@ export type Voice =
   | 'crystal'
   | 'clarinet'
   | 'rhodes'
-  | 'tongue';
+  | 'tongue'
+  | 'musicbox';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -431,5 +433,24 @@ export const DEEP_MUSIC: MusicStyle = {
   droneFifth: 0.5,
   reverb: 1.6,
   arp: { pattern: [0, 3, 5, 2, 4, 7, 5, 3], perStep: 1, octave: 0 },
+  pulse: 0,
+};
+
+/**
+ * Unpainted Valley: a music box somebody left open on the paper. Small bright tines, an octave
+ * twin a hair late on some, over a warm breath of a pad; a wound-up little arpeggio that comes
+ * with flow, as if the colours were turning the handle.
+ */
+export const PAPER_MUSIC: MusicStyle = {
+  keys: PAPER_KEYS,
+  bpm: 76,
+  progression: [0, 3, 4, 2, 0, 1, 3, 4],
+  voice: 'musicbox',
+  density: 0.95,
+  grace: 0.08,
+  pad: { wave: 'triangle', detune: 6, attack: 3.5, release: 5, level: 0.045 },
+  droneFifth: 0.3,
+  reverb: 1.1,
+  arp: { pattern: [0, 2, 4, 7, 5, 4, 2, 4], perStep: 1, octave: 12 },
   pulse: 0,
 };

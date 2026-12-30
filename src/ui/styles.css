@@ -537,6 +537,21 @@ body.steer-split .boost-btn {
   opacity: 0.85;
 }
 
+/* Over nearly white land (LevelDef.pale) cream words need a dark edge to stand on. */
+.pale-ground .card {
+  text-shadow:
+    0 0 2px rgba(52, 38, 78, 0.55),
+    0 1px 10px rgba(52, 38, 78, 0.75);
+}
+
+.pale-ground .toast,
+.pale-ground .trick-toast {
+  text-shadow:
+    0 0 2px rgba(52, 38, 78, 0.8),
+    0 1px 5px rgba(52, 38, 78, 0.6),
+    0 2px 22px rgba(52, 38, 78, 0.75);
+}
+
 .trick-toast {
   position: fixed;
   top: 31%;

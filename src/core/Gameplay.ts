@@ -138,6 +138,7 @@ export class Gameplay {
     game.onFrame((dt, time) => this.frame(dt, time));
     game.events.on('contact', (e) => this.onContact(e.kind, e.x, e.y, e.z, e.strength));
     game.events.on('level', () => this.onLevel());
+    this.hud.setPale(game.level.pale ?? false);
     game.events.on('flap', () => {
       this.flock.flap();
       if (this.game.species.tuning.embers > 0) this.emitEmberBurst(14, 1.4, 4.5);
@@ -419,6 +420,7 @@ export class Gameplay {
   /** New level: clear the old world's wisps, thermals and lanterns; the path restarts at the bird. */
   private onLevel(): void {
     const g = this.game;
+    this.hud.setPale(g.level.pale ?? false);
     this.wisps.reset();
     this.wisps.planner = g.world.planner;
     this.wisps.setGoal(null);
@@ -447,6 +449,7 @@ export class Gameplay {
     const scoring = g.mode === 'playing';
     this.wisps.update(dt, s.x, s.y, s.z, s.yaw, (w) => {
       this.glow.burst(14, w.x, w.y, w.z, 7, 0.8, 0.45, this.wispColor, 0, 1);
+      g.world.wisp?.(w.x, w.z);
       if (!scoring) return;
       const { lantern } = this.progress.collect();
       const p = this.progress;

@@ -45,6 +45,9 @@ import { OrbitLayout } from '../src/world/orbit/OrbitLayout';
 import { orbitFinds } from '../src/world/orbit/finds';
 import { DeepLayout } from '../src/world/deep/DeepLayout';
 import { deepFinds } from '../src/world/deep/finds';
+import { greatCranePose } from '../src/world/paper/cranes';
+import { paperFinds } from '../src/world/paper/finds';
+import { PaperLayout } from '../src/world/paper/PaperLayout';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -511,6 +514,33 @@ describe('Each level’s finds can be made', () => {
     expect(jump(24, 1)).toBe(true);
     expect(jump(24, 0)).toBe(false);
     expect(jump(12, 1)).toBe(false);
+  });
+
+  it('Unpainted Valley: beside the great crane once it flies, round the pinwheel, up in the stars', () => {
+    const L = new PaperLayout(SEED);
+    let since = -1;
+    const defs = paperFinds(L, () => since);
+    const p = { x: 0, y: 0, z: 0, yaw: 0, bank: 0, wing: 0 };
+    const beside = (): boolean => {
+      greatCranePose(L, since, p);
+      const { look } = tracker(defs.filter((d) => d.id === 'paper.crane'));
+      for (let i = 0; i < 40; i++) if (look(p.x + 20, p.y + 5, p.z)) return true;
+      return false;
+    };
+    expect(beside()).toBe(false); // asleep on its lake
+    since = 40;
+    expect(beside()).toBe(true);
+    const W = L.village(0, 0)!.wheels.reduce((a, b) => (b.s > a.s ? b : a));
+    const { look } = tracker(defs.filter((d) => d.id === 'paper.wheel'));
+    expect(circle(look, W.x, W.z, 26, W.y + 14)).toEqual(['paper.wheel']);
+    const high = (y: number, stars: number): boolean => {
+      const { look: l } = tracker(defs.filter((d) => d.id === 'paper.stars'));
+      for (let i = 0; i < 60; i++) if (l(0, y, 0, stars)) return true;
+      return false;
+    };
+    expect(high(180, 1)).toBe(true);
+    expect(high(180, 0)).toBe(false);
+    expect(high(120, 1)).toBe(false);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

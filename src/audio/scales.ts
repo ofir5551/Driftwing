@@ -281,6 +281,19 @@ export const DEEP_KEYS: DayKey[] = [
   { root: 57, mode: 'dorianPenta' }, // A, twilight
 ];
 
+/**
+ * Unpainted Valley: a music box's keys, all of them bright, each a step more coloured than the
+ * last: a plain open G at dawn, then warm major and lydian, and after dark the same notes made
+ * tender (dorian), never sad.
+ */
+export const PAPER_KEYS: DayKey[] = [
+  { root: 67, mode: 'susPenta' }, // G, dawn
+  { root: 65, mode: 'majorPenta' }, // F, day
+  { root: 62, mode: 'lydianPenta' }, // D, golden hour
+  { root: 64, mode: 'dominantPenta' }, // E, dusk
+  { root: 65, mode: 'dorianPenta' }, // F, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

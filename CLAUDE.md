@@ -14,7 +14,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted;
   a pill on the title, and it installs as its own app, "Driftwing Unlocked"), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -74,6 +74,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
   `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou), `Orbit` (Quiet Orbit), `Deep` (Whalesong Deep),
+  `Paper` (Unpainted Valley),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -414,6 +415,18 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   beacon), `finds`, `destinations`, `DeepWorld`. The birds' bubbles and glow are `player/Bubble.ts`
   and `player/LivingLight.ts` (`LevelDef.undersea`, `Bird.setUndersea`/`undersea`, `Flock.undersea`); the whales' song is `World.song` and
   `Sfx.whale`; the tongue drum is `Music`'s `tongue` voice.
+- `world/paper/`: a white folded-paper land the bird paints (`LevelDef.space`: its own sky, water and
+  clouds; `pale`: HUD words get a dark edge). `PaintMap` (pure: pigment and amount per 8 m cell,
+  a wrapping window round the bird; `brush`, `spread` for a blot or flood run out over time),
+  `pigments` (six palettes), `PaperLayout` (pure: a jittered lattice of flat facets, lakes, one
+  flower per cell, villages, groves; no solids), `Flowers` (pure: asleep, opening, burst),
+  `cranes` (pure poses), `PaperScatter` (pure, per 207 m piece), `paint` (`withPaint`: every
+  material reads the map at its instance's root, for its colour and how far it has unfolded;
+  vertex colours are roles, not colours: brightness, place in the palette, share left white),
+  `shapes`, `Land`, `PaperDecor`, `Blossoms`, `CraneFlock`, `Drops`, `PaperSky`, `PaperWater`,
+  `PaperWisps` (flower to flower), `finds`, `destinations` (flowers still asleep), `PaperWorld`
+  (flaps, rolls, dives and wisps (`World.wisp`) paint; `World.bloom` sounds a burst; a new flight
+  lays out a fresh sheet). The music box is `Music`'s `musicbox` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

@@ -22,6 +22,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.19.0',
+    date: '2026-12-30',
+    title: 'Unpainted Valley',
+    items: [
+      'Feature: New level — Unpainted Valley, a country folded out of white paper, and you are the brush. Colour runs off your wings wherever you fly, and trees, houses and tulips unfold as it reaches them.',
+      'Feature: Great paper flowers sleep there. Fly over one and it bursts open, tosses you up and floods the land with its colour, which your wings carry on to the next. Roll to fling paint wide, or pull out of a dive for one big splash.',
+      'Feature: Paper cranes wake and fly with you, the stars hang on threads, and every flight starts on a fresh sheet, so no two pictures are the same.',
+    ],
+  },
+  {
     version: '0.18.0',
     date: '2026-12-30',
     title: 'Whalesong Deep',

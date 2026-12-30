@@ -148,6 +148,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Whalesong Deep**: reefs, kelp and the dark under a warm sea. The buoyant one: slow and
   wondering, depth instead of height, light that goes out as you sink and life that lights up
   instead, whales for company, and the leap out into the air.
+- **Unpainted Valley**: a white country folded out of paper, waiting for colour. The one that
+  answers: wonder and play, nothing there until you fly over it, and at the end of a flight a
+  picture that is yours.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1842,6 +1845,58 @@ beat, a long reverb, muffled a little by the water. The whales sing over the top
 - Cost at the review's viewpoints (whole frame, High): 490-650k triangles, 120-185 draw calls;
   about 250k on Low. The reef is the costliest place, its corals and its ground about equally.
 
+## Unpainted Valley
+
+The one that answers. Every other level is a place to see; this one is blank until you fly it.
+Reference: origami, pop-up books, paper theatre. Opens on a clear morning, the light of a lamp
+on a sheet: warm from one side, cool in the folds, so white reads as white.
+
+The verb: you paint. (`PaintMap`, `Config.paper`.)
+
+- The bird is a brush: colour runs off its wings onto the land below, wide and faint from high
+  up, narrow and full when low. Flaps throw drops, a roll flings a wheel of them out to both
+  sides, a dive's pull-out makes one great splash, a gathered wisp a blot.
+- Giant flowers sleep on tall stems, one per 560 m cell, each showing its pigment at the tips.
+  Within 105 m one opens, sheet by sheet; as the bird passes its heart it bursts, tosses the bird
+  up and floods ~440 m with its pigment in fronts that run out over a few seconds. The wings carry
+  that pigment on. Two pigments that meet run into each other. Neighbours never share one, and
+  flying straight on meets all six.
+- What the paint reaches wakes: furled trees open, flat houses pop up, tulips open, pinwheels
+  turn. The paint at a thing's root is both its colour and how far it has unfolded, so nothing
+  needs its own state, and a front running over a village raises it house by house.
+- After a burst a flock of paper cranes goes up. The great crane sleeps on the home lake until the
+  first flower opens, then circles over it.
+- Nothing here can be spoiled: paint never covers what a flower did, never runs out, and each
+  flight starts on a fresh sheet. The land behind is forgotten beyond ~1 km.
+
+Plan (`PaperLayout`, pure): the land is a jittered lattice of folds, flat facets between creases,
+so `height` is exact to what is drawn; lakes lie in the low folds, tall ranges stand back from the
+opening. Everything standing is soft canopy; there are no solids. Trees, villages and meadows are
+scattered per 207 m piece.
+
+Colour: six pigments, each a palette of four (two meadows, a wood, an accent) chosen by hand,
+since shades of one hue came out muddy. Vertex colours are roles (brightness, place in the palette,
+share left white), and the shader looks the colour up.
+
+Light: paper lets light through, so its shaded side keeps some (`thin`); the clouds are lit evenly.
+Sky, water, clouds and the stars on threads are the level's own cut sheets (`LevelDef.space`), and
+the sky takes a wash of the colours below. `LevelDef.pale` gives words on screen a dark edge.
+
+Flight: ribbons go from flower to flower through their hearts, swaying where there is room so they
+leave a brushstroke, with some runs low over a village. A ribbon cut short by the wisp pool keeps its flower as
+the target for the next. Journeys lead to flowers still asleep. No solids, so no glances.
+
+Discoveries: on the wing with the great crane, a full turn round the tall pinwheel, up among
+the hung stars by night.
+
+Music: a music box (`musicbox`) at 76 bpm; a flower's burst is a rising run of it (`bloomed`) over
+the rustle of a sheet unfolding (`Sfx.unfold`).
+
+- Code: `world/paper/`; `World.bloom`, `World.wisp`, `LevelDef.pale`; `musicbox` in `Music`,
+  `unfold` in `Sfx`.
+- Cost at the review's viewpoints (whole frame, High): 175-195k triangles, ~140 draw calls. The
+  paint takes ~0.1 ms a frame on the CPU, ~0.5 ms while a flower floods.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2149,7 +2204,8 @@ earlier than first planned, since new birds are the heart of it.
 | 5050 | **Firefly Bayou**                              |                   17 |
 | 5300 | **Quiet Orbit**                                |                   18 |
 | 5550 | **Whalesong Deep**                             |                   19 |
-| 5800 | **Phoenix** (and its own plumage): the end     |                   20 |
+| 5800 | **Unpainted Valley**                           |                   20 |
+| 6050 | **Phoenix** (and its own plumage): the end     |                   21 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3258,3 +3314,16 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   every material in the level, and this one can also give colours back their red.
 - The painterly pass tints the darkest pixels with the level's light, which turned space slate
   blue; `shadowTint` turns that down for this level only.
+- Unpainted Valley came from asking what made Orbit and the Deep stand out: a new verb, not new
+  scenery. Theirs change how the bird moves; this one leaves the flight alone and changes what
+  flying does to the world.
+- Painting by flying over alone would not be enough: a bird's own track is too thin to change a
+  view. So a flower's flood is the reward, and the brush is the texture between.
+- The paint is one map read by every material rather than state per tree: a front crossing a wood
+  costs the same as a still one, and nothing pops when a piece streams in already painted.
+- The sheet is not saved and starts white each flight: opening the first flower on blank paper is
+  the level's best moment, and a finished picture would have used it up.
+- Its ribbons may pass a flower rather than come round for another try: circling back crossed
+  their own wisps, and the bot gathered 129 in two minutes instead of over 200.
+- Unpainted Valley joined the journey at 5800 light, after Whalesong Deep, and moved the Phoenix
+  to 6050. Granted unlocks stay granted.

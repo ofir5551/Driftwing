@@ -516,6 +516,18 @@ export class Sfx {
       this.burst('lowpass', 180, 720, 0.8, 0.16, 2.4, 0.22);
   }
 
+  /** A giant paper flower bursting open (`near` 0..1): a deep soft whump, then paper fluttering. */
+  unfold(near: number): void {
+    this.burst('lowpass', 260, 70, 0.9, 0.3 * near, 1.1, 0.03);
+    this.burst('bandpass', 700, 3400, 0.8, 0.13 * near, 2.4, 0.18);
+    // The flutter: short dry flaps, further and further apart.
+    let at = 0.12;
+    for (let k = 0; k < 9; k++) {
+      this.burst('highpass', 2600, 1500, 0.8, 0.05 * near * (1 - k / 11), 0.07, 0.008, at);
+      at += 0.045 + k * 0.016 + Math.random() * 0.03;
+    }
+  }
+
   contact(kind: 'ground' | 'water', strength: number): void {
     const ctx = this.engine.ctx;
     if (!ctx || ctx.currentTime - this.lastSplash < 0.3) return;

@@ -373,6 +373,25 @@ you back to choose again).
 | **A galleon among the kelp**              | **Out through the surface**               |
 | ![Wreck](docs/screenshots/deep-wreck.jpg) | ![Leap](docs/screenshots/deep-leap.jpg)   |
 
+- **Unpainted Valley**: a country folded out of white paper, and you are the brush. Wherever you
+  fly, colour runs off your wings into the land below. Huge folded flowers sleep here and there:
+  fly up to one and it opens, sheet by sheet, then bursts as you pass over its heart, tosses you
+  up, and floods the land for hundreds of metres with its own pigment, which your wings carry on
+  from there. What the paint reaches unfolds: trees open out of their folds, houses pop up in
+  their villages, tulips open, pinwheels turn and paper cranes shake themselves loose and fly.
+  Wisps splash where you gather them, a barrel roll flings paint wide, and pulling out of a dive
+  leaves one great splash. Six pigments, each with its own colours, meet and run into each other,
+  so no two flights leave the same picture. A paper sun and clouds hang on threads; by night so
+  do the stars. Every flight starts on a fresh sheet. The music is a little music box.
+
+![Unpainted Valley title screen](docs/screenshots/paper-title.jpg)
+
+| The first flower bursts                        | A village, unfolded                            |
+| ---------------------------------------------- | ---------------------------------------------- |
+| ![Bloom](docs/screenshots/paper-bloom.jpg)     | ![Village](docs/screenshots/paper-village.jpg) |
+| **Six flowers later**                          | **Stars on threads**                           |
+| ![Colours](docs/screenshots/paper-colours.jpg) | ![Night](docs/screenshots/paper-night.jpg)     |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -426,7 +445,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|eden`, `?unlocked` (every level, bird and
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|eden`, `?unlocked` (every level, bird and
 trail open without unlocking them in the normal game; the title says so, and installing from
 there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
@@ -544,6 +563,11 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   ripples on the floor, and the bird's own glow brings the colours back near it. The surface
   is one mesh seen from both sides, a mirror with a window of sky from below and a sea from
   above; the shared sky and clouds are only drawn while the eye is out of the water.
+- **Unpainted Valley**: a small paint map round the bird (`src/world/paper/PaintMap.ts`, a 256 by
+  256 grid of 8 m cells that wraps as you fly) holds how much of which pigment lies where. The
+  brush, the drops and the flowers write to it; every material reads it at its own root, so
+  one number both colours a house and unfolds it. Vertex colours hold a part's place in a
+  palette, not a colour, so each pigment paints the same tree its own way.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

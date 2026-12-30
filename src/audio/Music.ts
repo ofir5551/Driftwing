@@ -309,6 +309,26 @@ export class Music {
     });
   }
 
+  /**
+   * A flower bursting into colour (`near` 0..1): the scale run up two octaves, quicker and
+   * quicker, each note softer than the last, as if thrown into the air. Off the grid's strong
+   * beats but in the key, so it belongs to whatever is playing.
+   */
+  bloomed(near: number): void {
+    const ctx = this.engine.ctx;
+    const sched = this.sched;
+    if (!ctx || !sched) return;
+    let t = sched.quantize(ctx.currentTime, 1, 0.01);
+    const key = this.root + this.shift;
+    const degs = [0, 2, 4, 5, 7, 9, 10, 12, 14];
+    degs.forEach((deg, i) => {
+      const m = degreeToMidi(key, this.mode, this.chordRoot + deg) + 12;
+      const u = i / (degs.length - 1);
+      this.note(t, m, (0.62 - 0.3 * u) * (0.35 + 0.65 * near), (u - 0.5) * 1.1, 3.5, 0.13, true);
+      t += sched.stepDur * (0.42 - 0.2 * u);
+    });
+  }
+
   lanternReached(): void {
     const ctx = this.engine.ctx;
     if (!ctx || !this.sched) return;
@@ -554,6 +574,10 @@ export class Music {
         if (dur > 2.5 && this.rand() < 0.3)
           this.tongue(t + this.sched!.stepDur * 0.5, midi - 12, vel * 0.4, -pan, dur, level);
         return this.tongue(t, midi, vel, pan, dur, level);
+      case 'musicbox':
+        // Now and then the comb's next tine up is plucked with it, a hair late.
+        if (this.rand() < 0.22) this.musicbox(t + 0.055, midi + 12, vel * 0.4, -pan, dur, level);
+        return this.musicbox(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
       case 'clarinet':
@@ -1227,6 +1251,49 @@ export class Music {
       o.start(t);
       o.stop(end + 0.05);
     }
+  }
+
+  /**
+   * Music box: a steel tine plucked by a pin on the drum. A tine held at one end sounds its note
+   * and, very faintly, partials far too high to belong to it (6.3 and 17.5 times), which is what
+   * makes it a music box and not a bell; the pin's tick comes a moment before.
+   */
+  private musicbox(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur * 1.1, 1.5), 4.2);
+    const mix = ctx.createGain();
+    let last: OscillatorNode | null = null;
+    for (const [ratio, gain, ring] of [
+      [17.55, 0.03, 0.04],
+      [6.27, 0.09, 0.16],
+      [2, 0.16, 0.5],
+      [1, 1, 1],
+    ] as const) {
+      if (f * ratio > 13000) continue;
+      const o = ctx.createOscillator();
+      const env = ctx.createGain();
+      o.frequency.value = f * ratio;
+      // No two tines of an old comb are quite in tune.
+      o.detune.value = ((midi * 37) % 9) - 4;
+      const end = t + len * ring;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(level * vel * gain * 0.85, t + 0.003);
+      env.gain.exponentialRampToValueAtTime(level * vel * gain * 0.3, t + len * ring * 0.22);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(env).connect(mix);
+      o.start(t);
+      o.stop(end + 0.05);
+      last = o;
+    }
+    this.out(mix, pan, last ?? undefined);
   }
 
   /**

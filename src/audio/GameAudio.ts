@@ -76,6 +76,15 @@ export class GameAudio {
         if (this.engine.ready && game.mode !== 'paused') this.sfx.whale(song.loud, song.phrase);
         song.loud = 0;
       }
+      // And a paper flower's burst.
+      const bloom = game.world.bloom;
+      if (bloom) {
+        if (this.engine.ready && game.mode !== 'paused') {
+          this.sfx.unfold(bloom);
+          this.music.bloomed(bloom);
+        }
+        game.world.bloom = 0;
+      }
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;

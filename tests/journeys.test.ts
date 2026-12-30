@@ -49,6 +49,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   orbit: { first: 160, total: 9 },
   // Up walls and over reefs, but the water is open: a landmark every few hundred metres.
   deep: { first: 160, total: 11, each: 2 },
+  // From flower to flower over open country; the beacon stands over one still asleep.
+  paper: { first: 100, total: 11, each: 2 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

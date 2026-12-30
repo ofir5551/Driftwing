@@ -27,6 +27,7 @@ export type LevelId =
   | 'bayou'
   | 'orbit'
   | 'deep'
+  | 'paper'
   | 'eden';
 
 /**
@@ -113,6 +114,10 @@ export interface World {
   readonly sea?: Undersea;
   /** A whale's song due now, sounded once by the audio, which clears it. */
   readonly song?: Song;
+  /** A flower opened now (0..1, how near), sounded once by the audio, which clears it. */
+  bloom?: number;
+  /** The bird gathered a wisp at x,z (a level that shows it on the land). */
+  wisp?(x: number, z: number): void;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
@@ -249,6 +254,8 @@ export interface LevelDef {
   readonly space?: boolean;
   /** Under the sea: every bird has a bubble of air round its head and marks that glow. */
   readonly undersea?: boolean;
+  /** The land is nearly white, so words over it need a dark edge, not a glow. */
+  readonly pale?: boolean;
   /** Share of the usual wash of colour over the darkest parts (default 1; space stays black). */
   readonly shadowTint?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */

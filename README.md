@@ -351,7 +351,8 @@ you back to choose again).
 | **Into the river of ice**                      | **Low over the glow, under the aurora**    |
 | ![Ice](docs/screenshots/orbit-ice.jpg)         | ![Night](docs/screenshots/orbit-night.jpg) |
 
-- **Whalesong Deep**: under the sea, slow and buoyant. Every bird wears a brass diving helmet,
+- **Whalesong Deep**: under the sea, slow and buoyant: long swimming strokes, and currents that carry you
+  along the reef walls and through the arches. Every bird wears a brass diving helmet,
   with glass blown to fit its bill and a lamp that lights as the water darkens (your flock wear
   theirs too). It opens over a sunlit reef, under the rippling mirror of the surface, with a
   coral arch ahead and a whale and her calf swimming over it. The land falls in steps: gardens

@@ -7,11 +7,20 @@ import { Deep } from '../src/levels/Deep';
 import type { Spawn } from '../src/levels/World';
 import {
   createFlightState,
+  NEUTRAL_AIR,
   NEUTRAL_TUNING,
   stepFlight,
   type FlightInput,
 } from '../src/player/FlightModel';
 import { Breach } from '../src/world/deep/breach';
+import {
+  buoy,
+  Currents,
+  Drift,
+  locate,
+  type Stream,
+  streamPoint,
+} from '../src/world/deep/currents';
 import {
   DeepLayout,
   siteDist,
@@ -196,6 +205,168 @@ describe('collisions under the sea', () => {
   });
 });
 
+describe('swimming', () => {
+  const env = { groundAt: () => 0, thermalAt: () => 0 };
+  /** Speed at each step, with one flap at `at` s. */
+  const speeds = (air: typeof NEUTRAL_AIR, seconds: number, at: number): number[] => {
+    const s = createFlightState(0, 100, 0, 0, NEUTRAL_TUNING, air);
+    const out: number[] = [];
+    for (let i = 0; i < 60 * seconds; i++) {
+      stepFlight(s, { ...stick(), flap: i === at * 60 }, env, DT);
+      out.push(s.speed);
+    }
+    return out;
+  };
+
+  it('gives a stroke that gathers the bird up smoothly, then glides away for seconds', () => {
+    const v = speeds(D.air, 8, 1);
+    const rest = v[55];
+    const top = Math.max(...v);
+    expect(top).toBeGreaterThan(rest + 6);
+    // No jolt: it takes a good part of the stroke to get there ...
+    let most = 0;
+    for (let i = 1; i < v.length; i++) most = Math.max(most, v[i] - v[i - 1]);
+    expect(most).toBeLessThan(0.6);
+    // ... still well under way two seconds on, and all but gone at the end.
+    expect(v[60 * 3]).toBeGreaterThan(rest + 3);
+    expect(v[v.length - 1]).toBeLessThan(rest + 2);
+    // In ordinary air a flap's push is all at once.
+    const air = speeds(NEUTRAL_AIR, 3, 1);
+    expect(air[60] - air[59]).toBeGreaterThan(3);
+  });
+
+  it('climbs and dives steeply, never stalling', () => {
+    for (const [id, tune] of Object.entries(Config.species))
+      for (const y of [1, -1]) {
+        const s = createFlightState(0, y > 0 ? 60 : 200, 0, 0, tune, D.air);
+        for (let i = 0; i < 100; i++) stepFlight(s, stick(0, y), env, DT);
+        expect(Math.abs(s.pitch), id).toBeGreaterThan(1);
+        expect(s.speed, id).toBeGreaterThan(Config.flight.minSpeed * 0.8);
+      }
+  });
+
+  it('drifts slowly up with the stick let go, and not out of the water', () => {
+    const drift = (y: number, steer: number, seconds: number): number => {
+      const s = createFlightState(0, y, 0, 0, NEUTRAL_TUNING, D.air);
+      for (let i = 0; i < 60 * seconds; i++) {
+        const inp = stick(0, steer);
+        buoy(s, inp, DT);
+        stepFlight(s, inp, env, DT);
+      }
+      return s.y - y;
+    };
+    expect(drift(100, 0, 10)).toBeGreaterThan(5);
+    expect(drift(100, 0, 10)).toBeLessThan(12);
+    expect(D.surface - 30 + drift(D.surface - 30, 0, 120)).toBeLessThan(D.surface);
+    // A hand on the stick has the better of it.
+    expect(drift(100, -0.3, 5)).toBeLessThan(-10);
+  });
+});
+
+describe('currents', () => {
+  const L = new DeepLayout(1337);
+  const C = new Currents(L);
+  const all = [...C.near(0, 0, 2200, [])];
+  const env = { groundAt: (x: number, z: number) => L.height(x, z), thermalAt: () => 0 };
+  const p = { x: 0, y: 0, z: 0 };
+  const q = { x: 0, y: 0, z: 0 };
+  /** A bird at the `i`th point of a stream, turned `turn` from its way. */
+  const at = (st: Stream, i: number, turn = 0, tune = NEUTRAL_TUNING) => {
+    streamPoint(st, i, p);
+    streamPoint(st, i + 1, q);
+    return createFlightState(p.x, p.y, p.z, Math.atan2(q.x - p.x, q.z - p.z) + turn, tune, D.air);
+  };
+
+  it('are the same for a seed, and there is one through the first arch on every seed', () => {
+    expect(all.length).toBeGreaterThan(30);
+    const again = new Currents(new DeepLayout(1337)).near(0, 0, 2200, []);
+    expect(again.map((s) => s.x + s.n)).toEqual(all.map((s) => s.x + s.n));
+    for (const seed of [...SEEDS, 1, 2, 3, 4, 5, 2024]) {
+      const K = new DeepLayout(seed);
+      const h = K.homeArch;
+      const home = new Currents(K).near(h.x, h.z, 5, []);
+      expect(
+        home.some((st) => locate(st, h.x, h.y + 15.5, h.z, { at: 0, d: 0 }).d < 6),
+        `seed ${seed}`,
+      ).toBe(true);
+    }
+  });
+
+  it('run in open water, bending no more than a bird can follow', () => {
+    for (const st of all)
+      for (let i = 0; i < st.n; i++) {
+        const k = i * 3;
+        const [x, y, z] = [st.pts[k], st.pts[k + 1], st.pts[k + 2]];
+        expect(L.solid(x, y, z)).toBeGreaterThan(D.currentRadius);
+        expect(y).toBeLessThan(D.surface - 12);
+        if (i > 0) expect(Math.abs(y - st.pts[k - 2])).toBeLessThan(8);
+      }
+  });
+
+  it('carry every bird from start to end hands off, faster than it flies, touching nothing', () => {
+    for (const [id, tune] of Object.entries(Config.species))
+      for (const st of all.slice(0, 24)) {
+        const s = at(st, 1, 0.4, tune);
+        const d = new Drift();
+        let caught = 0;
+        let near = Infinity;
+        let top = 0;
+        // (Where two run side by side, whichever has it.)
+        let on = st;
+        for (let i = 0; i < 60 * 40 && (d.stream || !caught); i++) {
+          const inp = stick();
+          if (d.step(s, inp, C, DT)) caught++;
+          on = d.stream ?? on;
+          stepFlight(s, inp, env, DT);
+          near = Math.min(near, L.solid(s.x, s.y, s.z));
+          top = Math.max(top, s.speed);
+        }
+        streamPoint(on, on.n - 1, q);
+        expect(caught, id).toBe(1);
+        expect(near, id).toBeGreaterThan(2);
+        expect(Math.hypot(q.x - s.x, q.z - s.z), id).toBeLessThan(60);
+        if (on.n > 25)
+          expect(top, id).toBeGreaterThan(
+            Math.min(D.currentTop, Config.flight.cruiseSpeed * (tune.speed + D.air.speed) * 1.45) -
+              1,
+          );
+      }
+  });
+
+  it('let go of a bird that steers out, and leave it be until it is clear', () => {
+    for (const out of [stick(1), stick(-1), stick(0, 1), stick(0, -1)]) {
+      const st = all.find((s) => s.n > 40)!;
+      const s = at(st, 6);
+      const d = new Drift();
+      let gone = 0;
+      for (let i = 0; i < 60 * 8; i++) {
+        const inp = i < 120 || gone ? stick() : { ...out };
+        d.step(s, inp, C, DT);
+        if (i === 119) expect(d.stream).toBe(st);
+        if (i > 120 && !d.stream && !gone) gone = i - 120;
+        if (gone && i < 120 + gone + 30) expect(d.stream).toBeNull();
+        stepFlight(s, inp, env, DT);
+      }
+      expect(gone).toBeGreaterThan(0);
+      expect(gone * DT).toBeLessThan(3);
+    }
+  });
+
+  it('take only a bird going roughly their way', () => {
+    const st = all.find((s) => s.n > 40)!;
+    for (const [turn, caught] of [
+      [0, true],
+      [0.8, true],
+      [Math.PI, false],
+      [1.5, false],
+    ] as const) {
+      const d = new Drift();
+      d.step(at(st, 10, turn), stick(), C, DT);
+      expect(d.stream !== null, `${turn}`).toBe(caught);
+    }
+  });
+});
+
 describe('leaping out of the sea', () => {
   const env = { groundAt: () => 0, thermalAt: () => 0 };
   /** Climbs out at full stick for `hold` s, then lets go; what the leap was like. */
@@ -225,7 +396,7 @@ describe('leaping out of the sea', () => {
       const r = leap(stick(0, 1), tune);
       expect(r.leaps, id).toBe(1);
       expect(r.height, id).toBeGreaterThan(5);
-      expect(r.height, id).toBeLessThan(50);
+      expect(r.height, id).toBeLessThan(36);
       expect(r.time, id).toBeGreaterThan(1.4);
       expect(r.time, id).toBeLessThan(6);
       expect(r.slowest, id).toBeGreaterThan(Config.flight.minSpeed * 0.8);

@@ -390,7 +390,8 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Airglow` (the soft deck, `Config.orbit.deck`, and the aurora curtains on it), `shapes`,
   `OrbitDecor` (instanced per kind, refilled every 60 m, grown in by `Rise`; rings turn per
   frame), `finds`, `destinations`, `OrbitWorld`. Its flight is `World.air` (`Air` in
-  `FlightModel`: speeds added to the bird's, the rest multiplied; neutral elsewhere);
+  `FlightModel`: speeds added to the bird's, the rest multiplied, `stroke` the Deep's swimming
+  wingbeat; neutral elsewhere);
   `softSparks` and `hush` are its other `World` hooks. Dust is the Glacier's. The electric
   piano is `Music`'s `rhodes` voice.
 - `world/deep/`: under the sea (`LevelDef.space` too: the shared water is off, and the sky and
@@ -399,7 +400,9 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   by `ON_REEF`/`ON_TERRACE`/`IN_DEEP` (arch, spire, house, wreck, temple, bones), the home arch and
   house placed by hand; whale pods on circles (`whalePose`), jellyfish; every solid is one signed
   distance (`solid`, `siteDist`) for Orbit's `collide`; `height`, `kelp`, `garden`),
-  `breach` (pure: `Breach`, the leap out through the surface as an arc steered through the input),
+  `currents` (pure: `Currents`, streams along the walls and through the arches, checked clear;
+  `Drift`, riding one by steering through the input, stick against it to leave; `buoy`), `Streams`
+  (draws them), `breach` (pure: `Breach`, the leap out through the surface as an arc steered through the input),
   `sea` (the light: depth, veil, caustics, the helmets' lamp as shared uniforms and GLSL, `withSea`
   patches a material; also `World.sea`'s fog and sun), `Waters` (the surface from both sides with
   ripples, the open water behind everything, sunbeams, plankton, bubbles), `DeepScatter` (pure, per
@@ -407,7 +410,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `DeepDecor` (`Kind`: one instanced shape; corals twice, big ones seen from farther and small ones
   in lighter shapes, with contact shadows only; jellies that `spring`), `materials` (sway, swim,
   fish parting round the bird, jellies, landmarks washed by their own lamps), `shapes`, `land`,
-  `DeepWisps` (arch and nave runs, swings, plunges, leaps on the bird's own arc, the run in to a
+  `DeepWisps` (arch and nave runs, rides down a current, swings, plunges, leaps on the bird's own arc, the run in to a
   beacon), `finds`, `destinations`, `DeepWorld`. The helmets are `player/Helmet.ts`
   (`LevelDef.helmet`, `Bird.setHelmet`, `Flock.setHelmets`); the whales' song is `World.song` and
   `Sfx.whale`; the tongue drum is `Music`'s `tongue` voice.

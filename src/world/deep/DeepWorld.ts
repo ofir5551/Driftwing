@@ -11,6 +11,7 @@ import type { DiscoveryDef } from '../Discoveries';
 import { avoid, glance } from '../orbit/collide';
 import type { HeightField } from '../Terrain';
 import { Breach } from './breach';
+import { buoy, Currents, Drift } from './currents';
 import { DeepDecor } from './DeepDecor';
 import { DeepLayout, type Pod } from './DeepLayout';
 import type { DeepChunk } from './DeepScatter';
@@ -20,6 +21,7 @@ import { deepFinds } from './finds';
 import { deepCover, deepGround } from './land';
 import { growthMaterial } from './materials';
 import { Sea, withSea } from './sea';
+import { Streams } from './Streams';
 import { Waters } from './Waters';
 
 const STEP = 1 / 60;
@@ -39,8 +41,9 @@ const SPRAY = new THREE.Color('#f2fbff');
 /**
  * Whalesong Deep as a World: a flight under the sea in a diving helmet. The land, its gardens
  * and wrecks come from `DeepLayout`; `Sea` holds the light at every depth and `Waters` the
- * water itself. The water carries the bird slowly (`air`), jellyfish toss it up like updrafts,
- * and a climb through the surface is a leap over it (`Breach`), with nothing ever stopping it.
+ * water itself. The bird swims rather than flies (`air`: long strokes and glides, up and down as
+ * freely as along, borne up a little), currents carry it off (`Drift`), jellyfish toss it up like
+ * updrafts, and a climb through the surface is a leap over it (`Breach`), with nothing ever stopping it.
  */
 export class DeepWorld implements World {
   readonly group = new THREE.Group();
@@ -53,7 +56,13 @@ export class DeepWorld implements World {
   readonly air: Readonly<Air> = Config.deep.air;
   readonly sea = new Sea();
   readonly song: Song = { loud: 0, phrase: 0 };
-  readonly hush = 0.55;
+  /** The water hushes the wind's rush, less so in a current's. */
+  hush = 0.55;
+  /** A current has just caught the bird (shown by Gameplay). */
+  sling = 0;
+  readonly currents: Currents;
+  private readonly drift = new Drift();
+  private readonly streams: Streams;
   private readonly chunks: ChunkManager<DeepChunk>;
   private readonly decor: DeepDecor;
   private readonly waters: Waters;
@@ -73,12 +82,18 @@ export class DeepWorld implements World {
   /** Bubbles owed for a stroke of the wings, or the sea closing over the bird. */
   private burst = 0;
   private lastOut = false;
+  /** Where the bird was a step ago. */
+  private px = 0;
+  private py = 0;
+  private pz = 0;
 
   constructor(seed: number) {
     const L = (this.layout = new DeepLayout(seed));
+    this.currents = new Currents(L);
+    this.streams = new Streams(this.currents);
     this.discoveries = deepFinds(L);
     this.destinations = deepDestinations(L);
-    this.planner = new DeepPlanner(L);
+    this.planner = new DeepPlanner(L, this.currents);
     this.field = {
       height: (x, z) => L.height(x, z),
       forest: () => 0,
@@ -113,6 +128,7 @@ export class DeepWorld implements World {
     this.bubbles.points.onBeforeRender = (r) => {
       this.halfHeight = r.domElement.height * 0.5;
     };
+    this.group.add(this.streams.group);
     this.group.add(this.waters.group, this.chunks.group, this.bubbles.points, this.spray.points);
     // The ground cover's own material, too, belongs under the sea.
     this.chunks.group.traverse((o) => {
@@ -164,6 +180,8 @@ export class DeepWorld implements World {
     this.sea.frame(dt, time, day, this.at, this.dir);
     this.waters.frame(dt, time, day, this.sea, this.at, this.dir);
     this.decor.frame(time, day, this.sea.gloom, this.at.x, this.at.z, this.items);
+    this.streams.frame(this.at.x, this.at.z, this.drift.hold);
+    this.hush = 0.55 - 0.4 * this.drift.hold;
     this.breathe(dt);
     this.sing(dt);
     this.bubbles.update(dt, this.halfHeight);
@@ -219,6 +237,17 @@ export class DeepWorld implements World {
   }
 
   assist(s: FlightState, input: FlightInput): void {
+    // A bird put down elsewhere (a new flight) is out of any stream.
+    const far = Math.abs(s.x - this.px) + Math.abs(s.y - this.py) + Math.abs(s.z - this.pz) > 30;
+    if (far) this.drift.reset();
+    this.px = s.x;
+    this.py = s.y;
+    this.pz = s.z;
+    if (this.drift.step(s, input, this.currents, STEP)) {
+      this.sling = 0.3;
+      this.burst += 14;
+    }
+    if (!this.drift.stream) buoy(s, input, STEP);
     avoid(s, input, this.layout);
     this.breach.step(s, input, Config.deep.surface, STEP);
   }
@@ -323,6 +352,7 @@ export class DeepWorld implements World {
   dispose(): void {
     this.chunks.dispose();
     this.waters.dispose();
+    this.streams.dispose();
     for (const p of [this.bubbles, this.spray]) {
       p.points.geometry.dispose();
       (p.points.material as THREE.Material).dispose();

@@ -142,6 +142,18 @@ export interface Air {
   /** Steepest climb and dive. */
   climb: number;
   dive: number;
+  /** How quickly the nose, the turn and the bank answer (below 1: softer, as through water). */
+  ease: number;
+  /** Pace of the wingbeats: flaps, their wait and the climb's beats (below 1: slower). */
+  tempo: number;
+  /** Lift of a flap and of a climb's beats. */
+  lift: number;
+  /**
+   * m/s a flap pushes the bird on along its nose, swelling and fading over `strokeTime` s like a
+   * swimmer's stroke. 0: an ordinary flap, its push at once.
+   */
+  stroke: number;
+  strokeTime: number;
 }
 
 /** Ordinary air: no change to the model. */
@@ -153,6 +165,11 @@ export const NEUTRAL_AIR: Readonly<Air> = Object.freeze({
   gravity: 1,
   climb: 1,
   dive: 1,
+  ease: 1,
+  tempo: 1,
+  lift: 1,
+  stroke: 0,
+  strokeTime: 0.5,
 });
 
 export interface FlightState {
@@ -286,8 +303,8 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   const air = s.air;
   const water = Config.world.waterLevel;
   // The bird's own flap, shared by flaps, climb beats and their cap.
-  const flapLift = c.flapLift * m.flapLift;
-  const flapCooldown = c.flapCooldown * m.flapCooldown;
+  const flapLift = c.flapLift * m.flapLift * air.lift;
+  const flapCooldown = (c.flapCooldown * m.flapCooldown) / air.tempo;
   // The bird's own speed envelope (the Tern's is the model's).
   const cruise = c.cruiseSpeed * (m.speed + air.speed);
   const minSpeed = c.minSpeed * (m.speed + air.speed);
@@ -404,7 +421,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   const over = s.y - (water + c.maxAltitude);
   if (over > 0) targetPitch = Math.min(targetPitch, -over * 0.01);
 
-  springStep(s.pitchSpring, targetPitch, c.pitchOmega * (diving ? 1.5 : 1), dt);
+  springStep(s.pitchSpring, targetPitch, c.pitchOmega * air.ease * (diving ? 1.5 : 1), dt);
   const pitchMin = diving ? -Config.tricks.divePitch - 0.1 : -maxDive - 0.1;
   s.pitch = clamp(s.pitchSpring.x, pitchMin, maxClimb + 0.1);
 
@@ -414,10 +431,10 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // from the current turn rate.
   const steerX = clamp(input.steerX, -1, 1);
   const turn = m.turn * air.turn;
-  springStep(s.turnSpring, -steerX * c.maxTurnRate * turn, c.turnOmega * turn, dt);
+  springStep(s.turnSpring, -steerX * c.maxTurnRate * turn, c.turnOmega * turn * air.ease, dt);
   s.yaw += s.turnSpring.x * dt;
   const targetBank = clamp(-s.turnSpring.x * c.bankPerTurn, -c.maxBank, c.maxBank);
-  springStep(s.bankSpring, targetBank, c.bankOmega, dt);
+  springStep(s.bankSpring, targetBank, c.bankOmega * air.ease, dt);
   s.bank = s.bankSpring.x;
 
   // --- Speed ---------------------------------------------------------------------------------
@@ -453,6 +470,7 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
   // A press in the last flapBuffer s of the cooldown is kept, not dropped: rhythmic tapping is
   // never quite in step with the cooldown, and a lost tap reads as the game ignoring you. Earlier
   // presses are still dropped, so a flap never comes long after the tap that asked for it.
+  const flapCap = c.flapSpeedCap * (m.speed + air.speed);
   if (input.flap && s.flapTimer > 0 && s.flapTimer <= c.flapBuffer) s.flapQueued = true;
   s.flapTimer = Math.max(0, s.flapTimer - dt);
   if ((input.flap || s.flapQueued) && s.flapTimer <= 0) {
@@ -462,8 +480,13 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.flapped = true;
     s.liftVy = Math.min(s.liftVy + flapLift * ceilingFade, flapLift * 1.6);
     // Past the cap a flap only lifts: it never takes speed away, it just stops adding it.
-    const cap = c.flapSpeedCap * (m.speed + air.speed);
-    if (s.speed < cap) s.speed = Math.min(s.speed + c.flapBoost, cap);
+    if (air.stroke <= 0 && s.speed < flapCap) s.speed = Math.min(s.speed + c.flapBoost, flapCap);
+  }
+  // A stroke's push swells and dies away over its time (6u(1-u) adds up to 1), so it gathers the
+  // bird up instead of jolting it, and leaves it with a long glide.
+  if (air.stroke > 0 && s.sinceFlap < air.strokeTime && s.speed < flapCap) {
+    const u = s.sinceFlap / air.strokeTime;
+    s.speed = Math.min(s.speed + ((air.stroke * 6 * u * (1 - u)) / air.strokeTime) * dt, flapCap);
   }
 
   // --- Climb wingbeats -----------------------------------------------------------------------
@@ -478,12 +501,12 @@ export function stepFlight(s: FlightState, input: FlightInput, env: FlightEnv, d
     s.climbBeatTimer <= 0 &&
     s.sinceFlap > flapCooldown
   ) {
-    s.climbBeatTimer = c.climbBeatInterval;
+    s.climbBeatTimer = c.climbBeatInterval / air.tempo;
     s.sinceClimbBeat = 0;
     s.climbBeat = true;
     const steep = smoothstep(c.climbBeatPitch, maxClimb, s.pitch);
     s.liftVy = Math.min(
-      s.liftVy + c.climbBeatLift * m.climbBeat * (0.5 + 0.5 * steep) * ceilingFade,
+      s.liftVy + c.climbBeatLift * air.lift * m.climbBeat * (0.5 + 0.5 * steep) * ceilingFade,
       flapLift * 1.6,
     );
     s.speed += c.climbBeatBoost * m.climbBeat;

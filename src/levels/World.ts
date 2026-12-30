@@ -99,7 +99,10 @@ export interface World {
    * colour, streaming off its wings (the airglow over the Earth).
    */
   readonly softSparks?: THREE.Color;
-  /** A gravity swing let the bird go now (0..1, its strength); Gameplay shows it, then clears it. */
+  /**
+   * A gravity swing let the bird go now, or a current caught it (0..1, its strength); Gameplay
+   * shows it, then clears it.
+   */
   sling?: number;
   /**
    * -1..1: something beside the bird the camera should turn to and take in (+1: to its left),

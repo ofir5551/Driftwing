@@ -1775,14 +1775,33 @@ bill (a crane's is long), a valve that bubbles, and a lamp on the brow. The lamp
 itself as the water darkens and paints a warm pool on what is near, in its true colours. The
 flock wear them too. `LevelDef.helmet` puts them on; any level could.
 
-How it flies (`World.air`, `Config.deep.air`): the water holds the bird up. It cruises a little
-slower (~24 m/s), climbs and dives more steeply, and hardly gains or loses pace doing it.
+How it flies: it swims, light and dreamy, never heavy. (`World.air`, `Config.deep.air`.)
+
+- A wingbeat is a stroke: it pushes along the nose more than up, its push swelling and fading
+  over 0.6 s (`Air.stroke`), and leaves a glide of some four seconds. The wings beat slower to
+  match (`Air.tempo`).
+- It cruises a little slower (~24 m/s), climbs to 65 degrees and dives to 66, hardly gaining or
+  losing pace, and the nose and wings answer a touch more softly (`Air.ease`).
+- With the stick let go it drifts up at under 1 m/s (`buoy`); any hand on the stick wins, and it
+  fades out short of the surface, so a bird never leaps by itself.
+
+Currents (`currents`, pure; drawn by `Streams`): the level's answer to Orbit's moons. Streams wind
+along the foot of the walls, half way up them, and run through the arches, one of them through
+the first arch of every flight. Pale threads by day, living light in the dark. A bird that comes
+into one going roughly its way is taken along (`Drift`): over about a second it has the stick,
+gathers the bird up to 1.75 times its cruise and steers it down the middle, while the stick still
+moves it about within. Steering firmly out for a third of a second lets go, and so does the end;
+one that let go doesn't catch again until the bird is clear of it. They keep clear of everything
+solid, the jellyfish and the whales' ways. Close to the eye the threads are faint, so a ride is a
+shimmer round the bird, not a rush of lines.
 
 The leap (`breach`): over the surface nothing holds up a bird in a brass helmet, so it flies a
 dolphin's arc, thrown by the climb it came out with (8 to 24 m/s up): out, over and back in nose
 first, about three seconds. The arc is steered through the input, so the nose follows by the
 flight model's own springs, and left and right stay the player's. The sky, the clouds and the
 sea from above are drawn only while the eye is out; sound opens up with it and closes again.
+Only the climb counts, never a wingbeat on the way up, so every bird's leap keeps its shape: 21 to
+33 m over the water at the most. The ribbons' own stay under 18.
 
 What carries the bird up: warm vents in the abyss (the thermals, as bubble columns) and the
 lantern jellyfish, whose bells toss a bird that lands on them.
@@ -1798,7 +1817,8 @@ drop-off. All that is solid is one signed distance, shared with Quiet Orbit's lo
 glance (`orbit/collide`), so nothing stops a bird.
 
 Wisps (`DeepWisps`): the opening goes through the arch, out through the surface in a leap, and
-down the wall into the deep. Then low glides that follow the land up and down its steps, arches
+down the wall into the deep. Then rides down a current (on a journey only as far as it draws
+nearer the beacon), low glides that follow the land up and down its steps, arches
 and naves threaded, swings round spires, wrecks and houses, corkscrews, plunges, and a leap now
 and then, laid on the arc the bird will fly. On the run in to a beacon a ribbon climbs to its
 height early, since many stand on top of a wall.
@@ -1812,7 +1832,7 @@ Music: a steel tongue drum (`tongue`) over a deep sine pad at 51 bpm, all but th
 beat, a long reverb, muffled a little by the water. The whales sing over the top of it.
 
 - Code: `world/deep/`, `player/Helmet`; `World.sea`, `World.song`; `LevelDef.helmet`; the
-  `breach` event; `tongue` in `Music`, `whale` in `Sfx`.
+  `breach` event; `Air`'s `ease`, `tempo`, `lift` and `stroke`; `tongue` in `Music`, `whale` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 490-650k triangles, 120-185 draw calls;
   about 250k on Low. The reef is the costliest place, its corals and its ground about equally.
 
@@ -3216,6 +3236,10 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   The moons grew by half as well, as a wider orbit is a gentler turn with more to look at.
 - Ribbons that turn right round something need `WispPlanner.loops`: the shared rules dropped the
   path once its end lay behind the bird's nose, which on the far side of a moon it always does.
+- Swimming is its own feel, not Orbit's again: strokes and glides, steep climbs, and currents where
+  Orbit has moons. A current carries and never holds: it was first tuned so firm that leaving one
+  took too much stick. Its streaks were first bright right up to the lens and looked like a jump to
+  warp; now they fade as they near the eye.
 - Whalesong Deep is one place with three depths rather than a flat sea floor: with a lid on the
   sky, going down had to be the journey. The whole world is under water; shores and islands were
   left out, as the Atolls have them.

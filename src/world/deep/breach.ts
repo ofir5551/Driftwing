@@ -1,5 +1,5 @@
 import { Config } from '../../core/Config';
-import { clamp, expDecay, lerp } from '../../core/math';
+import { clamp } from '../../core/math';
 import type { FlightInput, FlightState } from '../../player/FlightModel';
 
 /**
@@ -38,11 +38,15 @@ export class Breach {
     // The pitch that carries the bird along the arc at this speed; the nose is a spring's lag
     // behind, so ask for where the arc will be a moment on.
     const flat = Math.max(8, s.speed);
-    const want = Math.max(Math.atan2(this.vy - D.leapGravity * 0.12, flat), -D.leapPull);
+    const arc = Math.max(Math.atan2(this.vy - D.leapGravity * 0.12, flat), -D.leapPull);
+    // A fast bird comes out far steeper than its arc: the harder it is asked over, the sooner it
+    // is on it, or the lag alone would fling it twice as high.
+    const want = arc - Math.max(0, s.pitch - arc) * 0.9;
     const F = Config.flight;
     const limit = want > 0 ? F.maxClimb * s.air.climb : F.maxDive * s.air.dive;
     input.steerY = clamp(want / limit, -1, 1);
-    // No wings to beat against the water: what lift is left dies away.
-    s.liftVy = lerp(s.liftVy, Math.min(s.liftVy, 0), expDecay(1.6, dt));
+    // The climb it left the water with is all in the arc: wings beating out here, or a stroke or a
+    // jelly's toss still under way, add nothing to it, so every bird's leap keeps its shape.
+    s.liftVy = Math.min(s.liftVy, 0);
   }
 }

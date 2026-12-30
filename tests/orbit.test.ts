@@ -165,6 +165,11 @@ describe('thin air', () => {
       gravity: 1,
       climb: 1,
       dive: 1,
+      ease: 1,
+      tempo: 1,
+      lift: 1,
+      stroke: 0,
+      strokeTime: 0.5,
     });
   });
 });

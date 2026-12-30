@@ -238,8 +238,13 @@ export class Game {
     this.bird.setSpeciesGlow(def.glow ?? 0);
     this.flight.tune = def.tuning;
     this.chase.distanceScale = def.tuning.camera;
-    this.bird.beatTempo = def.tuning.beat;
+    this.syncBeat();
     this.pauseDrawn = false;
+  }
+
+  /** The species' wingbeat, slowed by a level whose air (or water) is thick. */
+  private syncBeat(): void {
+    this.bird.beatTempo = this.species.tuning.beat / this.flight.air.tempo;
   }
 
   /**
@@ -267,6 +272,7 @@ export class Game {
       this.flight,
       createFlightState(spawn.x, spawn.y, spawn.z, spawn.yaw, this.flight.tune, world.air),
     );
+    this.syncBeat();
     world.prime(spawn.x, spawn.z);
     this.copyPrev();
     this.chase.snap();

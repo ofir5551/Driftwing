@@ -130,7 +130,7 @@ export const Config = {
     snowRag: 45, // m the snowline wanders up and down
     snowfields: 0.5, // share of the plateau's hollows below the snowline that hold snowfields
     crag: 12, // m, ridged crags that buttress the walls
-    crease: 0.04, // rounding of the crag and peak ridges (a sharp crease saws the skyline)
+    crease: 0.86, // rounding of the crag and peak ridges (a sharp crease saws the skyline)
     bergCell: 110, // m, grid cell that may hold one iceberg
     lighthouseAhead: 260, // m along the fjord from the spawn to the lighthouse
     // Villages and waterfalls (pure layout, read when a level is created).
@@ -1050,6 +1050,11 @@ export const Config = {
       gravity: 0.35, // a climb hardly slows it, a dive hardly speeds it
       climb: 1.95, // ~67 deg nose-up
       dive: 1.35, // ~66 deg nose-down
+      ease: 1,
+      tempo: 1,
+      lift: 1,
+      stroke: 0, // an ordinary flap
+      strokeTime: 0.5,
     },
     // Plan (read when a level is created).
     deck: 20, // m, the airglow the bird skims: the top of the Earth's air
@@ -1109,11 +1114,37 @@ export const Config = {
       speed: -0.08, // cruise ~24 m/s against 26: unhurried
       topSpeed: -0.12,
       turn: 1.08,
-      bleed: 0.85, // a kick carries: the bird glides on
-      gravity: 0.3, // the water holds it: a climb hardly slows it, a dive hardly speeds it
-      climb: 1.35, // ~46 deg nose-up
-      dive: 1.2, // ~58 deg nose-down
+      bleed: 1.3, // a stroke's push glides away over about four seconds
+      gravity: 0.25, // the water holds it: a climb hardly slows it, a dive hardly speeds it
+      climb: 1.9, // ~65 deg nose-up
+      dive: 1.35, // ~66 deg nose-down
+      ease: 0.86, // the nose and the wings answer softly, as through water
+      tempo: 0.62, // long slow strokes, ~0.7 s apart
+      lift: 0.45, // ... that push on more than up
+      stroke: 9, // m/s each gives along the nose
+      strokeTime: 0.6, // s it takes to
     },
+    buoyancy: 0.9, // m/s the bird drifts up at with the stick let go
+    buoyTop: 26, // m under the surface over which that drift fades out (it never leaps by itself)
+    // Currents (currents.ts): streams along the walls and through the arches that carry a bird.
+    currentCell: 430, // m, grid cell that may hold one stream along a wall (plan)
+    currents: 0.9, // share of the cells that try (plan; many find no wall)
+    currentRadius: 6.5, // m, a stream's radius
+    currentCatch: 3.5, // m more round it that still catch a bird
+    currentAlong: 0.45, // least of the bird's way that must run with it to be caught (a cosine)
+    currentTime: 0.9, // s it takes to have the stick
+    currentSpeed: 1.35, // times the cruise it carries the bird at ...
+    currentGain: 0.4, // ... and this much more after `currentRamp` s
+    currentRamp: 5, // s
+    currentTop: 54, // m/s, the most (the fastest bird would be flung out of the bends)
+    currentPull: 9, // m/s^2 it gathers the bird up at
+    currentLead: 1.1, // s ahead on the stream the nose aims at
+    currentHold: 1.6, // 1/s it draws the bird in to its middle
+    currentWeave: 0.7, // share of its radius the stick moves the bird about in it
+    currentBreak: 0.6, // stick against the stream's own steering that asks to leave
+    currentBreakTime: 0.35, // s of it that does
+    currentView: 420, // m within which streams are drawn (live)
+    currentGlow: 0.85, // brightness of their streaks (live)
     // Plan (read when a level is created). Heights in m; the sea's surface is `surface`.
     surface: 240, // the sea's surface: everything below it is water, right down to the floor
     ceiling: 320, // m, the soft ceiling: well over the highest leap
@@ -1132,8 +1163,8 @@ export const Config = {
     schoolCell: 125, // m, grid cell that may hold a school of fish
     schools: 0.66,
     // Breaching (breach.ts; live): out through the surface, over in an arc, back in.
-    leapGravity: 10.5, // m/s^2 that brings the leaping bird back down
-    leapKick: 1.12, // its climb is worth this much more as it leaves the water ...
+    leapGravity: 12, // m/s^2 that brings the leaping bird back down
+    leapKick: 1.45, // its climb is worth this much more as it leaves the water ...
     leapMin: 8, // m/s ... and at least this
     leapMax: 24, // m/s ... and at most this
     leapPull: 0.6, // rad, the steepest it noses over by itself

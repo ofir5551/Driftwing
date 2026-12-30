@@ -2,6 +2,7 @@ import { Config } from '../../core/Config';
 import { angleDelta, clamp, lerp } from '../../core/math';
 import { GoalLean } from '../goal';
 import type { WispCursor, WispPlanner } from '../Wisps';
+import { locate, type Along, type Currents, type Stream, streamPoint } from './currents';
 import { ARCH_R, HULL, spireRadius, TEMPLE, type DeepLayout, type Site } from './DeepLayout';
 
 type Spawn = (x: number, y: number, z: number) => void;
@@ -18,8 +19,16 @@ const LID = 9;
 const TURN = 0.17;
 const TIP = 0.115;
 /** Steepest a ribbon climbs and dives (rad). */
-const RISE = 0.54;
-const FALL = 0.64;
+const RISE = 0.6;
+/** ... and up to a leap: a gentle one, the highest are the player's own (a find of the level's). */
+const LEAP_RISE = 0.5;
+const FALL = 0.72;
+/** m over a beacon's foot its last ribbon may run at; over an arch or a temple. */
+const LIFTS = [17, 38, 64];
+const OVER = [46, 64];
+/** How far round to one side it may come at one (rad); at an arch or a temple. */
+const ASIDE = [0, 0.7, -0.7];
+const WIDE = [0, 0.7, -0.7, 1.4, -1.4];
 /** Headings to try for a glide, relative to the trend (rad). */
 const TURNS = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5, 2, -2];
 /** A leap's arc: m/s up out of the water, and along (what the bird leaves it with). */
@@ -47,6 +56,12 @@ export class DeepPlanner implements WispPlanner {
   private sinceLeap = 0;
   private sincePlunge = 0;
   private sinceHelix = 0;
+  private sinceRide = 3;
+  /** The current the last path was laid down. */
+  private riding: Stream | null = null;
+  private readonly streams: Stream[] = [];
+  private readonly on: Along = { at: 0, d: 0 };
+  private readonly mark = { x: 0, y: 0, z: 0 };
   private trendX = 0;
   private trendZ = 1;
   private readonly expect = { x: NaN, z: NaN };
@@ -63,7 +78,10 @@ export class DeepPlanner implements WispPlanner {
   /** No glide goes lower than this (m) while a beacon is near. */
   private least = -Infinity;
 
-  constructor(private readonly L: DeepLayout) {}
+  constructor(
+    private readonly L: DeepLayout,
+    private readonly C: Currents,
+  ) {}
 
   setGoal(lean: GoalLean): void {
     this.lean = lean;
@@ -110,6 +128,8 @@ export class DeepPlanner implements WispPlanner {
     this.sinceLeap++;
     this.sincePlunge++;
     this.sinceHelix++;
+    this.sinceRide++;
+    if (this.ride(c, goal ?? base, goal !== null, spawn)) return true;
     const ahead = this.siteAhead(c, base, goal !== null ? 0.35 : 0.8);
     if (ahead) {
       const open = ahead.kind === 'arch' || ahead.kind === 'temple';
@@ -253,9 +273,9 @@ export class DeepPlanner implements WispPlanner {
     if (along > lead + 60) this.to(s.x - ax * lead, y + 4, s.z - az * lead, 30);
     this.to(s.x - ax * half, y, s.z - az * half, 14);
     const out = Math.atan2(ax, az);
-    const n = Math.ceil((half * 2) / Config.wisps.spacing) + 2;
+    const n = Math.ceil((half * 2) / Config.wisps.spacing) + (half > 0 ? 2 : 1);
     for (let i = 0; i < n; i++) this.step(out, this.toHeight(y));
-    for (let i = 0; i < 2; i++) this.step(out, this.toHeight(this.over(out, 18)));
+    for (let i = 0; i < 3; i++) this.step(out, this.toHeight(this.over(out, 22)));
   }
 
   /** Round a spire, a wreck or a house, about `want` radians, on the side it lies to. */
@@ -285,6 +305,85 @@ export class DeepPlanner implements WispPlanner {
     return turned >= Math.min(want, 1.2);
   }
 
+  /** Into a current not far ahead, and on down it: the bird is caught there and swept along. */
+  private ride(c: WispCursor, base: number, goal: boolean, spawn: Spawn): boolean {
+    // Not with the beacon close: a stream would carry the bird past it.
+    if (goal && this.lean.endDist(c.x, c.z) < 620) return false;
+    const m = this.mark;
+    // Still in one: on to its end.
+    if (this.riding) {
+      const st = this.riding;
+      const at = locate(st, c.x, c.y, c.z, this.on);
+      this.riding = null;
+      this.sinceRide = 0;
+      if (at.d < Config.deep.currentRadius && st.n - at.at > 9) {
+        this.begin(c);
+        if (this.follow(st) && this.commit(c, spawn)) return true;
+      }
+    }
+    if (this.sinceRide <= 2) return false;
+    const fx = Math.sin(base);
+    const fz = Math.cos(base);
+    for (const st of this.C.near(c.x + fx * 130, c.z + fz * 130, 170, this.streams)) {
+      // Join it a little past the point nearest, or farther down, with a good run of it left.
+      const near = locate(st, c.x + fx * 60, c.y, c.z + fz * 60, this.on).at;
+      for (const on of [4, 9, 15]) {
+        const from = near + on;
+        if (st.n - from < 13) break;
+        streamPoint(st, Math.min(from + 14, st.n - 2), m);
+        const ex = m.x;
+        const ez = m.z;
+        streamPoint(st, from, m);
+        const run = Math.atan2(ex - m.x, ez - m.z);
+        const flat = Math.hypot(m.x - c.x, m.z - c.z);
+        const way = Math.atan2(m.x - c.x, m.z - c.z);
+        // It must lie ahead, lead on more or less the right way, and be met at a slant.
+        if (flat < 45 || flat > 300 || Math.abs(angleDelta(base, way)) > 1.1) continue;
+        if (Math.abs(angleDelta(base, run)) > (goal ? 1.25 : 1.6)) continue;
+        if (Math.abs(angleDelta(way, run)) > 1.35) continue;
+        this.begin(c);
+        this.to(m.x, m.y, m.z, 22);
+        if (this.follow(st) && this.commit(c, spawn)) {
+          this.sinceRide = 0;
+          this.riding = st;
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * On down a stream from where the pen is, as far as it or the free wisps go; on a journey only
+   * while it draws nearer the beacon, and not right up to it (the run in is `runIn`'s).
+   */
+  private follow(st: Stream): boolean {
+    const m = this.mark;
+    const sp = Config.wisps.spacing / 12;
+    const laid = this.pts.length / 3;
+    const start = locate(st, this.x, this.y, this.z, this.on).at;
+    let n = 0;
+    for (; laid + n < this.free && start + (n + 2.4) * sp < st.n - 2; n++) {
+      streamPoint(st, start + (n + 1.9) * sp, m);
+      const was = this.lean.endDist(this.x, this.z);
+      if (was < 470) break;
+      this.step(
+        Math.atan2(m.x - this.x, m.z - this.z),
+        Math.atan2(m.y - this.y, Math.hypot(m.x - this.x, m.z - this.z)),
+      );
+      if (was - this.lean.endDist(this.x, this.z) < Config.wisps.spacing * 0.35) break;
+    }
+    return n > 5;
+  }
+
+  /** Does the path pass through a landmark's middle, with the wisps there are to lay? */
+  private through(s: Site): boolean {
+    const P = this.pts;
+    for (let k = 0; k < Math.min(P.length, this.free * 3); k += 3)
+      if (Math.hypot(P[k] - s.x, P[k + 2] - s.z) < 11) return true;
+    return false;
+  }
+
   /** Up to the light, out through the surface, over in the bird's own arc, and back under. */
   private leap(c: WispCursor, heading: number): boolean {
     this.begin(c);
@@ -294,7 +393,7 @@ export class DeepPlanner implements WispPlanner {
     if (this.y > high)
       for (let i = 0; i < 6 && this.y > high; i++)
         this.step(heading, this.toHeight(Math.max(high - 4, this.floor(heading, 60) + 13)));
-    for (let i = 0; i < 26 && this.y < surf - 5; i++) this.step(heading, RISE);
+    for (let i = 0; i < 26 && this.y < surf - 5; i++) this.step(heading, LEAP_RISE);
     if (this.y < surf - 5 || this.p < 0.42) return false;
     this.leapFrom = this.pts.length;
     const fx = Math.sin(this.h);
@@ -383,19 +482,34 @@ export class DeepPlanner implements WispPlanner {
       this.begin(c);
       this.lastSite = at;
       this.thread(at);
-      if (this.commit(c, spawn)) return true;
+      if (this.through(at) && this.commit(c, spawn)) return true;
+      // No room to turn into its mouth from here: round onto its axis first, from either side.
+      for (const far of [130, 190])
+        for (const side of [-1, 1])
+          for (const lat of [0, -70, 70]) {
+            const ax = Math.sin(at.yaw) * side;
+            const az = Math.cos(at.yaw) * side;
+            this.begin(c);
+            const px = at.x + ax * far + az * lat;
+            const pz = at.z + az * far - ax * lat;
+            this.to(px, Math.max(at.y + 20, this.L.height(px, pz) + 16), pz, 24);
+            this.thread(at);
+            if (this.through(at) && this.commit(c, spawn)) return true;
+          }
     }
     if (left > 420) return false;
     // Low into its light if the way is open; else over whatever stands before it (the light
-    // reaches the surface, so any height will do), straight on or round to one side.
+    // reaches the surface, so any height will do), straight on or round to one side (wide
+    // round from close by, where there is no room left to turn).
     const foot = this.L.height(ex, ez);
-    for (const lift of [17, 38, 64])
-      for (const aside of [0, 0.7, -0.7]) {
+    // Never low into an arch or a temple from the side: over it.
+    for (const lift of at ? OVER : LIFTS)
+      for (const aside of at ? WIDE : ASIDE) {
         this.begin(c);
-        const y = Math.min(foot + lift, Config.deep.surface - LID - 4);
+        const y = Math.min(foot + lift, Config.deep.surface - LID - 2);
         if (aside !== 0) {
           const way = Math.atan2(ex - c.x, ez - c.z) + aside;
-          const d = Math.max(left * 0.55, 60);
+          const d = Math.max(left * 0.55, Math.abs(aside) > 1 ? 130 : 60);
           this.to(c.x + Math.sin(way) * d, y, c.z + Math.cos(way) * d, 14);
         }
         this.to(ex, y, ez, 26);

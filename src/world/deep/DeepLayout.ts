@@ -183,7 +183,7 @@ const KEY = 1 << 20;
 const cellKey = (i: number, j: number): number => (i + KEY / 2) * KEY + (j + KEY / 2);
 
 /** A small cache of per-cell plans, emptied when it has grown large. */
-class Cells<T> {
+export class Cells<T> {
   private readonly map = new Map<number, T>();
   constructor(private readonly make: (i: number, j: number) => T) {}
   get(i: number, j: number): T {
@@ -252,7 +252,7 @@ export class DeepLayout {
   // --- The land -----------------------------------------------------------------------------
 
   /** The noise that lays the land out: high over reef, low over the abyss. */
-  private lay(x: number, z: number): number {
+  lay(x: number, z: number): number {
     const S = Config.deep.scale;
     const n = fbm(this.plan, x * S + 3.7, z * S - 1.9, 3, 0.36);
     // Home by hand: reef from behind the spawn to the arch, then the drop-off into the deep.
@@ -343,6 +343,11 @@ export class DeepLayout {
       };
     }
     return null;
+  }
+
+  /** The landmark of a grid cell, if it has one. */
+  siteAt(i: number, j: number): Site | null {
+    return this.sites.get(i, j);
   }
 
   /** The landmarks within `radius` of (x, z), into `out` (cleared first). */

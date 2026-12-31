@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Config } from '../../core/Config';
-import { clamp, smoothstep } from '../../core/math';
-import { createNoise2D, hash2, type Noise2D } from '../noise';
 import { paperMaterial } from './paint';
 import type { PaperLayout } from './PaperLayout';
 import { scatterPiece, type PieceScatter } from './PaperScatter';
+import { LandRoles } from './roles';
 
 /** A streamed piece of the folded sheet and what stands on it. */
 export interface Piece {
@@ -33,13 +32,13 @@ export class Land {
   private readonly pool: THREE.Mesh[] = [];
   private readonly queue: Piece[] = [];
   private readonly material = paperMaterial({ land: true });
-  private readonly patch: Noise2D;
+  private readonly roles: LandRoles;
   private lastI = NaN;
   private lastJ = NaN;
   private lastDraw = 0;
 
   constructor(private readonly L: PaperLayout) {
-    this.patch = createNoise2D(L.seed + 1920);
+    this.roles = new LandRoles(L);
   }
 
   private get size(): number {
@@ -110,6 +109,7 @@ export class Land {
     const col = g.getAttribute('color').array as Float32Array;
     const fold = g.getAttribute('aFold').array as Float32Array;
     const L = this.L;
+    const R = this.roles;
     const t = L.tri;
     const S = this.size;
     const ox = p.i * S;
@@ -120,9 +120,6 @@ export class Land {
         for (let k = 0; k < 2; k++) {
           const ci = p.i * n + a;
           const cj = p.j * n + b;
-          const mx = (ci + 0.5) * Config.paper.fold;
-          const mz = (cj + 0.5) * Config.paper.fold;
-          const v = L.villageNear(mx, mz, 150);
           L.facet(ci, cj, k);
           // Plan area doubled, its length over each side: the height to that side.
           const ax = t[3] - t[0];
@@ -137,39 +134,14 @@ export class Land {
           const area = Math.hypot(nx, ny, nz);
           const up = Math.abs(ny) / area;
           const y = (t[1] + t[4] + t[7]) / 3;
-          const h1 = hash2(ci * 2 + k + 101, cj + 57, L.seed + 40);
-          const h2 = hash2(ci + 211, cj * 2 + k + 9, L.seed + 41);
-          // Roles: valleys near the pigment itself, slopes toward its neighbour, the tops
-          // left white; the fields round a village each their own strip of paper.
-          const steep = smoothstep(0.93, 0.62, up);
-          // Two kinds of meadow in broad drifts, with a sheet of the other let in here and there.
-          const drift = smoothstep(
-            -0.25,
-            0.35,
-            this.patch(mx * 0.0062, mz * 0.0062) + h1 * 0.5 - 0.25,
-          );
-          let hue = drift * 0.25 + steep * (0.5 - drift * 0.25) + (h2 > 0.93 ? 0.16 : 0);
-          let white = Math.max(h1 * h1 * 0.34, smoothstep(78, 128, y + h2 * 14) * 0.86);
-          let bright = 0.8 + h2 * 0.2 - steep * 0.06;
-          if (y < 3.5) {
-            white = Math.max(white, 0.42 * smoothstep(-3, 1, y));
-            hue += 0.3 * smoothstep(1, -5, y);
-            bright -= 0.16 * smoothstep(0, -6, y);
-          }
-          if (v && y > 3 && y < 60) {
-            const f = smoothstep(150, 70, Math.hypot(v.x - mx, v.z - mz));
-            if (h1 < f * 0.8) {
-              hue = [0.02, 0.5, 1, 0.25][Math.floor(h2 * 4)];
-              white = 0.16 + h1 * 0.2;
-            }
-          }
+          R.read(ci, cj, k, up, y);
           for (let c = 0; c < 3; c++) {
             pos[o] = t[c * 3] - ox;
             pos[o + 1] = t[c * 3 + 1];
             pos[o + 2] = t[c * 3 + 2] - oz;
-            col[o] = bright;
-            col[o + 1] = clamp(hue, 0, 1);
-            col[o + 2] = white;
+            col[o] = R.bright;
+            col[o + 1] = R.hue;
+            col[o + 2] = R.white;
             const d = (c + 1) % 3;
             const e = (c + 2) % 3;
             const side = Math.hypot(

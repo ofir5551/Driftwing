@@ -612,6 +612,8 @@ const shots = [
       since: 7,
     },
   },
+  // Two and a half minutes from flower to flower, then the Rest card with the picture they made.
+  { name: 'paper-picture', query: '?level=paper&autopilot', wait: 3000, rest: 150 },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {
@@ -681,6 +683,34 @@ for (const s of shots.filter((s) => s.name.startsWith(only))) {
   if (s.place) {
     await page.waitForTimeout(1500);
     await page.evaluate(place, s.place);
+  }
+  if (s.rest) {
+    await page.waitForFunction(() => window.__dw?.mode === 'playing');
+    await page.evaluate((secs) => {
+      const g = window.__dw;
+      // From one sleeping flower to the next (left to itself the bot loiters round lanterns).
+      const { layout, flowers } = g.world;
+      const steer = g.autopilotInput;
+      const near = [];
+      g.autopilotInput = (inp) => {
+        const s = g.flight;
+        near.length = 0;
+        layout.flowersNear(s.x, s.z, 1200, near);
+        const cost = (f) => {
+          const turn = Math.atan2(f.x - s.x, f.z - s.z) - s.yaw;
+          return Math.hypot(f.x - s.x, f.z - s.z) * (1.6 - Math.cos(turn));
+        };
+        const f = near.filter((n) => flowers.asleep(n)).sort((a, b) => cost(a) - cost(b))[0];
+        if (f) g.autopilotTarget = { x: f.x, y: f.heart + 10, z: f.z };
+        steer.call(g, inp);
+      };
+      for (let k = 0; k < secs * 60; k++) g.step(1 / 60);
+    }, s.rest);
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    await page.evaluate(() => document.querySelector('#rest-btn').click());
+    await page.waitForSelector('.rest-picture.open', { timeout: 40000 });
   }
   await page.waitForTimeout(s.wait);
   await page.screenshot({ path: `${out}/${s.name}.jpg`, type: 'jpeg', quality: 82 });

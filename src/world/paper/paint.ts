@@ -136,6 +136,10 @@ const uFoldLine = { value: 0.09 };
 /** How strongly a fold shows as a line (live). */
 export const foldLine = uFoldLine;
 
+const uBare = { value: 0.2 };
+/** How far white paper lights the folds of white paper beside it, which paint soaks up (live). */
+export const bareLight = uBare;
+
 /** The vertex half: unfolding, turning, rocking, and shrinking away with distance. */
 function vertexPatch(shader: { vertexShader: string }, o: PaintOptions, depth = false): void {
   const varies = o.shut || o.spin || o.float;
@@ -223,7 +227,7 @@ const optionKey = (o: PaintOptions): string =>
  */
 export function withPaint<T extends THREE.Material>(m: T, o: PaintOptions = {}): T {
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, paintUniforms, { uFoldLine });
+    Object.assign(shader.uniforms, paintUniforms, { uFoldLine, uBare });
     vertexPatch(shader, o);
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -233,6 +237,7 @@ varying vec3 vPaintPos;
 varying vec2 vPaintRoot;
 ${PAINT_PARS}
 uniform float uFoldLine;
+uniform float uBare;
 ${o.land ? 'varying vec3 vFold;' : ''}
 ${o.own ? 'varying vec4 vInk;' : ''}
 vec3 gPigment = vec3(1.0);
@@ -257,17 +262,19 @@ ${o.water ? '  gPigment = mix(gPigment, vec3(0.2, 0.62, 0.96), 0.5);' : ''}
   vec2 fq = vPaintPos.xz * 0.09 + vPaintPos.y * vec2(0.05, 0.07);
   vec3 fib = texture2D(tFibre, fq).rgb;
   float grain = fib.r * 0.6 + texture2D(tFibre, fq * 3.7).b * 0.4 - 0.5;
-  vec3 bare = uPaper * mix(1.0, role.r, 0.75) * (1.0 + grain * 0.07);
+  vec3 bare = uPaper * mix(1.0, role.r, 0.6) * (1.0 + grain * 0.07);
 ${o.water ? '  bare *= vec3(0.74, 0.86, 0.95);' : ''}
   vec3 wash = ${o.own ? 'mix(inPaint(gPigment, role), mix(gPigment * gPigment, vec3(1.0), role.b) * role.r, 0.6)' : 'inPaint(gPigment, role)'} * 1.16 * (1.0 + grain * 0.3) * (1.0 - tide * 0.3);
 ${
   o.land
     ? /* glsl */ `  // The folds: a fine line, pale where the pigment cracked off it, a shade on bare paper.
   float px = fwidth(vPaintPos.x) + fwidth(vPaintPos.z);
-  vec3 q = smoothstep(vec3(0.12), vec3(0.24 + px), vFold);
+  // (At a facet's rim these run past its corners: held at 0, or the exp below runs to infinity.)
+  vec3 fold = max(vFold, 0.0);
+  vec3 q = smoothstep(vec3(0.12), vec3(0.24 + px), fold);
   float line = (1.0 - min(q.x, min(q.y, q.z))) * (1.0 - smoothstep(0.4, 2.6, px));
   // Light pools away from the folds and dims toward them, as on any creased sheet.
-  float well = exp(-min(vFold.x, min(vFold.y, vFold.z)) * 0.34);
+  float well = exp(-min(fold.x, min(fold.y, fold.z)) * 0.34);
   bare *= 1.03 - 0.12 * well;
   wash *= 1.05 - 0.17 * well;
   bare *= 1.0 - line * uFoldLine;
@@ -279,6 +286,19 @@ ${
   ${o.own ? '' : 'totalEmissiveRadiance += frontGlow(vPaintPos.xz);'}
 }`,
       )
+      // A fold seen exactly edge on has no area to take a normal from, and normalising nothing is
+      // not a number: one such pixel, spread by the bloom, blacks out the whole frame.
+      .replace(
+        '#include <normal_fragment_begin>',
+        /* glsl */ `#include <normal_fragment_begin>
+#ifdef FLAT_SHADED
+{
+  vec3 facet = cross(fdx, fdy);
+  float area = dot(facet, facet);
+  normal = area > 0.0 ? facet * inversesqrt(area) : vec3(0.0, 0.0, 1.0);
+}
+#endif`,
+      )
       // Paper is thin: the sun behind a sheet glows through it, and light creeps round a fold.
       .replace(
         '#include <lights_fragment_end>',
@@ -287,7 +307,7 @@ ${
   vec3 sunny = directionalLights[0].color;
   sunny = mix(sunny, vec3(dot(sunny, vec3(0.34))), 0.5); // the sheet itself is white
   reflectedLight.indirectDiffuse += diffuseColor.rgb * sunny * RECIPROCAL_PI
-    * (${o.land || o.water ? '0.05 + 0.3' : `${o.thin === undefined ? '0.18' : '0.3'} + ${(o.thin ?? 0.5).toFixed(2)}`} * max(0.0, -dot(normal, directionalLights[0].direction)));
+    * (uBare * ${o.land || o.water ? '1.0' : '0.35'} * (1.0 - gSoak) * (1.0 - 0.75 * max(0.0, dot(normal, directionalLights[0].direction))) + ${o.land || o.water ? '0.05 + 0.3' : `${o.thin === undefined ? '0.18' : '0.3'} + ${(o.thin ?? 0.5).toFixed(2)}`} * max(0.0, -dot(normal, directionalLights[0].direction)));
 ${
   o.even
     ? /* glsl */ `#if NUM_HEMI_LIGHTS > 0
@@ -343,6 +363,8 @@ export function paperMaterial(o: PaintOptions = {}, twoSided = false): THREE.Mes
 export class PaintTextures {
   readonly map: THREE.DataTexture;
   readonly fibre: THREE.DataTexture;
+  /** The fibre's texels (the picture soaks its colours by the same blotches). */
+  readonly blotches: Uint8Array<ArrayBuffer>;
 
   constructor(
     private readonly paint: PaintMap,
@@ -352,7 +374,12 @@ export class PaintTextures {
     this.map.wrapS = this.map.wrapT = THREE.RepeatWrapping;
     this.map.magFilter = this.map.minFilter = THREE.LinearFilter;
     this.map.generateMipmaps = false;
-    this.fibre = new THREE.DataTexture(bakeNoiseTile(seed + 1950), TILE, TILE, THREE.RGBAFormat);
+    this.fibre = new THREE.DataTexture(
+      (this.blotches = bakeNoiseTile(seed + 1950)),
+      TILE,
+      TILE,
+      THREE.RGBAFormat,
+    );
     this.fibre.wrapS = this.fibre.wrapT = THREE.RepeatWrapping;
     this.fibre.magFilter = THREE.LinearFilter;
     this.fibre.minFilter = THREE.LinearMipmapLinearFilter;

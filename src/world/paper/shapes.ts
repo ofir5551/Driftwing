@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { KIND } from './pigments';
 
 /** A role (see `withPaint`): brightness, place in the pigment's palette, share left white. */
 export type Role = readonly [number, number, number];
@@ -485,56 +486,186 @@ export function starShape(): THREE.BufferGeometry {
   return f.build();
 }
 
-/** Petals per ring of a flower, from the outermost in. */
-const RINGS = [
-  { n: 9, len: 33, wide: 0.34, base: 3.4, y: -1.2, role: [0.96, 0.04, 0.12] as Role },
-  { n: 8, len: 27, wide: 0.36, base: 2.6, y: 0, role: [1, 0.02, 0.28] as Role },
-  { n: 7, len: 19, wide: 0.4, base: 1.8, y: 1, role: [1, 0, 0.5] as Role },
+/** How a petal is cut: a pointed leaf, a broad bowl, a narrow blade or a toothed fan. */
+type Cut = 'leaf' | 'bowl' | 'blade' | 'fan';
+
+/** One ring of a flower's petals, from the outermost in. */
+interface Ring {
+  n: number;
+  /** m long, and half as wide again as this share of it. */
+  len: number;
+  wide: number;
+  /** m its hinges stand out from the stem, and up from the heart. */
+  base: number;
+  y: number;
+  /** rad it lies at once open: 0 flat, 1.57 upright, below 0 hanging. */
+  lie: number;
+  /** Share of its length its tip has risen (or, below 0, curled down) by. */
+  curl: number;
+  cut: Cut;
+  role: Role;
+  /** rad it stands at in the bud: over 1.57 its tip leans in. */
+  shut: number;
+}
+
+const ring = (
+  cut: Cut,
+  n: number,
+  len: number,
+  wide: number,
+  base: number,
+  y: number,
+  lie: number,
+  curl: number,
+  role: Role,
+  shut = 1.62,
+): Ring => ({ cut, n, len, wide, base, y, lie, curl, role, shut });
+
+/** The six kinds, by pigment (`KIND`). Each keeps an outline of its own, open or shut. */
+const FLOWERS: readonly (readonly Ring[])[] = [
+  // Lotus: three cups, one in another.
+  [
+    ring('leaf', 9, 33, 0.34, 3.4, -1.2, 0.2, 0.15, [0.96, 0.04, 0.12]),
+    ring('leaf', 8, 27, 0.36, 2.6, 0, 0.56, 0.15, [1, 0.02, 0.28]),
+    ring('leaf', 7, 19, 0.4, 1.8, 1, 0.98, 0.15, [1, 0, 0.5]),
+  ],
+  // Lily: six long petals that rise and curl right over.
+  [
+    ring('leaf', 3, 43, 0.2, 2.2, -0.6, 0.5, -0.5, [0.96, 0.06, 0.2]),
+    ring('leaf', 3, 41, 0.23, 1.8, 0.4, 0.66, -0.44, [1, 0.02, 0.42]),
+    ring('blade', 6, 17, 0.07, 1, 1, 1.12, 0.1, [1, 1, 0.1]),
+  ],
+  // Poppy: a wide bowl of four great sheets, dark at the heart.
+  [
+    ring('bowl', 4, 32, 0.66, 2.6, -1, 0.26, 0.3, [0.98, 0.05, 0.04]),
+    ring('bowl', 4, 25, 0.62, 2.2, 0.4, 0.62, 0.3, [1, 0.02, 0.14]),
+    ring('blade', 14, 8, 0.12, 3.4, 1, 1, 0.1, [0.42, 0.6, 0]),
+  ],
+  // Bellflower: tiers of hanging skirts down the stem.
+  [
+    ring('leaf', 10, 31, 0.28, 2.2, -13.5, -0.42, -0.16, [0.9, 0.12, 0.04]),
+    ring('leaf', 9, 25, 0.3, 1.8, -6, -0.32, -0.16, [0.96, 0.06, 0.18]),
+    ring('leaf', 8, 19, 0.32, 1.4, 1, -0.2, -0.14, [1, 0.02, 0.36]),
+  ],
+  // Sunflower: a broad disc with two rows of narrow rays.
+  [
+    ring('blade', 20, 27, 0.13, 9.5, -0.6, 0.1, 0.06, [0.98, 0.04, 0.04], 1.83),
+    ring('blade', 18, 22, 0.14, 9, 0.6, 0.36, 0.06, [1, 0, 0.16], 1.86),
+  ],
+  // Cornflower: toothed trumpets round a brush of blades.
+  [
+    ring('fan', 9, 31, 0.36, 2.6, -1, 0.34, 0.12, [0.96, 0.04, 0.06], 1.44),
+    ring('fan', 7, 21, 0.36, 2, 0.4, 0.78, 0.12, [1, 0.02, 0.22], 1.5),
+    ring('blade', 12, 13, 0.09, 1.2, 1, 1.2, 0.05, [0.9, 0.5, 0.05]),
+  ],
 ];
 
+/** Half a petal's facets along +z from its hinge at the origin (`s` 1 or -1: which half). */
+function half(R: Ring, s: number): [V3, V3, V3, Role][] {
+  const L = R.len;
+  const w = L * R.wide * s;
+  const [v, h, p] = R.role;
+  // Darker toward the root; one half always a shade under the other, so the crease shows.
+  const near: Role = [v * 0.84, h + 0.2, p * 0.5];
+  const far: Role = s > 0 ? [v, h, p] : [v * 0.92, h + 0.06, p * 0.8];
+  const tipY = L * R.curl;
+  const root: V3 = [0, 0, 0];
+  if (R.cut === 'blade') {
+    const sh: V3 = [w, L * 0.05, L * 0.5];
+    const mid: V3 = [0, 0, L * 0.5];
+    return [
+      [root, sh, mid, near],
+      [mid, sh, [0, tipY, L], far],
+    ];
+  }
+  if (R.cut === 'bowl') {
+    const mid: V3 = [0, L * 0.02, L * 0.45];
+    const lo: V3 = [w * 0.6, L * 0.08, L * 0.22];
+    const sh: V3 = [w, L * 0.26, L * 0.66];
+    const up: V3 = [w * 0.62, tipY + L * 0.04, L * 0.98];
+    const tip: V3 = [0, tipY * 0.7, L * 0.9];
+    return [
+      [root, lo, mid, near],
+      [lo, sh, mid, far],
+      [mid, sh, tip, far],
+      [tip, sh, up, [far[0] * 0.95, far[1], far[2]]],
+    ];
+  }
+  if (R.cut === 'fan') {
+    const mid: V3 = [0, L * 0.02, L * 0.5];
+    const lo: V3 = [w * 0.34, L * 0.05, L * 0.36];
+    const side: V3 = [w * 1.05, tipY, L * 0.86];
+    const dip: V3 = [w * 0.5, tipY * 0.7, L * 0.74];
+    return [
+      [root, lo, mid, near],
+      [lo, side, dip, far],
+      [lo, dip, mid, far],
+      [mid, dip, [0, tipY, L], far],
+    ];
+  }
+  // A leaf: past its shoulders it lifts on to the tip, or curls over and down.
+  const rise = R.curl < 0 ? 0.13 : 0;
+  const mid: V3 = [0, L * (0.05 + rise), L * 0.55];
+  const lo: V3 = [w * 0.55, L * (0.05 + rise * 0.6), L * 0.26];
+  const sh: V3 = [w, L * (0.16 + rise * 0.4), L * 0.6];
+  return [
+    [root, lo, mid, near],
+    [lo, sh, mid, far],
+    [mid, sh, [0, tipY, L * (R.curl < 0 ? 0.92 : 1)], far],
+  ];
+}
+
 /**
- * A flower's petals, laid flat round its heart (y 0): the shader folds each up about its hinge.
- * Attributes: `aPetal` the petal's angle, its hinge's distance out, its ring and a small stagger.
+ * A flower's petals, by kind, laid flat round its heart (y 0): the shader folds each up about
+ * its hinge. Attributes: `aPetal` the petal's angle, its hinge's distance out, its ring and a
+ * small stagger (-1: a part that never moves); `aLie` how it lies once open, its
+ * hinge's height, and how it stands in the bud.
  */
-export function petalShape(): THREE.BufferGeometry {
+export function petalShape(kind: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const pet: number[] = [];
-  RINGS.forEach((R, ring) => {
+  const lie: number[] = [];
+  FLOWERS[kind].forEach((R, at) => {
     for (let k = 0; k < R.n; k++) {
-      const a = ((k + ring * 0.5) / R.n) * Math.PI * 2;
-      const L = R.len;
-      const w = L * R.wide;
-      // Along +z from the hinge: root, shoulders, tip, creased down the middle.
-      const root: V3 = [0, 0, 0];
-      const mid: V3 = [0, L * 0.05, L * 0.55];
-      const tip: V3 = [0, L * 0.15, L];
-      for (const s of [1, -1]) {
-        const lo: V3 = [w * 0.55 * s, L * 0.05, L * 0.26];
-        const sh: V3 = [w * s, L * 0.16, L * 0.6];
-        const [v, h, p] = R.role;
-        const near: Role = [v * 0.84, h + 0.2, p * 0.5];
-        const far: Role = s > 0 ? [v, h, p] : [v * 0.92, h + 0.06, p * 0.8];
-        const tris: [V3, V3, V3, Role][] = [
-          [root, lo, mid, near],
-          [lo, sh, mid, far],
-          [mid, sh, tip, far],
-        ];
-        for (const [p0, p1, p2, role] of tris) {
-          const order = s > 0 ? [p0, p2, p1] : [p0, p1, p2];
-          for (const q of order) {
-            pos.push(q[0], q[1] + R.y, q[2]);
+      const a = ((k + at * 0.5) / R.n) * Math.PI * 2;
+      for (const s of [1, -1])
+        for (const [p0, p1, p2, role] of half(R, s))
+          for (const q of s > 0 ? [p0, p2, p1] : [p0, p1, p2]) {
+            pos.push(q[0], q[1], q[2]);
             col.push(...role);
-            pet.push(a, R.base, ring, ((k * 7) % R.n) / R.n);
+            pet.push(a, R.base, at, ((k * 7) % R.n) / R.n);
+            lie.push(R.lie, R.y, R.shut);
           }
-        }
-      }
     }
   });
+  if (kind === KIND.sunflower) {
+    // Its seed head: a low dome of facets, wound as the seeds are.
+    const at = (r: number, k: number, n: number): V3 => {
+      const a = (k / n) * Math.PI * 2;
+      return [Math.sin(a) * r, 3.4 * (1 - (r / 10) ** 2), Math.cos(a) * r];
+    };
+    const tri = (a: V3, b: V3, c: V3, role: Role): void => {
+      for (const q of [a, b, c]) {
+        pos.push(q[0], q[1], q[2]);
+        col.push(...role);
+        pet.push(0, 0, 0, -1);
+        lie.push(0, 0, 0);
+      }
+    };
+    const n = 14;
+    for (let k = 0; k < n; k++) {
+      const d = k % 2 ? 0.5 : 0.62;
+      tri(at(10, k, n), at(10, k + 1, n), at(6, k + 0.5, n), [d, 0.62, 0]);
+      tri(at(10, k + 1, n), at(6, k + 1.5, n), at(6, k + 0.5, n), [d * 0.86, 0.6, 0]);
+      tri(at(6, k + 0.5, n), at(6, k + 1.5, n), [0, 3.4, 0], [d * 0.72, 0.56, 0]);
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('aPetal', new THREE.Float32BufferAttribute(pet, 4));
+  g.setAttribute('aLie', new THREE.Float32BufferAttribute(lie, 3));
   g.computeVertexNormals();
   return g;
 }

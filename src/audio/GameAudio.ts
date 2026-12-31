@@ -81,7 +81,7 @@ export class GameAudio {
       if (bloom) {
         if (this.engine.ready && game.mode !== 'paused') {
           this.sfx.unfold(bloom);
-          this.music.bloomed(bloom);
+          this.music.bloomed(bloom, game.world.bloomKind);
         }
         game.world.bloom = 0;
       }

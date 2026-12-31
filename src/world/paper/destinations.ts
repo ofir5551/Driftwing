@@ -5,11 +5,11 @@ import type { Flowers } from './Flowers';
 import type { Flower, PaperLayout } from './PaperLayout';
 import { PIGMENTS } from './pigments';
 
-const KINDS = ['Lotus', 'Lily', 'Peony', 'Dahlia', 'Camellia', 'Iris', 'Anemone', 'Magnolia'];
-
-/** What a flower is called: its pigment and a kind of its own ("Saffron Lotus"). */
-export const flowerName = (L: PaperLayout, f: Flower): string =>
-  `${PIGMENTS[f.pigment].name} ${KINDS[Math.floor(hash2(f.i + 19, f.j + 23, L.seed + 95) * KINDS.length)]}`;
+/** What a flower is called: its kind, and its own shade of the pigment ("Honey Sunflower"). */
+export function flowerName(L: PaperLayout, f: Flower): string {
+  const names = PIGMENTS[f.pigment].names;
+  return names[Math.floor(hash2(f.i + 19, f.j + 23, L.seed + 95) * names.length)];
+}
 
 /**
  * The Unpainted Valley's journeys lead to a flower still asleep: flying through the beacon over

@@ -419,13 +419,16 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   clouds; `pale`: HUD words get a dark edge). `PaintMap` (pure: pigment and amount per 8 m cell,
   a wrapping window round the bird; `brush`, `spread` for a blot or flood run out over time),
   `pigments` (six palettes), `PaperLayout` (pure: a jittered lattice of flat facets, lakes, one
-  flower per cell, villages, groves; no solids), `Flowers` (pure: asleep, opening, burst),
+  flower per cell, villages, groves; no solids), `Flowers` (pure: asleep, opening, burst), `bursts` (pure: the mark each kind of flower
+  leaves; `KIND` indexes `PIGMENTS`),
   `cranes` (pure poses), `PaperScatter` (pure, per 207 m piece), `paint` (`withPaint`: every
   material reads the map at its instance's root, for its colour and how far it has unfolded;
   vertex colours are roles, not colours: brightness, place in the palette, share left white),
-  `shapes`, `Land`, `PaperDecor`, `Blossoms`, `CraneFlock`, `Drops`, `PaperSky`, `PaperWater`,
+  `shapes`, `Land` (its roles from the pure `roles`), `PaperDecor`, `Blossoms`, `Streamers` (the
+  updrafts, `World.updraft`), `Picture` (the flight from above for the Rest card, `World.picture`;
+  placed by the pure `framing`), `CraneFlock`, `Drops`, `PaperSky`, `PaperWater`,
   `PaperWisps` (flower to flower), `finds`, `destinations` (flowers still asleep), `PaperWorld`
-  (flaps, rolls, dives and wisps (`World.wisp`) paint; `World.bloom` sounds a burst; a new flight
+  (flaps, rolls, dives and wisps (`World.wisp`) paint; `World.bloom` sounds a burst, `bloomKind` picks its notes; a new flight
   lays out a fresh sheet). The music box is `Music`'s `musicbox` voice.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow

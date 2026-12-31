@@ -2,10 +2,18 @@ import { clamp, smoothstep } from '../../core/math';
 
 /** Cells per side of a stored tile. */
 const TILE = 32;
+/** Cells per side of the patches a tile is reckoned up in. */
+export const PATCH = 8;
 /** Tiles kept before the ones farthest from the bird are forgotten (each 4 kB). */
 const MAX_TILES = 1600;
 
 type Rgb = readonly [number, number, number];
+
+/**
+ * The shape of a front's mark: how much of it lands (0..1) at share `u` of its reach from the
+ * middle, in direction `a` (rad). None: a plain disc.
+ */
+export type Mask = (u: number, a: number) => number;
 
 /** A front of colour running out from a point: a flower's wave, or a drop's small blot. */
 interface Front {
@@ -17,6 +25,7 @@ interface Front {
   /** m over which the colour comes up behind its edge. */
   band: number;
   rgb: Rgb;
+  mask: Mask | null;
   t: number;
   live: boolean;
 }
@@ -61,6 +70,7 @@ export class PaintMap {
         time: 1,
         band: 1,
         rgb: [1, 1, 1],
+        mask: null,
         t: 0,
         live: false,
       });
@@ -171,9 +181,9 @@ export class PaintMap {
 
   /**
    * The brush: colour comes up under (x, z) out to `r` m, by `rate` per second at most, and
-   * works slowly into paint already there.
+   * works into paint already there by `turn` per second.
    */
-  brush(x: number, z: number, r: number, rgb: Rgb, rate: number, dt: number): void {
+  brush(x: number, z: number, r: number, rgb: Rgb, rate: number, dt: number, turn = 2.2): void {
     const c = this.cell;
     for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++)
       for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) {
@@ -181,12 +191,20 @@ export class PaintMap {
         if (d >= r) continue;
         const want = smoothstep(r, r * 0.45, d);
         const was = this.cover(i, j);
-        this.put(i, j, rgb, Math.min(want, was + rate * dt), want * dt * 2.2);
+        this.put(i, j, rgb, Math.min(want, was + rate * dt), want * dt * turn);
       }
   }
 
   /** Colour runs out from (x, z) to `reach` m over `time` s, fast at first. */
-  spread(x: number, z: number, reach: number, time: number, band: number, rgb: Rgb): void {
+  spread(
+    x: number,
+    z: number,
+    reach: number,
+    time: number,
+    band: number,
+    rgb: Rgb,
+    mask: Mask | null = null,
+  ): void {
     // A free one, else the one furthest along (it is all but done).
     let f = this.fronts[0];
     for (const g of this.fronts) {
@@ -196,7 +214,7 @@ export class PaintMap {
       }
       if (g.t / g.time > f.t / f.time) f = g;
     }
-    Object.assign(f, { x, z, reach, time, band, rgb, t: 0, live: true });
+    Object.assign(f, { x, z, reach, time, band, rgb, mask, t: 0, live: true });
   }
 
   /** How far a front has run, `u` (0..1) of the way through its time. */
@@ -238,9 +256,48 @@ export class PaintMap {
         const d = Math.hypot(dx, dz);
         if (d > hi) continue;
         // The rim of its reach thins out, so its last edge is ragged, not a drawn circle.
-        const thin = smoothstep(f.reach, f.reach * 0.82, d);
+        let thin = smoothstep(f.reach, f.reach * 0.82, d);
+        if (f.mask) thin *= f.mask(d / f.reach, Math.atan2(dx, dz));
+        if (thin <= 0) continue;
         this.put(i, j, f.rgb, clamp((edge - d) / f.band, 0, 1) * thin, thin * dt * 5);
       }
+    }
+  }
+
+  /**
+   * Every patch of PATCH x PATCH cells with paint on it: its middle (m) and how many of its
+   * cells are painted.
+   */
+  eachPatch(visit: (x: number, z: number, painted: number) => void): void {
+    const c = this.cell;
+    for (const [k, t] of this.tiles) {
+      const i0 = (Math.floor(k / 0x100000) - 0x80000) * TILE;
+      const j0 = ((k % 0x100000) - 0x80000) * TILE;
+      for (let b = 0; b < TILE; b += PATCH)
+        for (let a = 0; a < TILE; a += PATCH) {
+          let n = 0;
+          for (let j = b; j < b + PATCH; j++)
+            for (let i = a; i < a + PATCH; i++) if (t[(j * TILE + i) * 4 + 3] > 127) n++;
+          if (n > 0) visit((i0 + a + PATCH / 2) * c, (j0 + b + PATCH / 2) * c, n);
+        }
+    }
+  }
+
+  /** The paint at (x, z) as the shaders see it, blended between cells, into `out` (0..1). */
+  sample(x: number, z: number, out: Float32Array): void {
+    const u = x / this.cell - 0.5;
+    const v = z / this.cell - 0.5;
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    out.fill(0);
+    for (let k = 0; k < 4; k++) {
+      const a = i + (k & 1);
+      const b = j + (k >> 1);
+      const t = this.tile(a, b, false);
+      if (!t) continue;
+      const w = (k & 1 ? u - i : 1 - u + i) * (k >> 1 ? v - j : 1 - v + j);
+      const s = ((b & 31) * TILE + (a & 31)) * 4;
+      for (let c = 0; c < 4; c++) out[c] += (t[s + c] / 255) * w;
     }
   }
 

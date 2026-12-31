@@ -116,8 +116,17 @@ export interface World {
   readonly song?: Song;
   /** A flower opened now (0..1, how near), sounded once by the audio, which clears it. */
   bloom?: number;
+  /** Which kind of flower it was (each has a run of notes of its own). */
+  readonly bloomKind?: number;
+  /** What the updrafts' streaks are drawn in here, if not light (its `uTime` is kept). */
+  readonly updraft?: THREE.ShaderMaterial;
   /** The bird gathered a wisp at x,z (a level that shows it on the land). */
   wisp?(x: number, z: number): void;
+  /**
+   * The flight is over: the picture it leaves behind, for the Rest card (an image's URL), or
+   * null when there is too little to show. Whoever shows it lets the URL go.
+   */
+  picture?(): Promise<string> | null;
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;

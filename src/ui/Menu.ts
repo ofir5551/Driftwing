@@ -175,6 +175,8 @@ export interface RestTally {
   reached: readonly string[];
   /** Birds in the flock now. */
   flock: number;
+  /** The picture the flight leaves (an image URL to come), in a level that makes one. */
+  picture: Promise<string> | null;
 }
 
 const KIND_LABEL: Record<UnlockKind, string> = {
@@ -354,6 +356,7 @@ export class Menu {
       'rest',
       `<h2>Rest</h2>
        <p class="rest-sub"></p>
+       <div class="rest-picture" hidden><img alt="The valley from above, painted where you flew"></div>
        <p class="rest-reached" hidden></p>
        <p class="rest-finds" hidden></p>
        <div class="tally"></div>
@@ -742,6 +745,7 @@ export class Menu {
       (t.lanterns > 0 ? stat(t.lanterns, t.lanterns === 1 ? 'lantern' : 'lanterns') : '') +
       (t.tricks > 0 ? stat(t.tricks, t.tricks === 1 ? 'trick' : 'tricks') : '') +
       (t.score > 0 ? stat(t.score, 'points') : '');
+    this.showPicture(t.picture, token);
     const best = r.querySelector<HTMLElement>('.rest-best')!;
     best.hidden = t.first;
     best.textContent = t.newBest ? 'A new best' : `Best ${t.best.toLocaleString()}`;
@@ -804,6 +808,31 @@ export class Menu {
       if (k < 1) requestAnimationFrame(count);
     };
     if (to > from) requestAnimationFrame(count);
+  }
+
+  /** The sheet lies folded, its place kept, until the picture is ready; then it opens. */
+  private showPicture(picture: Promise<string> | null, token: number): void {
+    const box = this.rest.querySelector<HTMLElement>('.rest-picture')!;
+    const img = box.querySelector('img')!;
+    if (img.src) URL.revokeObjectURL(img.src);
+    img.removeAttribute('src');
+    box.classList.remove('open');
+    box.hidden = picture === null;
+    picture
+      ?.then((url) => {
+        if (token !== this.restToken) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        img.src = url;
+        img.decode().then(
+          () => box.classList.add('open'),
+          () => box.classList.add('open'),
+        );
+      })
+      .catch(() => {
+        if (token === this.restToken) box.hidden = true;
+      });
   }
 
   private unlockCard(u: Unlock): HTMLElement {

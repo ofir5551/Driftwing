@@ -8,22 +8,29 @@ import type { DestinationSource } from '../Destinations';
 import type { DiscoveryDef } from '../Discoveries';
 import type { HeightField } from '../Terrain';
 import { Blossoms } from './Blossoms';
+import { Bursts, frontOf } from './bursts';
 import { CraneFlock } from './CraneFlock';
 import { paperDestinations } from './destinations';
 import { Drops } from './Drops';
 import { paperFinds } from './finds';
 import { Flowers } from './Flowers';
 import { Land } from './Land';
-import { foldLine, FRONTS, PaintTextures, paintUniforms } from './paint';
+import { bareLight, foldLine, FRONTS, PaintTextures, paintUniforms } from './paint';
 import { PaintMap } from './PaintMap';
 import { PaperDecor } from './PaperDecor';
+import { framePicture } from './framing';
+import { drawPicture } from './Picture';
 import { PaperLayout } from './PaperLayout';
 import { PaperSky } from './PaperSky';
 import { PaperWater } from './PaperWater';
 import { PaperPlanner } from './PaperWisps';
+import { lightStreamers, streamerMaterial } from './Streamers';
 import { FIRST_WASH, PIGMENTS } from './pigments';
 
 const STEP = 1 / 60;
+/** m between the points kept of the bird's way, and how many before every other one goes. */
+const TRAIL_STEP = 14;
+const TRAIL_MAX = 3000;
 /** s the colours take to fade when a new flight lays out a fresh sheet. */
 const FADE = 0.9;
 
@@ -47,18 +54,25 @@ export class PaperWorld implements World {
   sling = 0;
   /** A flower burst just now (0..1, how near): the audio sounds it, and clears it. */
   bloom = 0;
+  bloomKind = 0;
   /** The pigment on the bird's wings (an index into PIGMENTS). */
   pigment = FIRST_WASH;
+  /** The updrafts here are paper streamers. */
+  readonly updraft = streamerMaterial();
   private readonly textures: PaintTextures;
   private readonly land: Land;
   private readonly decor: PaperDecor;
   private readonly blossoms: Blossoms;
   private readonly cranes: CraneFlock;
   private readonly drops: Drops;
+  private readonly bursts: Bursts;
   private readonly sky = new PaperSky();
   private readonly water = new PaperWater();
   private readonly at = { x: 0, z: 0, yaw: 0 };
   private drip = 0;
+  /** The bird's way this flight, x, z pairs (for its picture). */
+  private readonly trail: number[] = [];
+  private trailStep = TRAIL_STEP;
   /** s left of the fade to a fresh sheet (0: none). */
   private fading = 0;
 
@@ -81,6 +95,19 @@ export class PaperWorld implements World {
     this.blossoms = new Blossoms(L, this.flowers);
     this.cranes = new CraneFlock(L, this.flowers);
     this.drops = new Drops(L, this.paint);
+    this.bursts = new Bursts(L, this.paint, (x, y, z, h, pigment) => {
+      for (const side of [-1, 1])
+        this.drops.drop(
+          x,
+          y,
+          z,
+          Math.sin(h + side * 0.5) * 34,
+          17,
+          Math.cos(h + side * 0.5) * 34,
+          pigment,
+          0.5,
+        );
+    });
     this.group.add(
       this.land.group,
       this.decor.group,
@@ -94,11 +121,47 @@ export class PaperWorld implements World {
 
   /** Play: the colours of the title's flight fade, and the valley is blank paper again. */
   private freshSheet(): void {
+    this.trail.length = 0;
+    this.trailStep = TRAIL_STEP;
     if (this.paint.painted === 0 && this.flowers.awake.length === 0) return;
     this.flowers.reset();
     this.drops.clear();
+    this.bursts.clear();
     this.pigment = FIRST_WASH;
     this.fading = FADE;
+  }
+
+  /** Where the bird is, if it has come far enough since the last point. */
+  private mark(x: number, z: number): void {
+    const T = this.trail;
+    const n = T.length;
+    if (n > 0 && (T[n - 2] - x) ** 2 + (T[n - 1] - z) ** 2 < this.trailStep ** 2) return;
+    T.push(x, z);
+    if (T.length < TRAIL_MAX * 2) return;
+    // A very long flight: half the points, twice as far apart, draw the same line.
+    let o = 0;
+    for (let k = 0; k < T.length; k += 4) {
+      T[o++] = T[k];
+      T[o++] = T[k + 1];
+    }
+    T.length = o;
+    this.trailStep *= 2;
+  }
+
+  picture(): Promise<string> | null {
+    if (this.fading > 0) return null;
+    // A copy: the bird glides on behind the card, still painting.
+    const trail = this.trail.slice();
+    const n = trail.length / 2;
+    const f = framePicture(this.paint, trail, n);
+    if (!f) return null;
+    const flowers = this.flowers.awake.filter((w) => w.since >= 0).map((w) => w.f);
+    const { layout: L, paint } = this;
+    return drawPicture(
+      { L, paint, fibre: this.textures.blotches, trail, n, flowers },
+      f,
+      'Unpainted Valley',
+    );
   }
 
   flightGround(x: number, z: number): number {
@@ -148,17 +211,19 @@ export class PaperWorld implements World {
     this.flowers.step(s, STEP);
     const f = this.flowers.burst;
     if (f) {
-      this.paint.spread(f.x, f.z, K.wave, K.waveTime, K.waveBand, PIGMENTS[f.pigment].rgb);
+      this.bursts.start(f);
       const d = Math.hypot(f.x - s.x, f.z - s.z);
       const near = 1 - smoothstep(60, 420, d);
       this.drops.burst(f.x, f.heart, f.z, f.pigment, 0.3 + 0.7 * near);
       this.bloom = Math.max(0.25, near);
+      this.bloomKind = f.pigment;
       // The bird that opened it dips its wings in the colour.
       if (d < K.wake) {
         this.pigment = f.pigment;
         this.sling = 1;
       }
     }
+    this.mark(s.x, s.z);
     const rgb = PIGMENTS[this.pigment].rgb;
     const over = Math.max(0, s.y - Math.max(this.layout.height(s.x, s.z), 0));
     // From on high the colour spreads wider, and thins away toward the clouds.
@@ -197,6 +262,7 @@ export class PaperWorld implements World {
       );
     }
     this.drops.step(STEP);
+    this.bursts.step(STEP, this.flowers.awake);
     this.paint.step(STEP);
   }
 
@@ -232,14 +298,16 @@ export class PaperWorld implements World {
     u.uShine.value = K.glow * dark;
     u.uPaintFade.value = this.fading > 0 ? this.fading / FADE : 1;
     foldLine.value = K.crease;
+    bareLight.value = K.bare;
     // The two latest waves still running shine along their edge.
     let n = 0;
     const A = this.flowers.awake;
     for (let k = A.length - 1; k >= 0 && n < FRONTS; k--) {
       const w = A[k];
-      const v = w.since / K.waveTime;
+      const run = frontOf(w.f.pigment);
+      const v = w.since / run.time;
       if (v < 0 || v > 1) continue;
-      const r = PaintMap.run(v) * (K.wave + K.waveBand) - K.waveBand * 0.45;
+      const r = PaintMap.run(v) * (run.reach + K.waveBand) - K.waveBand * 0.45;
       const glow = K.front * (0.45 + 0.55 * dark) * smoothstep(0, 0.05, v) * (1 - v) ** 1.2;
       u.uFront.value[n].set(w.f.x, w.f.z, r, glow);
       const c = PIGMENTS[w.f.pigment].rgb;
@@ -253,7 +321,8 @@ export class PaperWorld implements World {
     this.decor.frame(day);
     this.blossoms.frame(time, day);
     this.cranes.frame(this.at.x, this.at.z);
-    this.drops.frame(dt, 1 - 0.35 * dark, this.at.x, this.at.z, this.at.yaw);
+    this.drops.frame(dt, 1 - 0.35 * dark, this.at.x, this.at.z, this.at.yaw, this.bursts.petals);
+    lightStreamers(this.updraft, day);
     this.sky.frame(day, this.at.x, this.at.z);
   }
 
@@ -274,5 +343,6 @@ export class PaperWorld implements World {
     this.sky.dispose();
     this.water.dispose();
     this.textures.dispose();
+    this.updraft.dispose();
   }
 }

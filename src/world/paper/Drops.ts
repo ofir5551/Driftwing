@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Config } from '../../core/Config';
 import { markUsed } from '../instances';
+import { petalAt, type FallingPetal } from './bursts';
 import type { PaintMap } from './PaintMap';
 import type { PaperLayout } from './PaperLayout';
 import { PIGMENTS } from './pigments';
@@ -12,6 +13,8 @@ const PETALS = 420;
 /** Per petal: position, velocity, spin phase, life, pigment. */
 const M = 9;
 const G = 13;
+/** Room for a poppy's great petals besides. */
+const GREAT = 72;
 
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -57,7 +60,7 @@ export class Drops {
     this.petalMesh = new THREE.InstancedMesh(
       g,
       new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-      PETALS,
+      PETALS + GREAT,
     );
     for (const [x, n] of [
       [this.dropMesh, 'paint-drops'],
@@ -184,8 +187,18 @@ export class Drops {
     }
   }
 
-  /** (bx, bz) and `yaw`: the bird's place and heading, for what flies too near the lens. */
-  frame(dt: number, light: number, bx = 0, bz = 0, yaw = 0): void {
+  /**
+   * (bx, bz) and `yaw`: the bird's place and heading, for what flies too near the lens. `fall`:
+   * the petals a poppy shed, on their way down.
+   */
+  frame(
+    dt: number,
+    light: number,
+    bx: number,
+    bz: number,
+    yaw: number,
+    fall: readonly FallingPetal[],
+  ): void {
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
     const D = this.drops;
@@ -231,6 +244,20 @@ export class Drops {
         this.tint(P[o + 8], light * (0.82 + 0.3 * Math.sin(ph * 1.1)));
         this.petalMesh.setColorAt(n++, col);
       }
+    }
+    for (const f of fall) {
+      if (f.dur <= 0) continue;
+      petalAt(f, p);
+      const ahead = (p.x - bx) * fx + (p.z - bz) * fz;
+      const aside = Math.abs((p.x - bx) * fz - (p.z - bz) * fx);
+      if (ahead < 3 && ahead > -26 && aside < 14) continue; // not across the lens
+      const ph = f.t * 2.4 + f.r;
+      e.set(Math.sin(ph) * 0.9, ph * 0.6, Math.cos(ph * 0.8) * 0.9);
+      const k = 5.5 * Math.min(1, f.t * 2.5);
+      m.compose(p, q.setFromEuler(e), s.set(k * 1.5, k, k));
+      this.petalMesh.setMatrixAt(n, m);
+      this.tint(f.pigment, light * (0.95 + 0.25 * Math.sin(ph)));
+      this.petalMesh.setColorAt(n++, col);
     }
     this.commit(this.petalMesh, n);
   }

@@ -6,11 +6,13 @@ import { MODES } from '../src/audio/scales';
 import { createFlightState, stepFlight, type FlightInput } from '../src/player/FlightModel';
 import { type CranePose, cranePose, FLOCK, GREAT, greatCranePose } from '../src/world/paper/cranes';
 import { Flowers } from '../src/world/paper/Flowers';
+import { Bursts, frontOf, petalAt } from '../src/world/paper/bursts';
+import { framePicture, NARROW, WIDE } from '../src/world/paper/framing';
 import { PaintMap } from '../src/world/paper/PaintMap';
 import { PaperLayout, type Flower } from '../src/world/paper/PaperLayout';
 import { meadow, scatterPiece, THING } from '../src/world/paper/PaperScatter';
 import { PaperWorld } from '../src/world/paper/PaperWorld';
-import { FIRST_WASH, PIGMENTS } from '../src/world/paper/pigments';
+import { FIRST_WASH, KIND, PIGMENTS } from '../src/world/paper/pigments';
 import { flyBot } from './helpers';
 
 const SEEDS = [1337, 42];
@@ -62,6 +64,16 @@ describe('PaintMap', () => {
     expect(a).toBe(255);
     expect(b).toBeGreaterThan(200);
     expect(r).toBeLessThan(55);
+  });
+
+  it('leaves the bare paper a mask holds back', () => {
+    const m = new PaintMap(128, 8);
+    m.recenter(0, 0);
+    m.spread(0, 0, 300, 3, 40, RED, (u) => (u > 0.4 && u < 0.6 ? 0 : 1));
+    run(m, 3.2);
+    expect(m.at(60, 0)).toBeGreaterThan(0.95);
+    expect(m.at(150, 0)).toBe(0);
+    expect(m.at(212, 0)).toBeGreaterThan(0.9);
   });
 
   it('keeps the colours of land the bird left, and hands them back when it returns', () => {
@@ -242,6 +254,27 @@ describe('Flowers', () => {
 });
 
 describe('Paper cranes', () => {
+  it('wind out from a bellflower together, over the land', () => {
+    const L = new PaperLayout(1337);
+    const near: Flower[] = [];
+    L.flowersNear(0, 300, 1500, near);
+    const a: CranePose = { x: 0, y: 0, z: 0, yaw: 0, bank: 0, wing: 0 };
+    const b: CranePose = { ...a };
+    const bells = near.filter((f) => f.pigment === KIND.bellflower);
+    expect(bells.length).toBeGreaterThan(1);
+    for (const f of bells)
+      for (let k = 0; k < FLOCK; k++) {
+        cranePose(L, f, k, -1, a);
+        for (let t = 0; t < 40; t += 0.1) {
+          cranePose(L, f, k, t, b);
+          expect(Math.hypot(b.x - a.x, b.z - a.z), `at ${t}`).toBeLessThan(6);
+          expect(b.y - Math.max(L.height(b.x, b.z), 0), `at ${t}`).toBeGreaterThan(0);
+          Object.assign(a, b);
+        }
+        expect(Math.hypot(a.x - f.x, a.z - f.z)).toBeCloseTo(Config.paper.spiral, 0);
+      }
+  });
+
   it('sleep on the land, take off without a jump, and wheel clear of it', () => {
     const L = new PaperLayout(1337);
     const f = L.flower(0, 0)!;
@@ -259,6 +292,135 @@ describe('Paper cranes', () => {
     for (let k = 0; k < FLOCK; k++) check((t, o) => cranePose(L, f, k, t, o), 0, 3.6);
     check((t, o) => greatCranePose(L, t, o), 0, 4.5);
     expect(GREAT).toBeGreaterThan(10);
+  });
+});
+
+describe('Bursts', () => {
+  const L = new PaperLayout(1337);
+  /** The mark a flower of this kind leaves on blank paper, once all of it has landed. */
+  const mark = (kind: number): { f: Flower; paint: PaintMap; share: (r: number) => number } => {
+    const near: Flower[] = [];
+    L.flowersNear(0, 300, 1300, near);
+    const f = near.find((g) => g.pigment === kind)!;
+    const paint = new PaintMap(256, 8);
+    paint.recenter(f.x, f.z);
+    const bursts = new Bursts(L, paint, () => {});
+    const w = { f, open: 1, since: 0 };
+    bursts.start(f);
+    for (let k = 0; k < 60 * 13; k++) {
+      w.since += 1 / 60;
+      bursts.step(1 / 60, [w]);
+      paint.step(1 / 60);
+    }
+    const share = (r: number): number => {
+      let n = 0;
+      for (let k = 0; k < 360; k++) {
+        const a = (k / 180) * Math.PI;
+        if (paint.at(f.x + Math.sin(a) * r, f.z + Math.cos(a) * r) > 0.5) n++;
+      }
+      return n / 360;
+    };
+    return { f, paint, share };
+  };
+
+  it('leave every kind of flower a mark of its own, with bare land beyond it', () => {
+    const K = Config.paper;
+    const cells: number[] = [];
+    for (const kind of Object.values(KIND)) {
+      const m = mark(kind);
+      cells.push(m.paint.painted);
+      expect(m.share(40), `kind ${kind}`).toBe(1);
+      expect(frontOf(kind).reach).toBeGreaterThanOrEqual(K.core);
+      // Flowers stand about 560 m apart: the land between them is the bird's to paint.
+      expect(m.share(470), `kind ${kind}`).toBeLessThan(0.1);
+    }
+    // None so slight that opening it is no event, none that paints the whole country.
+    expect(Math.min(...cells)).toBeGreaterThan(1200);
+    expect(Math.max(...cells)).toBeLessThan(5200);
+    const sun = mark(KIND.sunflower).share(K.rayReach * 0.65);
+    expect(sun).toBeGreaterThan(0.15);
+    expect(sun).toBeLessThan(0.7);
+    const corn = mark(KIND.cornflower);
+    expect(corn.share(K.rippleReach * 0.265)).toBeGreaterThan(0.9);
+    expect(corn.share(K.rippleReach * 0.4)).toBeLessThan(0.1);
+    expect(corn.share(K.rippleReach * 0.53)).toBeGreaterThan(0.9);
+    // Seven arms, not a ring.
+    const bell = mark(KIND.bellflower).share(K.spiral * 0.75);
+    expect(bell).toBeGreaterThan(0.12);
+    expect(bell).toBeLessThan(0.75);
+  });
+
+  it('bring a petal from the heart down to where its colour lands', () => {
+    const p = { x0: 0, y0: 50, z0: 0, x1: 200, y1: 8, z1: 90, t: 0, dur: 4, r: 30, pigment: 2 };
+    const o = { x: 0, y: 0, z: 0 };
+    petalAt(p, o);
+    expect(o).toEqual({ x: 0, y: 50, z: 0 });
+    let top = 0;
+    for (p.t = 0; p.t < p.dur; p.t += 0.1) {
+      petalAt(p, o);
+      top = Math.max(top, o.y);
+    }
+    expect(top).toBeGreaterThan(60);
+    p.t = p.dur;
+    petalAt(p, o);
+    expect(o).toEqual({ x: 200, y: 8, z: 90 });
+  });
+});
+
+describe('The picture', () => {
+  const flight = (to: number): { paint: PaintMap; trail: number[] } => {
+    const paint = new PaintMap(64, 8);
+    const trail: number[] = [];
+    for (let d = 0; d <= to; d += 14) {
+      // East by north, wandering.
+      const x = -d * 0.8 + 60 * Math.sin(d / 200);
+      const z = d * 0.6;
+      trail.push(x, z);
+      paint.brush(x, z, 60, RED, 60, 1 / 60);
+    }
+    return { paint, trail };
+  };
+  const px = (
+    f: NonNullable<ReturnType<typeof framePicture>>,
+    x: number,
+    z: number,
+  ): [number, number] => {
+    const dx = x - f.x;
+    const dz = z - f.z;
+    return [
+      (-dx * Math.cos(f.up) + dz * Math.sin(f.up)) / f.span,
+      (dx * Math.sin(f.up) + dz * Math.cos(f.up)) / f.span,
+    ];
+  };
+
+  it('shows nothing for a flight that painted nothing', () => {
+    expect(framePicture(new PaintMap(64, 8), [], 0)).toBeNull();
+  });
+
+  it('takes in the whole flight, from the bottom left up to the right', () => {
+    for (const to of [500, 1800]) {
+      const { paint, trail } = flight(to);
+      const f = framePicture(paint, trail, trail.length / 2)!;
+      expect(f.span).toBeGreaterThanOrEqual(NARROW);
+      for (let k = 0; k < trail.length; k += 2) {
+        const [a, b] = px(f, trail[k], trail[k + 1]);
+        expect(Math.max(Math.abs(a), Math.abs(b))).toBeLessThan(0.5);
+      }
+      const [x0, y0] = px(f, trail[0], trail[1]);
+      const [x1, y1] = px(f, trail[trail.length - 2], trail[trail.length - 1]);
+      expect(x1 - x0).toBeGreaterThan(0.2);
+      expect(y1 - y0).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('keeps to the most colourful stretch of a very long flight', () => {
+    const { paint, trail } = flight(9000);
+    paint.spread(-6400, 4800, 420, 1, 40, BLUE);
+    for (let k = 0; k < 70; k++) paint.step(1 / 60);
+    const f = framePicture(paint, trail, trail.length / 2)!;
+    expect(f.span).toBe(WIDE);
+    const [a, b] = px(f, -6400, 4800);
+    expect(Math.max(Math.abs(a), Math.abs(b))).toBeLessThan(0.45);
   });
 });
 
@@ -289,9 +451,9 @@ describe('PaperWorld', () => {
     expect(first).toBeLessThan(15);
     expect(world.paint.at(0, 120)).toBeGreaterThan(0.9);
     for (const [x, z] of [
-      [250, 300],
-      [-250, 300],
-      [0, 600],
+      [150, 300],
+      [-150, 300],
+      [0, 460],
     ])
       expect(world.paint.at(x, z)).toBeGreaterThan(0.9);
     // It carries the flower's pigment on.
@@ -309,6 +471,34 @@ describe('PaperWorld', () => {
       const opened = world.flowers.awake.filter((w) => w.since >= 0);
       expect(opened.length, `seed ${seed}`).toBeGreaterThanOrEqual(4);
       expect(new Set(opened.map((w) => w.f.pigment)).size).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('leaves most of the land ahead for the bird to paint', () => {
+    for (const seed of SEEDS) {
+      const { world, spawn } = build(seed);
+      let n = 0;
+      let done = 0;
+      let last = [0, 0];
+      flyBot(
+        world,
+        spawn,
+        seed,
+        90,
+        () => false,
+        undefined,
+        (x, _y, z) => {
+          if (++n % 30) return;
+          const d = Math.hypot(x - last[0], z - last[1]) || 1;
+          const ax = x + ((x - last[0]) / d) * 60;
+          const az = z + ((z - last[1]) / d) * 60;
+          if (n > 900 && world.paint.at(ax, az) > 0.5) done++;
+          last = [x, z];
+        },
+      );
+      expect(done / ((n - 900) / 30), `seed ${seed}`).toBeLessThan(0.45);
+      // Behind it lies the way it came.
+      expect(world.paint.at(last[0], last[1])).toBeGreaterThan(0.5);
     }
   });
 

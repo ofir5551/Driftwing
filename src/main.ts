@@ -365,8 +365,10 @@ const handlers: MenuHandlers = {
     photoCard.hide();
     endFlight('rest');
     gameplay.endFlight();
+    const picture = game.world.picture?.() ?? null;
     menu.showRest(
       {
+        picture,
         level: game.level.name,
         wisps: p.count,
         lanterns: p.reached,

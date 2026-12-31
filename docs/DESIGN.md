@@ -1853,18 +1853,26 @@ on a sheet: warm from one side, cool in the folds, so white reads as white.
 
 The verb: you paint. (`PaintMap`, `Config.paper`.)
 
-- The bird is a brush: colour runs off its wings onto the land below, wide and faint from high
-  up, narrow and full when low. Flaps throw drops, a roll flings a wheel of them out to both
+- The bird is a brush: colour runs off its wings onto the land below, ~37 m to each side when low,
+  wider and fainter from high up. Flaps throw drops, a roll flings a wheel of them out to both
   sides, a dive's pull-out makes one great splash, a gathered wisp a blot.
 - Giant flowers sleep on tall stems, one per 560 m cell, each showing its pigment at the tips.
-  Within 105 m one opens, sheet by sheet; as the bird passes its heart it bursts, tosses the bird
-  up and floods ~440 m with its pigment in fronts that run out over a few seconds. The wings carry
-  that pigment on. Two pigments that meet run into each other. Neighbours never share one, and
-  flying straight on meets all six.
+  Within 105 m one opens, sheet by sheet; as the bird passes its heart it bursts and tosses the
+  bird up. The wings carry its pigment on. Two pigments that meet run into each other. Neighbours
+  never share one, and flying straight on meets all six.
+- Each kind has its own shape and leaves its own mark (`bursts.ts`): the lotus a scalloped bloom,
+  the sunflower rays, the cornflower ripples with bare paper between, the lily vines that seek low
+  ground and splash into the lakes, the poppy petals that fall and land as pools, the bellflower
+  a spiral painted by its cranes as they wind outward. Each also has its own run of notes. The
+  flowers paint about a third of the land just ahead of the bird; the rest is the player's.
+- Resting unfolds the flight as a picture (`Picture.ts`): the valley from above, the trail
+  stitched across it, every flower opened, on a sheet with its fold lines. It is laid on the
+  sheet's diagonal, from the bottom left up to the right (`framing.ts`), and can be kept with a
+  long press. A flight that painted next to nothing gets no picture.
 - What the paint reaches wakes: furled trees open, flat houses pop up, tulips open, pinwheels
   turn. The paint at a thing's root is both its colour and how far it has unfolded, so nothing
   needs its own state, and a front running over a village raises it house by house.
-- After a burst a flock of paper cranes goes up. The great crane sleeps on the home lake until the
+- After a burst its flock of paper cranes goes up. The great crane sleeps on the home lake until the
   first flower opens, then circles over it.
 - Nothing here can be spoiled: paint never covers what a flower did, never runs out, and each
   flight starts on a fresh sheet. The land behind is forgotten beyond ~1 km.
@@ -1878,7 +1886,9 @@ Colour: six pigments, each a palette of four (two meadows, a wood, an accent) ch
 since shades of one hue came out muddy. Vertex colours are roles (brightness, place in the palette,
 share left white), and the shader looks the colour up.
 
-Light: paper lets light through, so its shaded side keeps some (`thin`); the clouds are lit evenly.
+Light: paper lets light through, so its shaded side keeps some (`thin`), and white folds light each
+other (`bare`), which paint soaks up; the clouds are lit evenly. Updrafts are paper streamers
+(`Streamers`), as light added to white paper does not show.
 Sky, water, clouds and the stars on threads are the level's own cut sheets (`LevelDef.space`), and
 the sky takes a wash of the colours below. `LevelDef.pale` gives words on screen a dark edge.
 
@@ -1892,10 +1902,12 @@ the hung stars by night.
 Music: a music box (`musicbox`) at 76 bpm; a flower's burst is a rising run of it (`bloomed`) over
 the rustle of a sheet unfolding (`Sfx.unfold`).
 
-- Code: `world/paper/`; `World.bloom`, `World.wisp`, `LevelDef.pale`; `musicbox` in `Music`,
+- Code: `world/paper/`; `World.bloom`, `World.bloomKind`, `World.wisp`, `World.updraft`,
+  `World.picture`, `LevelDef.pale`; `musicbox` in `Music`,
   `unfold` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 175-195k triangles, ~140 draw calls. The
-  paint takes ~0.1 ms a frame on the CPU, ~0.5 ms while a flower floods.
+  paint takes ~0.1 ms a frame on the CPU, ~0.5 ms while a flower floods. The picture
+  takes under a second in all, in slices of 7 ms between frames.
 
 ## Eden
 
@@ -3327,3 +3339,14 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   their own wisps, and the bot gathered 129 in two minutes instead of over 200.
 - Unpainted Valley joined the journey at 5800 light, after Whalesong Deep, and moved the Phoenix
   to 6050. Granted unlocks stay granted.
+- The flowers first flooded ~440 m each and had painted two thirds of the land ahead before the
+  bird came to it, which left the brush little to do. Their marks now cover about half that, with
+  bare paper left between rays, ripples and vines, and the brush, rolls and dives are bolder.
+- The picture is shown at Rest and not saved: it closes the flight that made it. Keeping it is the
+  browser's own long press, so it needs no button.
+- White paper was not made whiter by turning up its colour: the sunlit folds burned out and the
+  shaded ones stayed grey. Only the shade is lifted.
+- A flat facet seen exactly edge on has no area, and normalising its normal gives NaN, which the
+  bloom spreads over the whole frame: single black frames (5 in 375 of a test flight). `withPaint` guards
+  the normal and the creases' distances. Any new flat-shaded material with its own shading needs
+  the same.

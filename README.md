@@ -376,13 +376,17 @@ you back to choose again).
 - **Unpainted Valley**: a country folded out of white paper, and you are the brush. Wherever you
   fly, colour runs off your wings into the land below. Huge folded flowers sleep here and there:
   fly up to one and it opens, sheet by sheet, then bursts as you pass over its heart, tosses you
-  up, and floods the land for hundreds of metres with its own pigment, which your wings carry on
-  from there. What the paint reaches unfolds: trees open out of their folds, houses pop up in
+  up, and leaves a mark of its own on the land, in a pigment your wings carry on from there: a
+  lotus spreads in a round bloom, a sunflower throws rays, a cornflower sends out ripples, a lily's
+  vines run downhill to the water, a poppy sheds petals that land as pools of paint, and a
+  bellflower's cranes wind its colour out in a spiral. What the paint reaches unfolds: trees open out of their folds, houses pop up in
   their villages, tulips open, pinwheels turn and paper cranes shake themselves loose and fly.
   Wisps splash where you gather them, a barrel roll flings paint wide, and pulling out of a dive
   leaves one great splash. Six pigments, each with its own colours, meet and run into each other,
   so no two flights leave the same picture. A paper sun and clouds hang on threads; by night so
-  do the stars. Every flight starts on a fresh sheet. The music is a little music box.
+  do the stars, and updrafts are spinning paper streamers. When you rest, the flight unfolds as a
+  picture of the valley from above, with your trail and every flower you woke; press and hold it
+  to keep it. Every flight starts on a fresh sheet. The music is a little music box.
 
 ![Unpainted Valley title screen](docs/screenshots/paper-title.jpg)
 
@@ -391,6 +395,8 @@ you back to choose again).
 | ![Bloom](docs/screenshots/paper-bloom.jpg)     | ![Village](docs/screenshots/paper-village.jpg) |
 | **Six flowers later**                          | **Stars on threads**                           |
 | ![Colours](docs/screenshots/paper-colours.jpg) | ![Night](docs/screenshots/paper-night.jpg)     |
+
+![The flight's picture on the Rest card](docs/screenshots/paper-picture.jpg)
 
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
@@ -567,7 +573,8 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   256 grid of 8 m cells that wraps as you fly) holds how much of which pigment lies where. The
   brush, the drops and the flowers write to it; every material reads it at its own root, so
   one number both colours a house and unfolds it. Vertex colours hold a part's place in a
-  palette, not a colour, so each pigment paints the same tree its own way.
+  palette, not a colour, so each pigment paints the same tree its own way. The picture at the end
+  is drawn from the same map (`Picture.ts`), a few milliseconds at a time, on a 2D canvas.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

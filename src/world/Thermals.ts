@@ -129,6 +129,8 @@ export class Thermals {
   private readonly moteMat: THREE.ShaderMaterial;
   private readonly ribMat: THREE.ShaderMaterial;
   private readonly ribGeo: THREE.BufferGeometry;
+  /** A level's own material for the streaks (`World.updraft`), or null for the wind's. */
+  private look: THREE.ShaderMaterial | null = null;
   private lastCx = NaN;
   private lastCz = NaN;
 
@@ -228,11 +230,22 @@ export class Thermals {
     this.lastCx = this.lastCz = NaN;
   }
 
+  /** Draw the streaks in a level's own material (and leave out the motes), or in the wind's. */
+  setLook(look: THREE.ShaderMaterial | null): void {
+    this.look = look;
+    for (const g of [...this.used, ...this.pool]) {
+      g.children[0].visible = !look;
+      (g.children[1] as THREE.Mesh).material = look ?? this.ribMat;
+    }
+  }
+
   private makeVisual(): THREE.Group {
     const g = new THREE.Group();
     const pts = new THREE.Points(this.moteGeo, this.moteMat);
     pts.frustumCulled = false;
     const rib = new THREE.Mesh(this.ribGeo, this.ribMat);
+    if (this.look) rib.material = this.look;
+    pts.visible = !this.look;
     rib.renderOrder = 2;
     rib.frustumCulled = false; // spun in the shader
     g.add(pts, rib);
@@ -240,6 +253,7 @@ export class Thermals {
   }
 
   render(time: number, halfHeight: number, tint: THREE.Color): void {
+    if (this.look) this.look.uniforms.uTime.value = time;
     this.moteMat.uniforms.uTime.value = time;
     this.moteMat.uniforms.uHalfHeight.value = halfHeight;
     this.moteMat.uniforms.uColor.value.copy(tint);

@@ -27,6 +27,16 @@ export interface MusicParams {
   paused: boolean;
 }
 
+/** The run of notes (scale degrees) each kind of paper flower opens with, by the way it bursts. */
+const BLOOMS: readonly (readonly number[])[] = [
+  [0, 2, 4, 5, 7, 9, 10, 12, 14], // a bloom running out: straight up
+  [0, 4, 2, 5, 4, 7, 5, 9, 7, 11], // vines: climbing hand over hand
+  [14, 12, 9, 10, 7, 5, 7, 4, 2, 0], // petals coming down
+  [0, 4, 7, 9, 7, 4, 7, 11, 14], // cranes winding round and away
+  [0, 4, 7, 2, 5, 9, 4, 7, 12, 14], // rays, one chord after another
+  [7, 9, 14, 7, 9, 14, 7, 9, 14], // rings: the same three, further and further off
+];
+
 /**
  * Generative ambient score. A lookahead scheduler walks an eighth-note grid; on it we hang
  * slow detuned pads (lowpassed, brightness = speed), a sub drone, sparse struck notes, and
@@ -314,13 +324,13 @@ export class Music {
    * quicker, each note softer than the last, as if thrown into the air. Off the grid's strong
    * beats but in the key, so it belongs to whatever is playing.
    */
-  bloomed(near: number): void {
+  bloomed(near: number, kind = 0): void {
     const ctx = this.engine.ctx;
     const sched = this.sched;
     if (!ctx || !sched) return;
     let t = sched.quantize(ctx.currentTime, 1, 0.01);
     const key = this.root + this.shift;
-    const degs = [0, 2, 4, 5, 7, 9, 10, 12, 14];
+    const degs = BLOOMS[kind] ?? BLOOMS[0];
     degs.forEach((deg, i) => {
       const m = degreeToMidi(key, this.mode, this.chordRoot + deg) + 12;
       const u = i / (degs.length - 1);

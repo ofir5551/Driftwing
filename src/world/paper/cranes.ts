@@ -1,6 +1,8 @@
+import { Config } from '../../core/Config';
 import { clamp, lerp, smoothstep } from '../../core/math';
 import { hash2 } from '../noise';
 import type { Flower, PaperLayout } from './PaperLayout';
+import { KIND } from './pigments';
 
 /** Folded cranes asleep round each flower. */
 export const FLOCK = 7;
@@ -30,9 +32,11 @@ export interface CranePose {
  */
 export function cranePose(L: PaperLayout, f: Flower, k: number, since: number, o: CranePose): void {
   const h = hash2(f.i * 11 + k, f.j * 7 + 3, L.seed + 90);
-  const a0 = f.yaw + (k / FLOCK) * Math.PI * 2 + h * 0.5;
+  const bell = f.pigment === KIND.bellflower;
+  const a0 = f.yaw + (k / FLOCK) * Math.PI * 2 + h * (bell ? 0.12 : 0.5);
   const r0 = 24 + h * 16;
-  const t = since - 1.1 - k * 0.55;
+  // A bellflower's leave all at once, to wind out together.
+  const t = since - (bell ? 0.5 : 1.1 + k * 0.55);
   if (t <= 0) {
     o.x = f.x + Math.sin(a0) * r0;
     o.z = f.z + Math.cos(a0) * r0;
@@ -41,6 +45,10 @@ export function cranePose(L: PaperLayout, f: Flower, k: number, since: number, o
     o.bank = 0;
     // It stretches its wings a moment before it goes.
     o.wing = 1.35 - 0.7 * smoothstep(-0.7, 0, t);
+    return;
+  }
+  if (f.pigment === KIND.bellflower) {
+    spiral(L, f, k, a0, r0, t, o);
     return;
   }
   const up = smoothstep(0, 9, t);
@@ -56,6 +64,37 @@ export function cranePose(L: PaperLayout, f: Flower, k: number, since: number, o
   // Hard strokes on the way up, then a few beats and a long glide.
   const rest = 0.25 + 0.75 * smoothstep(-0.2, 0.6, Math.sin(t * 0.6 + k * 1.7));
   o.wing = 0.14 + Math.sin(t * 8.5 + k) * 0.75 * lerp(rest, 1, 1 - up);
+}
+
+/**
+ * A bellflower's cranes: they wind outward evenly, low enough that the colour falling from them
+ * is seen to land, and keep to the wide ring they come to.
+ */
+function spiral(
+  L: PaperLayout,
+  f: Flower,
+  k: number,
+  a0: number,
+  r0: number,
+  t: number,
+  o: CranePose,
+): void {
+  const K = Config.paper;
+  const T = K.spiralTime;
+  const u = clamp(t / T, 0, 1);
+  const s = u * u * (3 - 2 * u);
+  const ds = (6 * u * (1 - u)) / T;
+  const R = lerp(r0, K.spiral, s);
+  const a = a0 + K.spiralTurn * s + (PACE / K.spiral) * t;
+  o.x = f.x + Math.sin(a) * R;
+  o.z = f.z + Math.cos(a) * R;
+  const ground = Math.max(L.height(f.x + Math.sin(a0) * r0, f.z + Math.cos(a0) * r0), 0) + 0.35;
+  const y = lerp(ground, f.heart + 24 + (k % 3) * 5, smoothstep(0, 5, t));
+  o.y = Math.max(y, L.height(o.x, o.z) + lerp(0.35, 12, smoothstep(0, 2, t)));
+  // Nose along the path: out along the spoke, and round.
+  o.yaw = a + Math.atan2(R * (K.spiralTurn * ds + PACE / K.spiral), (K.spiral - r0) * ds);
+  o.bank = -0.2 * smoothstep(0, 2, t);
+  o.wing = 0.12 + Math.sin(t * 8 + k) * lerp(0.75, 0.3, smoothstep(T * 0.6, T + 4, t));
 }
 
 /** The great crane, asleep on its lake until `since` >= 0, then on its round over the valley. */

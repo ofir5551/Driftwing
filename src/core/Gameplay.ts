@@ -115,6 +115,7 @@ export class Gameplay {
       (x, z, r) => this.thermals.nearest(x, z, r),
     );
     this.wisps.planner = game.world.planner;
+    this.thermals.setLook(game.world.updraft ?? null);
     game.setThermalSource((x, y, z) => this.thermals.lift(x, y, z));
     game.scene.add(
       this.wisps.mesh,
@@ -425,6 +426,7 @@ export class Gameplay {
     this.wisps.planner = g.world.planner;
     this.wisps.setGoal(null);
     this.thermals.reset();
+    this.thermals.setLook(g.world.updraft ?? null);
     this.thermals.update(g.flight.x, g.flight.z);
     this.lanterns.reset();
     this.discoveries.setLevel(g.world.discoveries);

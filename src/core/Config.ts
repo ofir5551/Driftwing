@@ -1217,17 +1217,34 @@ export const Config = {
     // Paint (PaintMap; live but for the first two).
     cells: 256, // cells per side of the painted window the shaders see (a power of two)
     cell: 8, // m, a cell of paint
-    brush: 27, // m, the least radius of the colour that comes off the bird's wings ...
-    brushHigh: 0.32, // ... and this much more per m of height
-    brushMax: 58, // m, the most
-    brushRate: 2.6, // 1/s the colour comes up under the bird
-    drops: 6, // drops of paint a flap throws ahead
-    dropReach: 15, // m, the blot a drop makes where it lands
-    rollDrops: 22, // drops a roll flings out to both sides
-    splash: 130, // m, the most a dive's pull-out splashes
-    wispReach: 21, // m, the blot a gathered wisp makes
-    wave: 440, // m a flower's colour runs out over the land ...
-    waveTime: 7, // s ... in this long
+    brush: 37, // m, the least radius of the colour that comes off the bird's wings ...
+    brushHigh: 0.4, // ... and this much more per m of height
+    brushMax: 88, // m, the most
+    brushRate: 3.4, // 1/s the colour comes up under the bird
+    drops: 7, // drops of paint a flap throws ahead
+    dropReach: 21, // m, the blot a drop makes where it lands
+    rollDrops: 26, // drops a roll flings out to both sides
+    splash: 185, // m, the most a dive's pull-out splashes
+    wispReach: 27, // m, the blot a gathered wisp makes
+    // Flowers leave land between them for the bird to paint: each kind has a mark of its own.
+    wave: 265, // m a lotus's bloom runs out over the land ...
+    waveTime: 4.6, // s ... in this long
+    core: 125, // m, the pool of colour under a lily, a poppy or a bellflower
+    rays: 11, // rays of a sunflower's mark ...
+    rayReach: 400, // m ... and how far they reach
+    rippleReach: 350, // m the last of a cornflower's rings runs out to
+    vines: 7, // shoots a lily sends down the valleys ...
+    vineTime: 6.5, // s ... that run for this long
+    vineSpeed: 82, // m/s ... at this pace to begin with
+    vineWidth: 25, // m, half the width of one at its root
+    vineLeaf: 27, // m, its leaves
+    fallPetals: 30, // petals a poppy sheds ...
+    fallReach: 350, // m ... as far as this
+    fallBlot: 36, // m of land each colours
+    spiral: 285, // m a bellflower's cranes wind out to ...
+    spiralTime: 11, // s ... in this long
+    spiralTurn: 1.3, // rad ... turning this far as they go
+    spiralWidth: 27, // m, half the width of the colour under each
     waveBand: 46, // m over which it comes up behind the front
     // A flower opening (Flowers).
     wake: 105, // m off, a sleeping flower begins to open
@@ -1241,6 +1258,7 @@ export const Config = {
     tint: 1, // how strong the colours are
     glow: 0.32, // how much painted land shines by itself after dark
     front: 1.5, // brightness of the wave's running edge
+    bare: 0.25, // how much white paper lights the shaded folds of white paper round it
     crease: 0.07, // how much a fold shows as a line
     clouds: 34, // paper clouds on their threads (scaled by the quality's particles)
     lamps: 1, // brightness of windows and hearts after dark

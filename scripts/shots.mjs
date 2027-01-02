@@ -641,6 +641,32 @@ const shots = [
     wait: 2500,
     place: { x: 60, y: 95, z: 200, yaw: 1.2, pitch: 0.02, phase: 0.9, wound: 1, since: 9 },
   },
+  // Hollow Sky (default seed). `shower` is the pearl that burst `since` seconds ago.
+  { name: 'hollow-title', query: '?level=hollow&journey=6350', wait: 7000 },
+  {
+    name: 'hollow-pearl',
+    query: '?level=hollow&autopilot',
+    wait: 2500,
+    place: { x: 0, y: 218, z: 568, yaw: 0, pitch: 0.3, phase: 0.2 },
+  },
+  {
+    name: 'hollow-bloom',
+    query: '?level=hollow&autopilot',
+    wait: 2500,
+    place: { x: 800, y: 95, z: 838, yaw: 0, pitch: -0.25, phase: 0.2, shower: 0, since: 7.5 },
+  },
+  {
+    name: 'hollow-golden',
+    query: '?level=hollow&autopilot',
+    wait: 2500,
+    place: { x: 200, y: 105, z: 300, yaw: 0.3, pitch: 0, phase: 0.5 },
+  },
+  {
+    name: 'hollow-night',
+    query: '?level=hollow&autopilot',
+    wait: 2500,
+    place: { x: 0, y: 26, z: 100, yaw: 0, pitch: 0.02, phase: 0.86 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {
@@ -692,6 +718,12 @@ function place(p) {
     winder.byId.set(f.id, w);
     winder.wound.push(w);
     spools.lastCount = -1;
+  }
+  // Hollow Sky: a pearl burst a while ago, by a bird going this way.
+  if (p.shower !== undefined) {
+    const { pearls, layout } = g.world;
+    pearls.reset();
+    pearls.showers.push({ k: p.shower, z: layout.pearlZ(p.shower), on: 1, since: p.since });
   }
   Object.assign(g.flight, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch ?? 0, bank: 0 });
   g.flight.pitchSpring.x = p.pitch ?? 0;

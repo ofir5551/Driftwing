@@ -418,6 +418,23 @@ you back to choose again).
 | **The cat, between winter and spring**      | **Lights over the winter side**            |
 | ![Cat](docs/screenshots/quilt-cat.jpg)      | ![Night](docs/screenshots/quilt-night.jpg) |
 
+- **Hollow Sky**: a green valley rolled up into a tube, so that its rivers run up the sides and
+  meet over your head, and the villages on the far side are the night's stars. There is no sky:
+  there is more land. The higher you climb the less you weigh, until you hang in the middle where
+  there is no down at all; go on up, and the world turns over, and you come gliding down onto what
+  was above you. Great pearls of water hang along the middle on a thread of light. Fly through one
+  and it bursts: rain falls outward on every side at once, a rainbow closes into a whole ring, and
+  the valley comes into flower under you, over you and all round, and stays so for the flight. The
+  music is a mirror too: a thumb piano, each tune answered upside down from overhead.
+
+![Hollow Sky title screen](docs/screenshots/hollow-title.jpg)
+
+| A pearl in the middle, where nothing weighs   | Coming down after the rain                  |
+| --------------------------------------------- | ------------------------------------------- |
+| ![Pearl](docs/screenshots/hollow-pearl.jpg)   | ![Bloom](docs/screenshots/hollow-bloom.jpg) |
+| **Fields up the side at golden hour**         | **Lamplight, near and overhead**            |
+| ![Golden](docs/screenshots/hollow-golden.jpg) | ![Night](docs/screenshots/hollow-night.jpg) |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -471,7 +488,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|eden`, `?unlocked` (every level, bird and
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|eden`, `?unlocked` (every level, bird and
 trail open without unlocking them in the normal game; the title says so, and installing from
 there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
@@ -600,6 +617,13 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   the same sum in TypeScript and GLSL), so one pair of uniforms turns every patch, tree and roof
   at once. The thread (`Winder.ts`, pure) holds the bird by steering through its own input, so a
   player's stick always wins.
+- **Hollow Sky**: the game goes on reckoning on flat ground, where x is how far round the valley a
+  place lies. Every material's vertex shader rolls that sheet up at the very end
+  (`src/world/hollow/bend.ts`), always with its lowest line under the bird, so flight, ribbons,
+  lights and shadows never learn that the world is round. In the middle the sheet holds still and the
+  bird flies in plain space; as it comes out on the other side it is handed that side's numbers
+  (`roll.ts`), everything flying with it moves too, and the picture is the same to the pixel but
+  for which way up it is. Then the eye comes round.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

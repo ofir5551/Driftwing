@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Config } from '../core/Config';
 import { clamp } from '../core/math';
+import type { Turn } from '../levels/World';
 import { FILM } from '../player/Bubble';
 import { FLOCK_TINTS } from './flockTints';
 import { slot, spring, toWorld, type Slot } from './formation';
@@ -366,6 +367,16 @@ export class Flock {
     const F = Config.flock;
     for (let i = 0; i < this.count; i++)
       this.flapFor[i] = Math.max(this.flapFor[i], F.flapAfter + ((i * 0.37) % 1) * 0.2);
+  }
+
+  /** The world turned over (`World.turn`): they keep their places round the bird, then right it. */
+  turn(t: Turn): void {
+    for (let o = 0; o < this.count * 3; o += 3)
+      for (const a of [this.off, this.vel]) {
+        pos.fromArray(a, o);
+        t.dir(pos);
+        pos.toArray(a, o);
+      }
   }
 
   update(dt: number, time: number, p: FlockPose, world: FlockGround): void {

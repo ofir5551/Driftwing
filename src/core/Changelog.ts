@@ -22,6 +22,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.21.0',
+    date: '2027-01-02',
+    title: 'Hollow Sky',
+    items: [
+      'Feature: New level — Hollow Sky, a green valley rolled up into a tube. The rivers run up the sides and meet over your head, and there are villages where the stars should be.',
+      'Feature: The higher you climb, the less you weigh. Go on up through the middle and the world turns over: what was your sky is the ground, and you are gliding down to it.',
+      'Feature: Great pearls of water hang in the middle on a thread of light. Fly through one and it rains outward on every side, a rainbow closes into a full ring, and the whole valley round you comes into flower for the rest of your flight.',
+      'Feature: The music is played on a thumb piano, and every tune is answered upside down from overhead.',
+    ],
+  },
+  {
     version: '0.20.0',
     date: '2027-01-02',
     title: 'Patchwork Year',

@@ -49,6 +49,11 @@ export function flyBot(
     world.assist(s, inp);
     stepFlight(s, inp, env, 1 / 60);
     const hit = world.collide(s) > 0;
+    if (world.turn?.due) {
+      // The world turned over: as in Gameplay, the ribbon goes with it.
+      wisps.turn(world.turn);
+      world.turn.due = false;
+    }
     if (hit && !touching) glances++;
     touching = hit;
     wisps.update(1 / 60, s.x, s.y, s.z, s.yaw, () => got++);

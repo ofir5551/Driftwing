@@ -154,6 +154,8 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Patchwork Year**: a quilted country where every direction is a season. The cosy one: a toy
   world under a bed lamp, a turn of the head from blossom to snow, a year you can wind up with
   your own wings.
+- **Hollow Sky**: a valley with no sky, only more valley. The wondrous one: climb until you weigh
+  nothing, go on, and find that up has become down.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1959,6 +1961,54 @@ Music: a hammered dulcimer (`dulcimer`) at 82 bpm on one tonic, whose mode follo
   `MusicStyle.seasons`, `dulcimer` and `monthWound` in `Music`, `season` in `Sfx`.
 - Cost at the review's viewpoints (whole frame, High): 545-585k triangles, ~155 draw calls.
 
+## Hollow Sky
+
+The wondrous one. Reference: the insides of turning space habitats in old paperbacks, a picture-book
+countryside, the moment at the top of a swing. Opens on a bright morning over a river.
+
+The verb: you fall upward. (`roll.ts`, `Pearls`, `Config.hollow`.)
+
+- The land is rolled into a tube 1600 m round, so its middle is ~255 m up. Rivers run along the
+  bottom and the top, and others right round, so from any bank a river arches overhead.
+- The higher the bird, the less it weighs: 80% is gone by the middle, most of it early, so a first
+  climb already feels odd. It climbs there without a flap, which every bird can do.
+- In the middle there is no down. Every way but along is across, and the air turns the bird gently
+  to one end or the other. Past the axis the far side has it: the world turns over, the eye comes
+  round with the bird in about a second and a half, and it is gliding down to what was its sky.
+- While the picture hangs over, the stick still means what it looks like: up is up the screen.
+- Pearls, globes of water 34 m across, hang every 430 m on the axis. One flown through bursts; the
+  rain falls outward every way, a rainbow closes into a whole ring ahead, and the land comes into
+  flower under, over and round the bird, mostly on ahead, where it is coming down. It stays in
+  flower for the flight; a new flight starts from the dry gold-green again.
+- Nothing is solid, nothing is missed: there is always another pearl ahead.
+
+The trick: nothing but the drawing knows that the world is round. Flight, ribbons, journeys, light
+and shadow all go on over flat ground that repeats every 1600 m, and the last lines of every vertex
+shader roll it up, with the lowest line under the bird. A valley lit from its own axis has the sun at
+one height everywhere, which on the flat is one direction, so even the lighting is right. Near the
+eye nothing is bent at all. In the middle, where the sheet cannot follow the bird, it holds still; when
+the bird comes out it is given the numbers of the ground it is nearest, and the picture before and
+after is the same but for which way up it is (a test holds it to that). Every quality draws the same
+1420 m of valley, the far land coarsely: without the land overhead there is no level.
+
+Look: little fields in rows with hedges, woods, towpaths, red roofs; three kinds of village heart (a
+bell tower wherever rivers meet, a mill, a great tree), kites, boats, sheep. The haze at the ends is
+the only sky, with the sun a bead on the same thread as the pearls; by night the moon is, and the
+villages across the valley shine brighter than near ones would, being the stars.
+
+Flight: an opening run up the river, a climb from ten seconds in, the first pearl at ~24 s. Then
+rivers and rounds, and a way over every few ribbons or whenever a journey's village is overhead. The
+light drifts to the bird from further off where it weighs little, or a steep climb passes it by.
+
+Discoveries: once right round the world, three pearls in a row without leaving the middle, round a
+bell tower by lamplight.
+
+Music: a kalimba at 72 bpm in a mirror canon (`MusicStyle.mirror`): every note is answered six
+eighths later from the other side and overhead, turned over. Going over plays one run up and down at once.
+
+- Code: `world/hollow/`; `World.turn`, `wrap`, `drawnAt`, `haze`, `shine`; the `turn` event.
+- Cost at the review's viewpoints (whole frame, High): 340-400k triangles, ~220 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2268,7 +2318,8 @@ earlier than first planned, since new birds are the heart of it.
 | 5550 | **Whalesong Deep**                             |                   19 |
 | 5800 | **Unpainted Valley**                           |                   20 |
 | 6050 | **Patchwork Year**                             |                   21 |
-| 6300 | **Phoenix** (and its own plumage): the end     |                   22 |
+| 6300 | **Hollow Sky**                                 |                   22 |
+| 6550 | **Phoenix** (and its own plumage): the end     |                   23 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3416,3 +3467,19 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
 - The tree's seasons were first four quarters side by side, and from any one place only a green one
   showed. They now wind down round the crown, as the wool did, so that all four always show.
 - Patchwork Year joined the journey at 6050 light, after Unpainted Valley, and moved the Phoenix to 6300. Granted unlocks stay granted.
+- Hollow Sky was chosen over another new surface: after painting a land and turning a year, the next
+  verb was to leave the ground for the other ground. Floating islands or a small planet would each
+  have shown land from a new angle; only a valley closed overhead makes climbing go somewhere.
+- Rolling it in the shader rather than in the game kept flight, ribbons, shadows and journeys as they
+  are. Truly round physics would have needed "up" as a vector everywhere, for one level.
+- Its near ground is flat within 42 m of the eye and fully rolled by 160 m, so that shadows, contact
+  blobs and the bird's own shadow, worked out on the flat, sit where they should.
+- The rain's flowers first ran out evenly both ways from the pearl, and the bird, falling at 45 m/s,
+  outran them and saw none. They, the rain and the rainbow now run on ahead of it.
+- The bot followed the climb some 12 m over the ribbon, just out of the wisps' pull, and gathered
+  nothing at the best moment of the flight (142 in two minutes). The pull now grows as weight goes
+  (`lightMagnet`): about 200.
+- The land is worked on a row at a time: whole pieces took 30 ms each, a dropped frame or four on a
+  phone every second.
+- Hollow Sky joined the journey at 6300 light, after Patchwork Year, and moved the Phoenix to 6550.
+  Granted unlocks stay granted.

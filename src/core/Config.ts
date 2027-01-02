@@ -101,6 +101,7 @@ export const Config = {
     cloudSoft: 2, // m over which the camera eases onto its floor over a soft surface instead of stopping dead
     cloudClear: 2, // m the camera keeps over the heaps of cloud under and ahead of it
     cloudOmega: 3, // spring frequency of that floor as it follows the cloud's heaps (higher is stiffer, lower is calmer)
+    hangOmega: 2.1, // spring frequency at which the eye comes round after the world has turned over
     cloudEase: 2, // 1/s, how quickly the aim follows the cloud top over the bird
   },
   input: {
@@ -417,6 +418,8 @@ export const Config = {
     paper: { shadows: 0.5, clouds: 0, shafts: 0.35 },
     // Wool is soft, and so are its shadows; the clouds are sewn on and cast none.
     quilt: { shadows: 0.6, clouds: 0, shafts: 0.3 },
+    // The sun hangs in the middle of the valley, so its light is the same all the way round.
+    hollow: { shadows: 0.55, clouds: 0, shafts: 0.22 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1246,6 +1249,43 @@ export const Config = {
     detail: 230, // m within which trees use their finer shapes
     reach: 0.8, // share of the draw distance at which scenery has shrunk away
   },
+  hollow: {
+    // Plan (read when the level's code loads or a world is built).
+    around: 1600, // m once round the valley on the ground (so it is ~255 m from the land to the axis)
+    core: 72, // m from the axis within which the bird flies free of any one ground
+    pearlFirst: 640, // m ahead of the spawn to the first pearl ...
+    pearlEvery: 430, // ... and between them along the axis
+    pearl: 17, // m, a pearl's radius
+    hoopEvery: 860, // m between the rivers that run right round the valley
+    // Falling up (live).
+    over: 14, // m past the axis at which the world turns over
+    overAt: 1.75, // rad round the axis from straight down that also asks
+    lightFrom: 8, // m up from which the bird grows lighter ...
+    light: 0.8, // ... and the share of its weight gone by the middle
+    lightClimb: 0.62, // how much steeper it climbs there
+    lightLift: 1.9, // how much more its wings lift there
+    lightSpeed: 0.22, // how much faster it is there
+    lightMagnet: 1.1, // how much further off the wisps come to it there
+    align: 0.75, // how firmly the middle turns the bird along the valley (0: not at all)
+    // The land after a pearl's rain (live).
+    bloomDelay: 0.9, // s the rain takes to reach the ground
+    bloomTime: 8, // s the colour takes to run out along the valley
+    bloomReach: 360, // m it runs either way ...
+    bloomOn: 210, // ... of a place this far on, the way the bird was going
+    rainOn: 110, // m on that the middle of the rain comes down
+    hoopOn: 330, // m on that the rainbow stands
+    hoopTime: 42, // s the rainbow lasts
+    hoopLight: 0.5, // how bright it is
+    rain: 1, // how thick the rain falls
+    // Look (live).
+    bendNear: 42, // m from the eye within which nothing is bent ...
+    bendFar: 160, // ... and beyond which all is
+    hazeNear: 0.3, // share of the reach at which the haze begins
+    reach: 1420, // m to which the valley is drawn, whatever the quality: the land overhead is the point
+    buildMs: 1.6, // ms a frame the land ahead is worked on
+    lamps: 1.15, // brightness of windows after dark
+    thread: 1, // brightness of the thread the pearls hang on
+  },
   paper: {
     // Plan (read when a level is created).
     fold: 23, // m between the folds of the land (its facets' size)
@@ -1510,8 +1550,9 @@ export const Config = {
     orbit: 5300,
     deep: 5550,
     paper: 5800,
-    quilt: 6050, // the newest level, just before the final bird
-    phoenix: 6300, // the final bird, the end of the track (later birds go before it)
+    quilt: 6050,
+    hollow: 6300, // the newest level, just before the final bird
+    phoenix: 6550, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

@@ -1,4 +1,4 @@
-import type { LevelId } from '../levels/World';
+import type { LevelId, Turn } from '../levels/World';
 import type { TrickKind } from '../player/Tricks';
 
 /** Tiny typed event bus so audio, FX and UI react to gameplay without importing each other. */
@@ -27,6 +27,8 @@ export interface GameEvents {
   /** A trick landed (scored only while playing). */
   trick: { kind: TrickKind; size: number; points: number };
   level: { id: LevelId };
+  /** The world turned over (`World.turn`): all that flies with the bird moves with it. */
+  turn: { turn: Turn };
   /** A level's hidden find was made (only while playing, each once). */
   discovery: { id: string; name: string; x: number; y: number; z: number };
   /** A journey began: a beacon rose over its destination (only while playing). */

@@ -94,6 +94,9 @@ export class Beacon {
     this.mesh.visible = false;
   }
 
+  /** The level bends what is drawn, and brings far things nearer itself (`World.wrap`). */
+  bends = false;
+
   /** Raise the beacon over (x, z), its foot at y, at a brightness (1: as everywhere). */
   show(x: number, y: number, z: number, bright = 1): void {
     this.bright = bright;
@@ -142,7 +145,7 @@ export class Beacon {
     u.uIntensity.value = (this.level * 0.55 + this.flare * 0.6) * near * bright;
     u.uTime.value = time;
     u.uTop.value = top;
-    u.uFar.value = camera.far * K.beamFar;
+    u.uFar.value = this.bends ? 1e6 : camera.far * K.beamFar;
     u.uWiden.value = K.beamWiden;
   }
 }

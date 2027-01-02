@@ -43,6 +43,12 @@ export class GameAudio {
     game.events.on('unlock', () => this.music.unlocked());
     game.events.on('discovery', () => this.music.discovered());
     game.events.on('arrival', () => this.music.arrived());
+    game.events.on('turn', (e) => {
+      // (A small turn is only the land settling under the bird.)
+      if (Math.abs(e.turn.angle) < 1.2) return;
+      this.sfx.turnOver();
+      this.music.turnedOver();
+    });
     game.events.on('contact', (e) => this.sfx.contact(e.kind, e.strength));
     game.events.on('updraft', () => this.sfx.updraft());
     game.events.on('cloud', (e) =>
@@ -80,7 +86,8 @@ export class GameAudio {
       const bloom = game.world.bloom;
       if (bloom) {
         if (this.engine.ready && game.mode !== 'paused') {
-          this.sfx.unfold(bloom);
+          if (game.world.turn) this.sfx.pearl(bloom);
+          else this.sfx.unfold(bloom);
           this.music.bloomed(bloom, game.world.bloomKind);
         }
         game.world.bloom = 0;

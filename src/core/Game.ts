@@ -4,7 +4,7 @@ import { Config, QUALITY, type QualityLevel } from './Config';
 import { Events } from './Events';
 import { Input } from './Input';
 import { Loop, STEP } from './Loop';
-import { angleDelta, clamp, lerp, smoothstep } from './math';
+import { angleDelta, clamp, lerp, smoothstep, springStep, type Spring } from './math';
 import { createDebugPanel } from './DebugPanel';
 import { Bird, birdVeil, type Pose } from '../player/Bird';
 import { ChaseCamera } from '../player/ChaseCamera';
@@ -20,7 +20,7 @@ import { Composer } from '../fx/Composer';
 import { SunShadows } from '../fx/SunShadows';
 import { MIRROR_LAYER, Mirror, mirrorUniforms, reflectInMirror } from '../fx/Mirror';
 import { LEVELS } from '../levels';
-import type { LevelBuilder, LevelDef, LevelId, Spawn, World } from '../levels/World';
+import type { LevelBuilder, LevelDef, LevelId, Spawn, Turn, World } from '../levels/World';
 import { Clouds } from '../world/Clouds';
 import { DAY_SKY, DayCycle, presetPhase, type TimeOfDay } from '../world/DayCycle';
 import { Sky } from '../world/Sky';
@@ -36,6 +36,11 @@ export type Mode = 'menu' | 'playing' | 'paused';
 
 /** Lightning's light (a storm's weather). */
 const FLASH_LIGHT = new THREE.Color('#dfe6ff');
+
+/** The axis the world turns over about (`World.turn`), and scratch for it. */
+const FORWARD = new THREE.Vector3(0, 0, 1);
+const turned = new THREE.Vector3();
+const hung = new THREE.Quaternion();
 
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
@@ -90,6 +95,13 @@ export class Game {
   private inCloud = false;
   /** In a level flown under the sea: 1 in the water, -1 out of it; 0 elsewhere. */
   private atSea = 0;
+  /**
+   * rad the eye and the bird still hang over from the last time the world turned (`World.turn`),
+   * easing to 0: they are drawn as they were, and the land comes round under them.
+   */
+  private readonly hang: Spring = { x: 0, v: 0 };
+  /** The pose the bird and the camera are worked out from while they hang over. */
+  private readonly rig: Pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bank: 0, speed: 0, spin: 0 };
   /** Systems that want a fixed-step tick or a per-frame update hook in (M3+). */
   private readonly stepHooks: ((dt: number) => void)[] = [];
   private readonly frameHooks: ((dt: number, time: number) => void)[] = [];
@@ -265,6 +277,7 @@ export class Game {
     this.spawn = spawn;
     this.inCloud = false;
     this.atSea = world.sea ? 1 : 0;
+    this.hang.x = this.hang.v = 0;
     this.bird.setUndersea(this.level.undersea ?? false);
     this.scene.add(world.group);
     // The bird flies on as the same species.
@@ -375,6 +388,13 @@ export class Game {
     if (this.mode === 'paused') return;
     this.copyPrev();
     const inp = this.input.update();
+    if (this.hang.x !== 0) {
+      // Hanging over, the stick still means what it looks like: up is up the screen. (Halfway
+      // round it says nothing, for a moment, rather than swinging the bird aside.)
+      const k = Math.cos(this.hang.x);
+      inp.steerX *= k;
+      inp.steerY *= k;
+    }
     if (this.mode === 'menu' || this.autopilot) this.autopilotInput(inp);
     const s = this.flight;
     this.world.assist(s, inp);
@@ -384,6 +404,7 @@ export class Game {
       s.contact = 'ground';
       s.contactStrength = Math.max(s.contactStrength, hit);
     }
+    if (this.world.turn?.due) this.turnOver(this.world.turn);
     this.stepCloud();
     this.stepBreach();
     if (s.flapped) this.events.emit('flap', { x: s.x, y: s.y, z: s.z });
@@ -399,6 +420,61 @@ export class Game {
         strength: s.contactStrength,
       });
     for (const fn of this.stepHooks) fn(dt);
+  }
+
+  /** The world turned over: what was drawn last moves with it, and the eye is left hanging. */
+  private turnOver(t: Turn): void {
+    t.due = false;
+    const p = this.prev;
+    t.point(p);
+    const cp = Math.cos(p.pitch);
+    turned.set(Math.sin(p.yaw) * cp, Math.sin(p.pitch), Math.cos(p.yaw) * cp);
+    t.dir(turned);
+    p.yaw = Math.atan2(turned.x, turned.z);
+    p.pitch = Math.asin(clamp(turned.y, -1, 1));
+    p.bank *= Math.cos(t.angle);
+    const h = this.hang;
+    h.x -= t.angle;
+    // (Turning on while still coming round: the short way back.)
+    if (Math.abs(h.x) > Math.PI * 1.25) h.x -= Math.sign(h.x) * Math.PI * 2;
+    this.events.emit('turn', { turn: t });
+  }
+
+  /**
+   * The bird and the eye worked out as if neither had turned yet, from the way the bird would
+   * then be heading; `hangOver` then turns the two of them, as one, about the bird.
+   */
+  private upright(o: Pose): Pose {
+    const a = this.hang.x;
+    if (a === 0) return o;
+    const r = this.rig;
+    const cp = Math.cos(o.pitch);
+    const x = Math.sin(o.yaw) * cp;
+    const y = Math.sin(o.pitch);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const vx = x * c + y * s;
+    const vy = y * c - x * s;
+    r.x = o.x;
+    r.y = o.y;
+    r.z = o.z;
+    r.yaw = Math.atan2(vx, Math.cos(o.yaw) * cp);
+    r.pitch = Math.asin(clamp(vy, -1, 1));
+    r.bank = o.bank * c;
+    r.speed = o.speed;
+    r.spin = o.spin;
+    return r;
+  }
+
+  private hangOver(o: Pose): void {
+    const a = this.hang.x;
+    if (a === 0) return;
+    hung.setFromAxisAngle(FORWARD, a);
+    this.bird.root.quaternion.premultiply(hung);
+    const cam = this.chase.camera;
+    turned.set(o.x, o.y, o.z);
+    cam.position.sub(turned).applyQuaternion(hung).add(turned);
+    cam.quaternion.premultiply(hung);
   }
 
   /** Plunging into soft cloud and bursting out: the event, and the level's ripple. */
@@ -502,11 +578,24 @@ export class Game {
     o.spin = p.spin + angleDelta(p.spin, s.spin) * alpha;
 
     this.day.update(dt, Config.world.dayLength * this.level.dayScale);
-    this.bird.update(o, s.sinceFlap + alpha * STEP, s.sinceClimbBeat + alpha * STEP, this.time, dt);
+    if (this.hang.x !== 0) {
+      springStep(this.hang, 0, Config.camera.hangOmega, dt);
+      if (Math.abs(this.hang.x) < 1e-3 && Math.abs(this.hang.v) < 1e-3)
+        this.hang.x = this.hang.v = 0;
+    }
+    const rig = this.upright(o);
+    this.bird.update(
+      rig,
+      s.sinceFlap + alpha * STEP,
+      s.sinceClimbBeat + alpha * STEP,
+      this.time,
+      dt,
+    );
     // Over soft cloud the camera keeps above where it rides while the bird skims the tops.
     this.chase.soft = this.world.softGround ? this.world.softGround(o.x, o.z) : 0;
     this.chase.gaze = this.world.gaze ?? 0;
-    this.chase.update(o, Math.max(dt, 1e-4), this.camGround, this.camPush);
+    this.chase.update(rig, Math.max(dt, 1e-4), this.camGround, this.camPush);
+    this.hangOver(o);
     this.world.update(o.x, o.z);
     this.world.bird?.(o.x, o.y, o.z, o.yaw, o.speed);
     const cam = this.chase.camera;
@@ -564,6 +653,11 @@ export class Game {
     fog.color.copy(pal.fog);
     fog.far = Config.render.drawDistance * 0.95;
     fog.near = fog.far * Config.render.fogStart;
+    const haze = this.world.haze;
+    if (haze) {
+      fog.near = haze.near;
+      fog.far = haze.far;
+    }
     this.sun.color.copy(pal.sun);
     this.sun.intensity = pal.sunIntensity;
     this.sun.position.copy(this.day.sunDir).multiplyScalar(100).add(this.bird.root.position);
@@ -581,6 +675,7 @@ export class Game {
       L.shadowRange * L.shadowFadeEnd,
     );
     contactUniforms.uFar.value = L.contactRange;
+    this.composer.shaftsFrom = this.world.shine ?? null;
     this.composer.shaftStrength = this.levelLight.shafts * Config.render.lightShafts;
     const ll = this.levelLight;
     updateCloudShadows(

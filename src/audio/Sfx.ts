@@ -528,6 +528,28 @@ export class Sfx {
     }
   }
 
+  /** The world turning over: a long soft rush that rises, hangs and falls away behind. */
+  turnOver(): void {
+    this.burst('bandpass', 240, 900, 0.7, 0.16, 1.5, 0.7);
+    this.burst('bandpass', 1000, 220, 0.6, 0.14, 2.6, 0.3, 0.9);
+    this.burst('lowpass', 90, 150, 0.9, 0.2, 2.2, 0.8);
+  }
+
+  /** A globe of water burst from inside: a round gulp, and its thousand drops let go. */
+  pearl(near: number): void {
+    const ctx = this.engine.ctx;
+    if (!ctx) return;
+    this.burst('lowpass', 520, 90, 1.1, 0.34 * near, 0.8, 0.012);
+    this.burst('bandpass', 1800, 5200, 0.7, 0.1 * near, 1.8, 0.05);
+    const t0 = ctx.currentTime + 0.02;
+    for (let k = 0; k < 14; k++) {
+      // Drops: each a short note that springs up as it closes.
+      const f = 700 + Math.random() * 1500;
+      const at = t0 + 0.05 + k * 0.05 + Math.random() * 0.06 + k * k * 0.004;
+      this.chirp(at, f, f * 1.5, 0.05, 0.03 * near * (1 - k / 18), Math.random() * 1.6 - 0.8);
+    }
+  }
+
   /**
    * A breath of the season the bird is in (0 spring .. 3 winter), one quiet moment of it: a
    * bird's call, crickets, leaves skittering, or sleigh bells somewhere under the snow.

@@ -21,6 +21,8 @@ export class Composer {
   private lastH = 0;
   /** Light-shaft brightness for this level and preset (Game sets it; 0 skips the pass). */
   shaftStrength = 0;
+  /** Where the shafts come from, if not the sun's own direction (`World.shine`). */
+  shaftsFrom: THREE.Vector3 | null = null;
   /** 0..1 screen flash for celebrations, decays automatically. */
   flash = 0;
 
@@ -69,9 +71,10 @@ export class Composer {
    */
   private updateShafts(day: DayCycle): void {
     let k = 0;
-    if (this.shaftStrength > 0 && day.sunDir.y > -0.02) {
+    const from = this.shaftsFrom ?? day.sunDir;
+    if (this.shaftStrength > 0 && from.y > -0.02) {
       const cam = this.renderPass.camera;
-      sunNdc.copy(day.sunDir).multiplyScalar(1000).add(cam.position).project(cam);
+      sunNdc.copy(from).multiplyScalar(1000).add(cam.position).project(cam);
       k = this.shaftStrength * sunOnScreen(sunNdc.x, sunNdc.y, sunNdc.z);
       const u = this.shafts.uniforms;
       const L = Config.light;

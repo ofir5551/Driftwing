@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Config, QUALITY } from './Config';
 import type { Game } from './Game';
+import type { Turn } from '../levels/World';
 import { Progress } from './Progress';
 import { clamp, smoothstep } from './math';
 import { BlobShadow } from '../fx/BlobShadow';
@@ -139,6 +140,8 @@ export class Gameplay {
     game.onFrame((dt, time) => this.frame(dt, time));
     game.events.on('contact', (e) => this.onContact(e.kind, e.x, e.y, e.z, e.strength));
     game.events.on('level', () => this.onLevel());
+    game.events.on('turn', (e) => this.onTurn(e.turn));
+    this.wrap();
     this.hud.setPale(game.level.pale ?? false);
     game.events.on('flap', () => {
       this.flock.flap();
@@ -416,6 +419,31 @@ export class Gameplay {
       this.levelWispHex = hex;
     }
     return this.levelWisp;
+  }
+
+  /** A level that bends space bends these too (a lantern lit since is new: asked every frame). */
+  private wrap(): void {
+    const w = this.game.world;
+    this.beacon.bends = w.wrap !== undefined;
+    if (!w.wrap) return;
+    w.wrap(this.wisps.mesh);
+    w.wrap(this.thermals.group);
+    w.wrap(this.lanterns.group);
+    w.wrap(this.glow.points);
+    w.wrap(this.soft.points);
+    w.wrap(this.beacon.mesh);
+    w.wrap(this.flock.mesh);
+    w.wrap(this.roost.group);
+  }
+
+  /** The world turned over: everything in the air round the bird goes with it. */
+  private onTurn(t: Turn): void {
+    this.wisps.turn(t);
+    this.glow.turn(t);
+    this.soft.turn(t);
+    this.trails.turn(t);
+    this.flock.turn(t);
+    this.lanterns.wrap(this.game.flight.x, t.around);
   }
 
   /** New level: clear the old world's wisps, thermals and lanterns; the path restarts at the bird. */
@@ -984,8 +1012,11 @@ export class Gameplay {
     } else {
       const cam = g.chase.camera;
       const v = this.camLocal;
-      if (cur) v.set(cur.x, cam.position.y, cur.z).applyMatrix4(cam.matrixWorldInverse);
-      else v.set(0, 0, -1);
+      if (cur) {
+        v.set(cur.x, cam.position.y, cur.z);
+        if (g.world.drawnAt) g.world.drawnAt(v.setY(cur.y));
+        v.applyMatrix4(cam.matrixWorldInverse);
+      } else v.set(0, 0, -1);
       this.bearing.update(dt, v.x, -v.z, halfFovX(cam.fov, cam.aspect), cur !== null);
     }
     this.hint.update(this.bearing.side, this.bearing.strength, this.bearing.glow);
@@ -1000,6 +1031,7 @@ export class Gameplay {
     }
     const pal = g.day.palette;
     const pose = g.pose;
+    this.wrap();
     this.contactFx -= dt;
     const density = QUALITY[g.quality].particles;
     this.glow.density = this.soft.density = density;
@@ -1041,7 +1073,8 @@ export class Gameplay {
     this.lanterns.beams = g.level.beams ?? 1;
     this.lanterns.update(dt, time, this.lanternSpark, 14 * density);
     const sea = g.world.sea;
-    this.beacon.update(dt, time, g.chase.camera, sea && !sea.eyeOut ? sea.surface : undefined);
+    const top = sea && !sea.eyeOut ? sea.surface : g.world.beamTop;
+    this.beacon.update(dt, time, g.chase.camera, top);
     this.pointToBeacon(dt);
     this.roost.update(time, pal.stars);
     if (sea) this.flock.undersea(sea.surface, sea.lit, sea.sun);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Turn } from '../levels/World';
 import { DEFAULT_TRAIL, trailDef, type TrailDef } from './TrailStyle';
 
 const N = 14; // points per ribbon (~0.23 s of history: shorter than the camera distance)
@@ -80,6 +81,14 @@ class Ribbon {
     this.filled = Math.min(N, this.filled + 1);
   }
 
+  turn(t: Turn): void {
+    for (let i = 0; i < this.filled * 3; i += 3) {
+      this.a.fromArray(this.pts, i);
+      t.point(this.a);
+      this.a.toArray(this.pts, i);
+    }
+  }
+
   build(cam: THREE.Vector3, width: number): void {
     const P = this.pts;
     for (let i = 0; i < N; i++) {
@@ -134,6 +143,11 @@ export class Trails {
     this.ribbons = [new Ribbon(this.mat), new Ribbon(this.mat)];
     this.group.add(this.ribbons[0].mesh, this.ribbons[1].mesh);
     this.setStyle(this.style);
+  }
+
+  /** The world turned over (`World.turn`): the ribbons move with it. */
+  turn(t: Turn): void {
+    for (const r of this.ribbons) r.turn(t);
   }
 
   /** Picks the trail's colours (the Aviary; not a hot path). */

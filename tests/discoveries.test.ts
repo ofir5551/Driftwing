@@ -50,6 +50,8 @@ import { paperFinds } from '../src/world/paper/finds';
 import { PaperLayout } from '../src/world/paper/PaperLayout';
 import { quiltFinds } from '../src/world/quilt/finds';
 import { CAT, QuiltLayout } from '../src/world/quilt/QuiltLayout';
+import { hollowFinds } from '../src/world/hollow/finds';
+import { HollowLayout } from '../src/world/hollow/HollowLayout';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -179,6 +181,7 @@ describe('Discoveries', () => {
   it.each(LEVEL_LIST.flatMap((l) => [[l.id, 'day', l] as const, [l.id, 'night', l] as const]))(
     'are not on the ribbons the bot follows in %s (%s)',
     async (_id, when, level) => {
+      Config.flight.maxAltitude = level.maxAltitude;
       const { world, spawn } = (await level.load())(SEED);
       const { look } = tracker(world.discoveries);
       const stars = when === 'night' ? 1 : 0;
@@ -571,6 +574,31 @@ describe('Each level’s finds can be made', () => {
     expect(up(180, 1, -Math.PI / 2)).toBe(false);
     expect(up(180, 0, Math.PI / 2)).toBe(false);
     expect(up(110, 1, Math.PI / 2)).toBe(false);
+  });
+
+  it('Hollow Sky: once round the world, three pearls in a row, and round a bell tower by night', () => {
+    const L = new HollowLayout(SEED);
+    let lap = 0;
+    let threaded = 0;
+    const defs = hollowFinds(L, { lap: () => lap, threaded: () => threaded });
+    const only = (id: string): DiscoveryDef[] => defs.filter((d) => d.id === id);
+    const { look: round } = tracker(only('hollow.lap'));
+    lap = 0.9;
+    expect(round(0, 20, 0)).toBeNull();
+    lap = -1.01;
+    expect(round(0, 20, 0)?.id).toBe('hollow.lap');
+    const { look: string } = tracker(only('hollow.string'));
+    threaded = 2;
+    expect(string(0, 250, 0)).toBeNull();
+    threaded = 3;
+    expect(string(0, 250, 0)?.id).toBe('hollow.string');
+    const v = [0, 1, 2, 3].map((q) => L.village(q, 0)).find((w) => w?.heart === 'tower')!;
+    const turn = (stars: number): string[] => {
+      const { look } = tracker(only('hollow.bell'));
+      return circle((x, y, z) => look(x, y, z, stars), v.x, v.z, 40, v.y + 34);
+    };
+    expect(turn(1)).toEqual(['hollow.bell']);
+    expect(turn(0)).toEqual([]);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

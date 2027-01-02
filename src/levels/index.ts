@@ -19,6 +19,7 @@ import { Orbit } from './Orbit';
 import { Deep } from './Deep';
 import { Paper } from './Paper';
 import { Quilt } from './Quilt';
+import { Hollow } from './Hollow';
 import { DEV_CHANNEL, PERSONAL_ID } from '../core/channel';
 import type { LevelDef, LevelId } from './World';
 
@@ -45,6 +46,7 @@ export const LEVEL_LIST: LevelDef[] = [
   Deep,
   Paper,
   Quilt,
+  Hollow,
 ];
 
 export const LEVELS = Object.fromEntries(LEVEL_LIST.map((l) => [l.id, l])) as Record<

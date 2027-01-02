@@ -3,6 +3,7 @@ import {
   chordDegrees,
   degreeToMidi,
   midiToFreq,
+  mirrored,
   PhraseGenerator,
   StepScheduler,
   type ModeName,
@@ -208,6 +209,44 @@ export class Music {
     const deg = this.phrase.next() + this.chordRoot;
     const midi = degreeToMidi(this.root + this.shift, this.mode, deg) + 12;
     this.note(t, midi, 0.5 + flow * 0.3, (this.rand() - 0.5) * 0.4, 2.0, 0.17, true);
+    this.answer(t, deg, 12, 0.34 + flow * 0.1, 0, 2.6, 0.12);
+  }
+
+  /** In a mirror canon (`MusicStyle.mirror`): the note again, later, turned over, from across. */
+  private answer(
+    t: number,
+    deg: number,
+    octave: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const wait = this.style.mirror;
+    if (!wait) return;
+    const m = degreeToMidi(this.root + this.shift, this.mode, mirrored(deg, this.chordRoot));
+    const side = Math.abs(pan) < 0.1 ? (this.rand() < 0.5 ? -0.6 : 0.6) : -pan;
+    this.note(t + wait * this.sched!.stepDur, m + octave + 12, vel, side, dur, level, false);
+  }
+
+  /**
+   * The world turned over: one run up and the same run down at once, from one note in the
+   * middle out to both ends, so that it ends as far up as down.
+   */
+  turnedOver(): void {
+    const ctx = this.engine.ctx;
+    const sched = this.sched;
+    if (!ctx || !sched) return;
+    const t0 = sched.quantize(ctx.currentTime, 2, 0.01);
+    const key = this.root + this.shift;
+    for (let i = 0; i < 6; i++) {
+      const t = t0 + i * sched.stepDur * 0.5;
+      const vel = 0.46 - i * 0.04;
+      const up = degreeToMidi(key, this.mode, this.chordRoot + 5 + i) + 12;
+      const down = degreeToMidi(key, this.mode, this.chordRoot + 5 - i) + 12;
+      this.note(t, up, vel, i * 0.14, 3, 0.12, true);
+      if (i) this.note(t, down, vel, -i * 0.14, 3, 0.12, false);
+    }
   }
 
   /**
@@ -448,6 +487,7 @@ export class Music {
       }
       const midi = degreeToMidi(this.root + this.shift, this.mode, deg) + oct;
       this.note(at, midi, vel, pan, 3.2, 0.09, false);
+      this.answer(at, deg, oct, vel * 0.66, pan, 3.2, 0.09);
     }
     // Arpeggio layer (gain follows flow via layerBus).
     const arp = s.arp;
@@ -613,6 +653,8 @@ export class Music {
           this.dulcimer(t + 0.23, midi, vel * 0.3, pan, dur, level);
         }
         return this.dulcimer(t, midi, vel, pan, dur, level);
+      case 'kalimba':
+        return this.kalimba(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
       case 'clarinet':
@@ -1382,6 +1424,65 @@ export class Music {
     knock.start(t);
     knock.stop(t + 0.06);
     this.out(mix, pan, last ?? undefined);
+  }
+
+  /**
+   * Kalimba: a steel tine plucked by a thumb over a hollow gourd. Nearly a pure tone, with one
+   * high partial far off the harmonic series (a bar clamped at one end) that is gone at once,
+   * the thumb's soft thud, and a slow swell of loudness as the holes are covered and opened.
+   */
+  private kalimba(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur, 1.2), 3.4) * (midi > 84 ? 0.75 : 1);
+    const mix = ctx.createGain();
+    const wah = ctx.createOscillator();
+    const depth = ctx.createGain();
+    wah.frequency.value = 3.6 + this.rand() * 0.8;
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(0.16, t + 0.5);
+    wah.connect(depth).connect(mix.gain);
+    wah.start(t);
+    wah.stop(t + len + 0.05);
+    let last: OscillatorNode = wah;
+    for (const [ratio, gain, ring, wave] of [
+      [6.27, 0.12, 0.05, 'sine'],
+      [2.005, 0.16, 0.4, 'sine'],
+      [1, 1, 1, 'sine'],
+      [1.002, 0.24, 0.5, 'triangle'],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      const env = ctx.createGain();
+      o.type = wave;
+      o.frequency.value = f * ratio;
+      const peak = level * vel * gain * 1.15;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(peak, t + 0.003);
+      env.gain.exponentialRampToValueAtTime(peak * 0.4, t + len * ring * 0.22);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + len * ring);
+      o.connect(env).connect(mix);
+      o.start(t);
+      o.stop(t + len * ring + 0.05);
+      last = o;
+    }
+    const thud = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thud.frequency.setValueAtTime(230, t);
+    thud.frequency.exponentialRampToValueAtTime(95, t + 0.05);
+    tg.gain.setValueAtTime(level * vel * 0.45, t);
+    tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    thud.connect(tg).connect(mix);
+    thud.start(t);
+    thud.stop(t + 0.08);
+    this.out(mix, pan, last);
   }
 
   /**

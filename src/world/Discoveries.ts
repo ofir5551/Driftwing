@@ -119,6 +119,11 @@ const NAMES = {
     rewound: 'A year wound backwards',
     lights: 'Up under the winter lights',
   },
+  hollow: {
+    lap: 'Once round the world',
+    string: 'Three pearls on one thread',
+    bell: 'Round the bell tower by lamplight',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -152,6 +157,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   deep: finds('deep'),
   paper: finds('paper'),
   quilt: finds('quilt'),
+  hollow: finds('hollow'),
   eden: finds('eden'),
 };
 

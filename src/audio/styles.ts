@@ -12,6 +12,7 @@ import {
   type DayKey,
   FJORD_KEYS,
   GLACIER_KEYS,
+  HOLLOW_KEYS,
   JERUSALEM_KEYS,
   KARST_KEYS,
   MAPLE_KEYS,
@@ -44,7 +45,8 @@ export type Voice =
   | 'rhodes'
   | 'tongue'
   | 'musicbox'
-  | 'dulcimer';
+  | 'dulcimer'
+  | 'kalimba';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -78,6 +80,11 @@ export interface MusicStyle {
   pulse: number;
   /** The keys follow the time of year, which may turn in mid-chord: the mode goes with it. */
   seasons?: boolean;
+  /**
+   * A mirror canon: every note is answered this many eighths later from the other side, turned
+   * over (as far down as it went up, and up as it went down).
+   */
+  mirror?: number;
   /** The beat's pattern: a swung lo-fi kit (default), maqsum on a frame drum, an island lilt
    *  of shaker and log drum, the tende's 3+3+2 camel gait with hand claps, or a bodhrán's
    *  rolling jig strokes. */
@@ -477,4 +484,24 @@ export const QUILT_MUSIC: MusicStyle = {
   arp: { pattern: [0, 4, 2, 5, 4, 7, 5, 2], perStep: 2, octave: 0 },
   pulse: 0,
   seasons: true,
+};
+
+/**
+ * Hollow Sky: a canon at the mirror. A thumb piano plays, and three beats later the same
+ * tune comes back from overhead upside down, each at home in the other's harmony; under them a
+ * warm pad and a carousel's rolling arpeggio that goes up as it comes down.
+ */
+export const HOLLOW_MUSIC: MusicStyle = {
+  keys: HOLLOW_KEYS,
+  bpm: 72,
+  progression: [0, 3, 1, 4, 0, 4, 2, 3],
+  voice: 'kalimba',
+  density: 1.15,
+  grace: 0.08,
+  pad: { wave: 'triangle', detune: 6, attack: 2.6, release: 4.2, level: 0.05 },
+  droneFifth: 0.3,
+  reverb: 1.15,
+  arp: { pattern: [0, 4, 2, 5, 3, 6, 5, 7], perStep: 1, octave: 0 },
+  pulse: 0,
+  mirror: 6,
 };

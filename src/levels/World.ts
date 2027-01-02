@@ -29,6 +29,7 @@ export type LevelId =
   | 'deep'
   | 'paper'
   | 'quilt'
+  | 'hollow'
   | 'eden';
 
 /**
@@ -113,6 +114,25 @@ export interface World {
   readonly gaze?: number;
   /** A level flown under the sea: where its surface is and the light down here. */
   readonly sea?: Undersea;
+  /**
+   * The world may turn over (a valley rolled into a tube, flown through the middle): due when it
+   * just did, in `collide`, which has already moved the flight's own state. `Game` and `Gameplay`
+   * move everything that flies with the bird by it, then clear it.
+   */
+  readonly turn?: Turn;
+  /**
+   * Draws the game's own things (wisps, lanterns, the beacon, the flock) the way the level draws
+   * space, if that is not flat: patches the materials under `o` not yet patched.
+   */
+  wrap?(o: THREE.Object3D): void;
+  /** Where a place is drawn (in place), for a level that bends space: for pointing at it. */
+  drawnAt?(p: { x: number; y: number; z: number }): void;
+  /** Where the haze begins and is whole (m), if the draw distance's own share won't do. */
+  readonly haze?: { readonly near: number; readonly far: number };
+  /** Height (m) a journey's column of light has faded out by (default: it just thins). */
+  readonly beamTop?: number;
+  /** Where the light shafts come from, if the sun is drawn elsewhere than its light falls from. */
+  readonly shine?: THREE.Vector3;
   /** A whale's song due now, sounded once by the audio, which clears it. */
   readonly song?: Song;
   /** A flower opened now (0..1, how near), sounded once by the audio, which clears it. */
@@ -138,6 +158,19 @@ export interface World {
   readonly chunkCount: number;
   readonly pending: number;
   dispose(): void;
+}
+
+/** The world turned over about the bird's way forward (`World.turn`). */
+export interface Turn {
+  due: boolean;
+  /** m after which the land comes round again in x (what stands on it may be counted there). */
+  readonly around: number;
+  /** rad the picture turned by, about +z (the eye comes round after it). */
+  readonly angle: number;
+  /** Takes a place from before the turn to where it is now (in place). */
+  point(p: { x: number; y: number; z: number }): void;
+  /** The same for a direction or a velocity. */
+  dir(d: { x: number; y: number; z: number }): void;
 }
 
 /** A stormy level's weather at the bird, written by the World each frame. */

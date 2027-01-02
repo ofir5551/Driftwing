@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Config } from '../core/Config';
 import { angleDelta, clamp } from '../core/math';
+import type { Turn } from '../levels/World';
 import { mulberry32 } from './noise';
 import { commitInstances } from './instances';
 import { GoalLean } from './goal';
@@ -58,6 +59,8 @@ export interface Wisp {
   /** Spawn order: the ribbon's sequence, which the autopilot follows. */
   seq: number;
 }
+
+const heading = { x: 0, y: 0, z: 0 };
 
 type Pattern = 'arc' | 'wave' | 'dive' | 'climb' | 'updraft';
 
@@ -259,6 +262,19 @@ export class Wisps {
   reset(): void {
     for (const w of this.list) w.alive = false;
     this.cursor.valid = false;
+  }
+
+  /** The world turned over (`World.turn`): the ribbon and where it goes on move with it. */
+  turn(t: Turn): void {
+    for (const w of this.list) if (w.alive) t.point(w);
+    const c = this.cursor;
+    if (!c.valid) return;
+    t.point(c);
+    heading.x = Math.sin(c.heading);
+    heading.y = 0;
+    heading.z = Math.cos(c.heading);
+    t.dir(heading);
+    c.heading = Math.atan2(heading.x, heading.z);
   }
 
   /** The way to a journey's beacon, shared with the level's planner. */

@@ -308,6 +308,18 @@ export const QUILT_KEYS: DayKey[] = [
   { root: 67, mode: 'susPenta' }, // G, spring and summer nights
 ];
 
+/**
+ * Hollow Sky's keys. Its tunes are answered upside down, step for step within the scale, so these
+ * are the open scales, where any two notes sound well together.
+ */
+export const HOLLOW_KEYS: DayKey[] = [
+  { root: 65, mode: 'susPenta' }, // F, dawn
+  { root: 60, mode: 'majorPenta' }, // C, day
+  { root: 58, mode: 'majorPenta' }, // Bb, golden hour
+  { root: 62, mode: 'dorianPenta' }, // D, dusk
+  { root: 57, mode: 'susPenta' }, // A, twilight
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */
@@ -316,6 +328,11 @@ export function degreeToMidi(root: number, mode: ModeName, degree: number): numb
   const oct = Math.floor(degree / s.length);
   const idx = ((degree % s.length) + s.length) % s.length;
   return root + oct * 12 + s[idx];
+}
+
+/** A degree turned over about the middle of the octave on `root`: as far down as it was up. */
+export function mirrored(degree: number, root: number): number {
+  return 2 * root + 5 - degree;
 }
 
 /** Stack every other scale degree from `rootDegree` (pentatonic "triads" sound open, never sour). */

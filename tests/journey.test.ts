@@ -301,6 +301,7 @@ describe('parseJourney', () => {
               'deep',
               'paper',
               'quilt',
+              'hollow',
             ].includes(id),
         ),
         found: [],

@@ -14,7 +14,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted;
   a pill on the title, and it installs as its own app, "Driftwing Unlocked"), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -74,7 +74,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
   `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou), `Orbit` (Quiet Orbit), `Deep` (Whalesong Deep),
-  `Paper` (Unpainted Valley), `Quilt` (Patchwork Year),
+  `Paper` (Unpainted Valley), `Quilt` (Patchwork Year), `Hollow` (Hollow Sky),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -105,7 +105,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   draws the column of light, `world/Roost.ts` the lit cairn where a stray perches. Arriving adds
   it to the flock: `world/Flock.ts` (instanced birds round the player's, in every level; saved
   in the journey) with the pure slot/spring math in `world/formation.ts`. See DESIGN's Destinations.
-- `core/Events.ts`: typed bus (flap, contact, cloud, wisp, lantern, thermal, breach, discovery, destination, arrival, unlock) so audio/fx/ui stay decoupled.
+- `core/Events.ts`: typed bus (flap, contact, cloud, wisp, lantern, thermal, breach, turn, discovery, destination, arrival, unlock) so audio/fx/ui stay decoupled.
 - `player/FlightModel.ts`: pure arcade glide physics; a bird's `FlightTuning` (its
   `Config.species` entry) scales it, neutral for the Tern, and a level's `Air` on top. `Bird.ts` visuals only: one rig built
   from a `BirdShape.ts` and repainted from a `Plumage.ts` palette. `Species.ts`: the birds (shape,
@@ -447,6 +447,24 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `QuiltWorld` (`World.season` picks the music's key, `World.month` sounds each peg, `gaze` turns
   the camera to the spool). The hammered dulcimer is `Music`'s `dulcimer` voice; `MusicStyle.seasons`
   lets the mode follow the season.
+- `world/hollow/`: a valley rolled into a tube (`LevelDef.space`), 1600 m round. All logic is on a
+  flat sheet (x round the valley with that period, y up, z along); only drawing rolls it: `bend`
+  (`withRoll` patches the end of any vertex shader; `rollAll(object)`; identity near the eye;
+  `userData.unrolled` opts out; a fragment shader naming `vRolled` gets the bent place from the
+  eye). `roll` (pure, the same sums: `bend`, `nearest`; `Roll`: the sheet's lowest line follows the
+  bird, holds still in the middle, and `hand`s the bird to the far side's ground; `RollTurn` is the
+  `World.turn` everything in flight is moved by (`Wisps`, `Particles`, `Trails`, `Flock` `.turn`,
+  `Game.turnOver`, whose `hang` spring brings bird and eye round together); `LightAir`: lighter the
+  higher), `HollowLayout` (pure, seamless round the valley via `ringNoise`: two long rivers, others
+  right round (`hoopZ`), `bank`, woods, fields, villages, pearls; no solids), `Pearls` (pure:
+  bursts, and the flowers each leaves), `HollowScatter` (pure, per 200 m piece), `paint` (the land's
+  shader, `propMaterial`, the haze both share with the dome), `Land` (pieces worked on a row at a
+  time within `buildMs`, three LODs, skirts), `River`, `HollowDecor`, `shapes`, `Middle` (pearls,
+  rain, rainbow rings, the thread; plain space), `HollowSky` (the valley's ends, the sun as a bead
+  on the axis), `HollowWisps` (rivers, rounds, and ways over through a pearl, laid whole), `finds`,
+  `destinations` (villages, mostly overhead), `HollowWorld` (`World.haze`, `shine`, `beamTop`, `wrap`,
+  `drawnAt`). The kalimba is `Music`'s `kalimba` voice; `MusicStyle.mirror` answers each note turned
+  over. Headless tests must set `Config.flight.maxAltitude` from the level, as `Game` does.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

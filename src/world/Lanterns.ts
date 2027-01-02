@@ -164,6 +164,15 @@ export class Lanterns {
     return best;
   }
 
+  /** Land that comes round again every `period` m in x: each counted in the copy nearest `x`. */
+  wrap(x: number, period: number): void {
+    for (const l of this.items) {
+      const by = period * Math.round((x - l.orbPos.x) / period);
+      l.orbPos.x += by;
+      l.root.position.x += by;
+    }
+  }
+
   /** Times the columns' usual light (`LevelDef.beams`). */
   beams = 1;
 

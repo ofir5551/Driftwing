@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Config } from '../src/core/Config';
 import { LEVEL_LIST } from '../src/levels';
 import type { LevelId } from '../src/levels/World';
 import { journeyBot } from './helpers';
@@ -53,6 +54,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   paper: { first: 100, total: 11, each: 2 },
   // To spools still bare: the beacon stands on the circle the thread winds them from.
   quilt: { first: 120, total: 10, each: 2 },
+  // Mostly to villages overhead: up through the middle and down on the other side.
+  hollow: { first: 120, total: 11, each: 2 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };
@@ -61,6 +64,8 @@ describe('journeys on every level', () => {
   for (const [id, bar] of Object.entries(BARS) as [LevelId, Bar][])
     it(`the bot, following the wisps, reaches destination after destination in ${id}`, async () => {
       const def = LEVEL_LIST.find((l) => l.id === id)!;
+      // (The ceiling, as `Game` sets it: a way up may lead higher than the default.)
+      Config.flight.maxAltitude = def.maxAltitude;
       const build = await def.load();
       let total = 0;
       for (const seed of SEEDS) {

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import type { Turn } from '../levels/World';
 import { markUsed } from '../world/instances';
+
+const at = new THREE.Vector3();
 
 const vert = /* glsl */ `
 attribute float aSize;
@@ -171,6 +174,18 @@ export class Particles {
         gravity,
         1.5,
       );
+    }
+  }
+
+  /** The world turned over (`World.turn`): what is in the air moves with it. */
+  turn(t: Turn): void {
+    for (let i = 0; i < this.active * 3; i += 3) {
+      at.set(this.pos[i], this.pos[i + 1], this.pos[i + 2]);
+      t.point(at);
+      at.toArray(this.pos, i);
+      at.set(this.vel[i], this.vel[i + 1], this.vel[i + 2]);
+      t.dir(at);
+      at.toArray(this.vel, i);
     }
   }
 

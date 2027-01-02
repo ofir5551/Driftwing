@@ -19,6 +19,8 @@ export interface Landmark {
   aside?: number;
   /** Where the route ends and the beacon stands instead: an open way in, by the landmark. */
   end?: { x: number; z: number };
+  /** How bright its beacon burns (`Destination.beacon`). */
+  beacon?: number;
 }
 
 /** A level's landmarks within `radius` of (x, z), pushed into `out` (cleared by the caller). */
@@ -123,6 +125,7 @@ function toDestination(
     z: ez,
     route,
     roost: l.roost,
+    beacon: l.beacon,
     tint: hashId(l.id) % FLOCK_TINTS.length,
     reached: throughLight(ex, y, ez),
   };

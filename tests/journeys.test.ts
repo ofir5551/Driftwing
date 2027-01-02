@@ -51,6 +51,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   deep: { first: 160, total: 11, each: 2 },
   // From flower to flower over open country; the beacon stands over one still asleep.
   paper: { first: 100, total: 11, each: 2 },
+  // To spools still bare: the beacon stands on the circle the thread winds them from.
+  quilt: { first: 120, total: 10, each: 2 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

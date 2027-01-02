@@ -48,6 +48,8 @@ import { deepFinds } from '../src/world/deep/finds';
 import { greatCranePose } from '../src/world/paper/cranes';
 import { paperFinds } from '../src/world/paper/finds';
 import { PaperLayout } from '../src/world/paper/PaperLayout';
+import { quiltFinds } from '../src/world/quilt/finds';
+import { CAT, QuiltLayout } from '../src/world/quilt/QuiltLayout';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -541,6 +543,34 @@ describe('Each level’s finds can be made', () => {
     expect(high(180, 1)).toBe(true);
     expect(high(180, 0)).toBe(false);
     expect(high(120, 1)).toBe(false);
+  });
+
+  it('Patchwork Year: round the cat, a year backwards, high in the winter of a night', () => {
+    const L = new QuiltLayout(SEED);
+    let back = false;
+    let yaw = 0;
+    const defs = quiltFinds(
+      () => back,
+      () => yaw,
+    );
+    const only = (id: string): DiscoveryDef[] => defs.filter((d) => d.id === id);
+    const { look } = tracker(only('quilt.cat'));
+    expect(circle(look, CAT.x, CAT.z, 48, L.height(CAT.x, CAT.z) + 34)).toEqual(['quilt.cat']);
+    const { look: wind } = tracker(only('quilt.rewound'));
+    expect(wind(0, 30, 0)).toBeNull();
+    back = true;
+    expect(wind(0, 30, 0)).not.toBeNull();
+    const up = (y: number, stars: number, heading: number): boolean => {
+      yaw = heading;
+      const { look: l } = tracker(only('quilt.lights'));
+      for (let i = 0; i < 60; i++) if (l(0, y, 0, stars)) return true;
+      return false;
+    };
+    // Winter is a quarter turn to the left of the start.
+    expect(up(180, 1, Math.PI / 2)).toBe(true);
+    expect(up(180, 1, -Math.PI / 2)).toBe(false);
+    expect(up(180, 0, Math.PI / 2)).toBe(false);
+    expect(up(110, 1, Math.PI / 2)).toBe(false);
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

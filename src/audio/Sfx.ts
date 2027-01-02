@@ -528,6 +528,65 @@ export class Sfx {
     }
   }
 
+  /**
+   * A breath of the season the bird is in (0 spring .. 3 winter), one quiet moment of it: a
+   * bird's call, crickets, leaves skittering, or sleigh bells somewhere under the snow.
+   */
+  season(which: number, dark: boolean): void {
+    const ctx = this.engine.ctx;
+    if (!ctx) return;
+    const t0 = ctx.currentTime + 0.02;
+    const pan = Math.random() * 1.4 - 0.7;
+    if (which === 0 && !dark) {
+      // A call of two to four falling, lilting notes.
+      const f = 2100 + Math.random() * 1300;
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++)
+        this.chirp(t0 + k * 0.13, f * (1 - k * 0.05), f * (1.16 - k * 0.07), 0.09, 0.022, pan);
+    } else if (which === 1) {
+      // Crickets: a fast trill on one note, twice.
+      for (let r = 0; r < 2; r++)
+        for (let k = 0; k < 5; k++)
+          this.chirp(t0 + r * 0.55 + k * 0.045, 4300, 4250, 0.03, dark ? 0.014 : 0.007, pan);
+    } else if (which === 2) {
+      for (let k = 0; k < 6; k++)
+        this.burst(
+          'bandpass',
+          3800 - k * 250,
+          2300,
+          1.1,
+          0.024 * (0.5 + Math.random() * 0.5),
+          0.1,
+          0.01,
+          k * (0.06 + Math.random() * 0.06),
+        );
+    } else if (which === 3) {
+      // Sleigh bells: a jingle on two beats of a trot.
+      for (let k = 0; k < 4; k++)
+        for (const f of [3140, 4180, 5230])
+          this.chirp(t0 + k * 0.24, f, f * 0.998, 0.16, k % 2 ? 0.0035 : 0.007, pan);
+    }
+  }
+
+  /** One small sine note sliding f0 to f1. */
+  private chirp(t: number, f0: number, f1: number, dur: number, level: number, pan: number): void {
+    const ctx = this.engine.ctx!;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const p = this.engine.panner(pan);
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + Math.min(0.012, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(p);
+    p.connect(this.engine.sfxBus);
+    p.connect(this.engine.sfxSend);
+    o.onended = () => p.disconnect();
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
   contact(kind: 'ground' | 'water', strength: number): void {
     const ctx = this.engine.ctx;
     if (!ctx || ctx.currentTime - this.lastSplash < 0.3) return;

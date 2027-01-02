@@ -1038,6 +1038,7 @@ export class Gameplay {
     this.glow.update(dt, halfH);
     this.soft.update(dt, halfH);
     this.thermals.render(time, halfH, this.tmp.copy(AIR).lerp(pal.fog, 0.25));
+    this.lanterns.beams = g.level.beams ?? 1;
     this.lanterns.update(dt, time, this.lanternSpark, 14 * density);
     const sea = g.world.sea;
     this.beacon.update(dt, time, g.chase.camera, sea && !sea.eyeOut ? sea.surface : undefined);

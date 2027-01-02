@@ -28,6 +28,7 @@ export type LevelId =
   | 'orbit'
   | 'deep'
   | 'paper'
+  | 'quilt'
   | 'eden';
 
 /**
@@ -107,7 +108,7 @@ export interface World {
   sling?: number;
   /**
    * -1..1: something beside the bird the camera should turn to and take in (+1: to its left),
-   * the moon it circles. Read each frame, eased by the camera.
+   * the moon it circles (more than 1: something small, turned to further). Read each frame, eased by the camera.
    */
   readonly gaze?: number;
   /** A level flown under the sea: where its surface is and the light down here. */
@@ -118,6 +119,13 @@ export interface World {
   bloom?: number;
   /** Which kind of flower it was (each has a run of notes of its own). */
   readonly bloomKind?: number;
+  /**
+   * The time of year where the bird is (0 spring, .25 summer, .5 autumn, .75 winter), on a level
+   * that has one: the music takes its key from it in place of the hour, and the season is heard.
+   */
+  readonly season?: number;
+  /** A month of a year being wound went by (1..12), sounded once by the audio, which clears it. */
+  month?: number;
   /** What the updrafts' streaks are drawn in here, if not light (its `uTime` is kept). */
   readonly updraft?: THREE.ShaderMaterial;
   /** The bird gathered a wisp at x,z (a level that shows it on the land). */
@@ -265,6 +273,8 @@ export interface LevelDef {
   readonly undersea?: boolean;
   /** The land is nearly white, so words over it need a dark edge, not a glow. */
   readonly pale?: boolean;
+  /** Times the light of the lanterns' columns (default 1): less where the land is white. */
+  readonly beams?: number;
   /** Share of the usual wash of colour over the darkest parts (default 1; space stays black). */
   readonly shadowTint?: number;
   /** Set on a personal stage (hidden from the players' game; see PersonalStage). */

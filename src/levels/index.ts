@@ -18,6 +18,7 @@ import { Bayou } from './Bayou';
 import { Orbit } from './Orbit';
 import { Deep } from './Deep';
 import { Paper } from './Paper';
+import { Quilt } from './Quilt';
 import { DEV_CHANNEL, PERSONAL_ID } from '../core/channel';
 import type { LevelDef, LevelId } from './World';
 
@@ -43,6 +44,7 @@ export const LEVEL_LIST: LevelDef[] = [
   Orbit,
   Deep,
   Paper,
+  Quilt,
 ];
 
 export const LEVELS = Object.fromEntries(LEVEL_LIST.map((l) => [l.id, l])) as Record<

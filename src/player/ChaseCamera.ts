@@ -93,7 +93,9 @@ export class ChaseCamera {
 
     // Circling something, the lens swings out round the bird until both are in view.
     springStep(this.look, this.gaze, c.gazeOmega, dt);
-    const look = this.look.x * (c.gazeYaw + narrow * c.gazeNarrow);
+    // (Something small is turned to further, and further still on a narrow screen.)
+    const over = this.look.x - clamp(this.look.x, -1, 1);
+    const look = this.look.x * (c.gazeYaw + narrow * c.gazeNarrow) + over * narrow * c.gazeOver;
     const lens = this.yaw.x + look;
 
     const d = this.dist.x * (1 + Math.abs(this.look.x) * c.gazeBack);

@@ -114,6 +114,11 @@ const NAMES = {
     wheel: 'Round the tall pinwheel',
     stars: 'Where the stars are hung',
   },
+  quilt: {
+    cat: 'Once round the sleeping cat',
+    rewound: 'A year wound backwards',
+    lights: 'Up under the winter lights',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -146,6 +151,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   orbit: finds('orbit'),
   deep: finds('deep'),
   paper: finds('paper'),
+  quilt: finds('quilt'),
   eden: finds('eden'),
 };
 

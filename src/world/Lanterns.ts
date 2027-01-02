@@ -164,6 +164,9 @@ export class Lanterns {
     return best;
   }
 
+  /** Times the columns' usual light (`LevelDef.beams`). */
+  beams = 1;
+
   /** Put every lantern out (level switch). */
   reset(): void {
     for (const l of this.items) l.root.visible = false;
@@ -188,7 +191,7 @@ export class Lanterns {
         0.39 + 1.6 * l.lit * pulse,
         0.46 + 0.7 * l.lit * pulse,
       );
-      l.beamMat.uniforms.uIntensity.value = l.lit * (l.glow + flare);
+      l.beamMat.uniforms.uIntensity.value = l.lit * (l.glow + flare) * this.beams;
       l.beamMat.uniforms.uTime.value = time;
       // The beam shoots up quickly on ignition, then settles to a calm column. While it waits
       // to be reached it is wider and breathes, so it reads as somewhere to go.

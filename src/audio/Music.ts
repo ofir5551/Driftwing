@@ -339,6 +339,21 @@ export class Music {
     });
   }
 
+  /**
+   * A month of a year being wound (1..12): one note up the scale for each, from low to high, so
+   * a lap round a spool is a slow run that the burst (`bloomed`) then throws into the air.
+   */
+  monthWound(month: number): void {
+    const ctx = this.engine.ctx;
+    const sched = this.sched;
+    if (!ctx || !sched) return;
+    const t = sched.quantize(ctx.currentTime, 1, 0.01);
+    const m = degreeToMidi(this.root + this.shift, this.mode, month - 3) + 12;
+    this.note(t, m, 0.34 + month * 0.02, Math.sin(month * 0.52) * 0.7, 3, 0.14, true);
+    // Each season's first month has the octave under it.
+    if (month % 3 === 1) this.note(t, m - 12, 0.3, 0, 3.5, 0.12, false);
+  }
+
   lanternReached(): void {
     const ctx = this.engine.ctx;
     if (!ctx || !this.sched) return;
@@ -410,6 +425,9 @@ export class Music {
           this.note(t + i * half, m, 0.6, (i / 5 - 0.5) * 0.8, 3, 0.12, false);
         }
       }
+    } else if (this.style.seasons && step % 4 === 0) {
+      // Only the mode turns, on the same tonic, so it may turn on any beat.
+      this.applyKey(t);
     }
     if (p.paused) return;
     const s = this.style;
@@ -588,6 +606,13 @@ export class Music {
         // Now and then the comb's next tine up is plucked with it, a hair late.
         if (this.rand() < 0.22) this.musicbox(t + 0.055, midi + 12, vel * 0.4, -pan, dur, level);
         return this.musicbox(t, midi, vel, pan, dur, level);
+      case 'dulcimer':
+        // The hammer bounces: one or two more, closer and softer, on a long note now and then.
+        if (dur > 2.5 && this.rand() < 0.3) {
+          this.dulcimer(t + 0.13, midi, vel * 0.5, pan, dur, level);
+          this.dulcimer(t + 0.23, midi, vel * 0.3, pan, dur, level);
+        }
+        return this.dulcimer(t, midi, vel, pan, dur, level);
       case 'crystal':
         return this.crystal(t, midi, vel, pan, dur, level);
       case 'clarinet':
@@ -1303,6 +1328,59 @@ export class Music {
       o.stop(end + 0.05);
       last = o;
     }
+    this.out(mix, pan, last ?? undefined);
+  }
+
+  /**
+   * Hammered dulcimer: a course of two wire strings a few cents apart, beating slowly against
+   * each other; bright at the strike (thin triangles and their upper partials, which die first),
+   * round after; and the small knock of the hammer on the bridge.
+   */
+  private dulcimer(
+    t: number,
+    midi: number,
+    vel: number,
+    pan: number,
+    dur: number,
+    level: number,
+  ): void {
+    const ctx = this.engine.ctx!;
+    const f = midiToFreq(midi);
+    const len = Math.min(Math.max(dur, 1.4), 3.6);
+    const mix = ctx.createGain();
+    let last: OscillatorNode | null = null;
+    for (const [ratio, cents, gain, ring, wave] of [
+      [4.02, 2, 0.1, 0.14, 'sine'],
+      [3.005, -3, 0.16, 0.3, 'sine'],
+      [1, -4.5, 0.55, 0.9, 'triangle'],
+      [1, 4.5, 0.55, 1, 'triangle'],
+    ] as const) {
+      if (f * ratio > 12000) continue;
+      const o = ctx.createOscillator();
+      const env = ctx.createGain();
+      o.type = wave;
+      o.frequency.value = f * ratio;
+      o.detune.value = cents;
+      const end = t + len * ring;
+      const peak = level * vel * gain;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(peak, t + 0.004);
+      env.gain.exponentialRampToValueAtTime(peak * 0.34, t + len * ring * 0.16);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(env).connect(mix);
+      o.start(t);
+      o.stop(end + 0.05);
+      last = o;
+    }
+    const knock = ctx.createOscillator();
+    const kg = ctx.createGain();
+    knock.frequency.setValueAtTime(420, t);
+    knock.frequency.exponentialRampToValueAtTime(170, t + 0.03);
+    kg.gain.setValueAtTime(level * vel * 0.3, t);
+    kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    knock.connect(kg).connect(mix);
+    knock.start(t);
+    knock.stop(t + 0.06);
     this.out(mix, pan, last ?? undefined);
   }
 

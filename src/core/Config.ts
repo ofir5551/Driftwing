@@ -93,6 +93,7 @@ export const Config = {
     pitchFollow: 0.4, // fraction of the bird's pitch used to place the camera
     gazeYaw: 0.5, // rad the camera turns toward what the bird circles (a small moon) ...
     gazeNarrow: 0.22, // ... and more on a narrow screen (times how narrow)
+    gazeOver: 0.75, // rad more there for each 1 of gaze past 1 (a spool being wound)
     gazeBack: 0.5, // share it backs off as well
     gazeOmega: 1.8, // spring frequency of that turn
     cloudAim: 0, // m over the cloud top the camera aims while the bird is in the cloud
@@ -414,6 +415,8 @@ export const Config = {
     deep: { shadows: 0.45, clouds: 0, shafts: 0.35 },
     // White paper takes every shadow, so soft ones; the clouds hang on threads and cast none.
     paper: { shadows: 0.5, clouds: 0, shafts: 0.35 },
+    // Wool is soft, and so are its shadows; the clouds are sewn on and cast none.
+    quilt: { shadows: 0.6, clouds: 0, shafts: 0.3 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1201,6 +1204,48 @@ export const Config = {
     reach: 0.74, // share of the draw distance at which scenery has shrunk away
     bubbles: 5, // per s slipping from the bird's bubble of air
   },
+  quilt: {
+    // Plan (read when a level is created).
+    patch: 54, // m, a row of patches (a patch is 1.3 times as long)
+    spoolCell: 580, // m, grid cell that may hold one great spool
+    spoolAhead: 255, // m from the spawn to the home spool (abeam)
+    spoolTop: 38, // m, a spool's height
+    villageCell: 560, // m, grid cell that may hold one village
+    villages: 0.6, // share of the cells that do (if the land is level enough)
+    treeCell: 12.5, // m, scatter grid for trees
+    canopy: 8, // m, a wood counts as soft ground this high
+    roofs: 8, // m, so do a village's roofs
+    // The year round the bird (live): a whole turn of the compass is a whole year.
+    spread: 1.5, // how many times faster than the compass the seasons change across the view
+    spreadNear: 30, // m from the eye within which all is in the bird's own season ...
+    spreadFar: 260, // ... and beyond which the spread is whole
+    yearEase: 5, // 1/s the land follows the bird's heading
+    // Winding a spool (Winder; live).
+    catchAt: 82, // m from a bare spool within which the thread catches
+    catchHigh: 74, // m over its foot, the highest it still does
+    catchTime: 0.9, // s the thread takes to draw tight
+    gaze: 1.35, // how far the camera turns to the spool being wound (1: as to a moon in orbit)
+    crownTop: 56, // m over a spool's foot, the soft top of the tree it bursts into
+    watch: 5, // s the camera stays on a tree that has just burst
+    lap: 0.94, // share of a whole turn that winds it full
+    ring: 44, // m, the circle it holds the bird on
+    ringLow: 15, // m over the spool's foot, the lowest the bird circles ...
+    ringHigh: 40, // ... and the highest
+    slipStick: 0.45, // stick held away from the spool beyond this ...
+    slipTime: 0.25, // ... for this long (s) lets the thread slip
+    toss: 18, // m/s a finished tree throws the bird up ...
+    tossTime: 1.9, // s ... for this long
+    // Look (live).
+    puff: 0.85, // how deep the seams between patches lie
+    stitch: 0.8, // how bright the stitches are
+    gold: 1.5, // brightness of the gold thread round a finished tree (over 1: bloom haloes it)
+    goldReach: 330, // m it runs out over the land
+    fuzz: 0.5, // how ragged the edge of a ball of wool is
+    lamps: 1, // brightness of windows after dark
+    flurry: 1100, // petals, seeds, leaves and snowflakes in the air (scaled by the quality)
+    detail: 230, // m within which trees use their finer shapes
+    reach: 0.8, // share of the draw distance at which scenery has shrunk away
+  },
   paper: {
     // Plan (read when a level is created).
     fold: 23, // m between the folds of the land (its facets' size)
@@ -1464,8 +1509,9 @@ export const Config = {
     bayou: 5050,
     orbit: 5300,
     deep: 5550,
-    paper: 5800, // the newest level, just before the final bird
-    phoenix: 6050, // the final bird, the end of the track (later birds go before it)
+    paper: 5800,
+    quilt: 6050, // the newest level, just before the final bird
+    phoenix: 6300, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

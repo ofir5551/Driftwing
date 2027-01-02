@@ -151,6 +151,9 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
 - **Unpainted Valley**: a white country folded out of paper, waiting for colour. The one that
   answers: wonder and play, nothing there until you fly over it, and at the end of a flight a
   picture that is yours.
+- **Patchwork Year**: a quilted country where every direction is a season. The cosy one: a toy
+  world under a bed lamp, a turn of the head from blossom to snow, a year you can wind up with
+  your own wings.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -1909,6 +1912,53 @@ the rustle of a sheet unfolding (`Sfx.unfold`).
   paint takes ~0.1 ms a frame on the CPU, ~0.5 ms while a flower floods. The picture
   takes under a second in all, in slices of 7 ms between frames.
 
+## Patchwork Year
+
+The cosy one. Reference: patchwork quilts, felt appliqué, stop-motion wool, a mobile over a cot.
+Opens on a clear spring day.
+
+The verb: you turn the year. (`year.ts`, `Winder`, `Config.quilt`.)
+
+- Heading is the time of year. Spring is ahead at the start, summer to the right, autumn behind,
+  winter to the left; right is later, left is earlier. The whole year stands round the horizon at
+  once, so each view holds two or three seasons with the bird's own in the middle, and the land
+  close by is always in the bird's own.
+- Everything takes its season from where it is seen, with no state: patches change their dye, trees
+  blossom, thicken, rust and take snow, roofs whiten, lakes freeze, the air fills with petals, down,
+  leaves or snowflakes. The music's mode follows.
+- Great wooden spools stand one to a 580 m cell. Within 82 m of a bare one the bird's thread catches
+  and holds it on a 44 m circle. A lap is a turn through every heading, so it is a year: each
+  season's wool goes on in turn, twelve pegs light, each with the next note up. As the year closes
+  the spool bursts into a pom-pom tree with all four seasons wound down it, tosses the bird up, and
+  the seams around it turn to gold thread that glows after dark.
+- The thread steers through the bird's own input, as the moons of Quiet Orbit do: the stick always
+  wins. Held away for a quarter of a second it slips, and what is wound stays wound. Hands off, it
+  takes the bird all the way round.
+- Nothing is lost by leaving, nothing counts down, and winding to the left is as good (and a find).
+- While it winds, the camera turns to keep the spool in view, further on an upright phone, and it
+  stays on the new tree for a few seconds after.
+
+Plan (`QuiltLayout`, pure): rows of patches with wandering seams over soft hills, each of one kind
+(meadow, crop, flowers, orchard, printed cloth), with woods over them; the first spool ahead to the right, where flying straight on
+grazes its circle; a lake beyond it; the cat to the left. Everything is soft; there are no solids.
+
+Look: the quilting, prints, piping and stitches are drawn in the land's shader from the same
+patches the layout uses. Balls of wool have a fuzzy edge, and a tree changes season ball by ball,
+not all at once. Winter is a pale blue, never white, so that light still shows on it. Sky, water and
+clouds are the level's own cloth (`LevelDef.space`).
+
+Flight: ribbons go from spool to spool and lap each to the right, then climb out round the new tree;
+elsewhere they keep clear of bare spools, so that the thread only catches where it is meant to.
+Journeys lead to spools still bare.
+
+Discoveries: a full turn round the cat, a year wound backwards, high on the winter side by night.
+
+Music: a hammered dulcimer (`dulcimer`) at 82 bpm on one tonic, whose mode follows the season.
+
+- Code: `world/quilt/`; `World.season`, `World.month`, `LevelDef.beams`, `Landmark.beacon`;
+  `MusicStyle.seasons`, `dulcimer` and `monthWound` in `Music`, `season` in `Sfx`.
+- Cost at the review's viewpoints (whole frame, High): 545-585k triangles, ~155 draw calls.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2217,7 +2267,8 @@ earlier than first planned, since new birds are the heart of it.
 | 5300 | **Quiet Orbit**                                |                   18 |
 | 5550 | **Whalesong Deep**                             |                   19 |
 | 5800 | **Unpainted Valley**                           |                   20 |
-| 6050 | **Phoenix** (and its own plumage): the end     |                   21 |
+| 6050 | **Patchwork Year**                             |                   21 |
+| 6300 | **Phoenix** (and its own plumage): the end     |                   22 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3350,3 +3401,18 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   bloom spreads over the whole frame: single black frames (5 in 375 of a test flight). `withPaint` guards
   the normal and the creases' distances. Any new flat-shaded material with its own shading needs
   the same.
+- Patchwork Year followed from the same question as Unpainted Valley (a new verb, not new scenery).
+  Every bird can already turn; here turning means something. Seasons by place would have been four
+  small levels, and seasons by time are what the day does already.
+- The seasons change 1.5 times faster across the view than round the compass. At the true rate a
+  phone held upright saw hardly more than one of them.
+- A full lap was first needed to fill a spool, and the bot, easing off the circle, left it at 0.92
+  to 0.98. Now 0.94 of a turn fills it, and slipping off past 0.9 finishes it all the same: nothing
+  here should be missed by a hair.
+- Seen from behind the bird the spool was off screen for most of its own lap. The camera turns to it
+  further than it does to a moon, and further still on a narrow screen (`camera.gazeOver`).
+- Snow burned out under the lanterns' columns and the beacon, which are light added to white. The
+  level dims the columns (`LevelDef.beams`) and its journeys their beacons (`Landmark.beacon`).
+- The tree's seasons were first four quarters side by side, and from any one place only a green one
+  showed. They now wind down round the crown, as the wool did, so that all four always show.
+- Patchwork Year joined the journey at 6050 light, after Unpainted Valley, and moved the Phoenix to 6300. Granted unlocks stay granted.

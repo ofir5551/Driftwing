@@ -85,6 +85,11 @@ export class GameAudio {
         }
         game.world.bloom = 0;
       }
+      // And each month of a year wound on a spool.
+      if (game.world.month) {
+        if (this.engine.ready && game.mode !== 'paused') this.music.monthWound(game.world.month);
+        game.world.month = 0;
+      }
       const now = performance.now();
       if (!this.engine.ready || now - last < 100) return;
       last = now;
@@ -95,6 +100,15 @@ export class GameAudio {
       p.altitude = clamp((s.y - Config.world.waterLevel) / c.maxAltitude, 0, 1);
       p.flow = progress.flow;
       p.dayKey = game.day.keyIndex;
+      const year = game.world.season;
+      if (year !== undefined) {
+        const night = p.dayKey === 4;
+        const q = Math.floor(year * 4 + 0.5) % 4;
+        // The warm half of the year has a key of its own after dark.
+        p.dayKey = night && q < 2 ? 4 : q;
+        // Now and then, the season itself (about every eight seconds).
+        if (game.mode !== 'paused' && Math.random() < 0.012) this.sfx.season(q, night);
+      }
       p.paused = game.mode === 'paused';
       this.music.setParams(p);
       // Thin air hardly rushes past.

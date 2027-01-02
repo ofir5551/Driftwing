@@ -398,6 +398,26 @@ you back to choose again).
 
 ![The flight's picture on the Rest card](docs/screenshots/paper-picture.jpg)
 
+- **Patchwork Year**: a country quilted out of felt, wool and buttons, where the compass is a
+  calendar. Spring lies ahead, summer to the right, autumn behind and winter to the left, all of
+  them in view at once, and as you turn the year turns with you: blossom thickens to green, green
+  rusts to gold, snow settles on the patches. Great wooden spools stand over the land. Fly close
+  and your thread catches and carries you round one; a single lap is a whole year, its wool going
+  on band by band while twelve pegs light up, and as the year closes the spool bursts into a
+  pom-pom tree with every season in it, tosses you up, and sews the land around it in gold. Steer
+  away to slip the thread, or go round to the left and wind the year backwards. There are felt
+  villages, button boats, woolly sheep and a very large cat asleep by its ball of yarn; by night
+  the stars are cross-stitches, the moon is a felt patch and northern lights hang over the winter
+  side. The music, a hammered dulcimer, changes key with the season.
+
+![Patchwork Year title screen](docs/screenshots/quilt-title.jpg)
+
+| Winding a year onto a spool                 | The tree it becomes                        |
+| ------------------------------------------- | ------------------------------------------ |
+| ![Winding](docs/screenshots/quilt-wind.jpg) | ![Tree](docs/screenshots/quilt-tree.jpg)   |
+| **The cat, between winter and spring**      | **Lights over the winter side**            |
+| ![Cat](docs/screenshots/quilt-cat.jpg)      | ![Night](docs/screenshots/quilt-night.jpg) |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -451,7 +471,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|eden`, `?unlocked` (every level, bird and
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|eden`, `?unlocked` (every level, bird and
 trail open without unlocking them in the normal game; the title says so, and installing from
 there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
@@ -575,6 +595,11 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   one number both colours a house and unfolds it. Vertex colours hold a part's place in a
   palette, not a colour, so each pigment paints the same tree its own way. The picture at the end
   is drawn from the same map (`Picture.ts`), a few milliseconds at a time, on a 2D canvas.
+- **Patchwork Year**: the season is never stored anywhere. Each thing works out its own time of year
+  in the shader, from the direction it lies in and the bird's heading (`src/world/quilt/year.ts`,
+  the same sum in TypeScript and GLSL), so one pair of uniforms turns every patch, tree and roof
+  at once. The thread (`Winder.ts`, pure) holds the bird by steering through its own input, so a
+  player's stick always wins.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

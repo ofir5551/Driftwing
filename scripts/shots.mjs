@@ -614,6 +614,33 @@ const shots = [
   },
   // Two and a half minutes from flower to flower, then the Rest card with the picture they made.
   { name: 'paper-picture', query: '?level=paper&autopilot', wait: 3000, rest: 150 },
+  // Patchwork Year (default seed). `wound` is how much of the first spool's year is on it, and
+  // `since` the seconds since it burst into its tree.
+  { name: 'quilt-title', query: '?level=quilt&journey=6100', wait: 7000 },
+  {
+    name: 'quilt-wind',
+    query: '?level=quilt&autopilot',
+    wait: 2500,
+    place: { x: -96, y: 41, z: 176, yaw: 0.35, pitch: -0.02, phase: 0.24, wound: 0.8 },
+  },
+  {
+    name: 'quilt-tree',
+    query: '?level=quilt&autopilot',
+    wait: 2500,
+    place: { x: 0, y: 48, z: 90, yaw: -0.12, pitch: -0.04, phase: 0.24, wound: 1, since: 9 },
+  },
+  {
+    name: 'quilt-cat',
+    query: '?level=quilt&autopilot',
+    wait: 2500,
+    place: { x: 240, y: 62, z: 40, yaw: 0.7, pitch: -0.22, phase: 0.26 },
+  },
+  {
+    name: 'quilt-night',
+    query: '?level=quilt&autopilot',
+    wait: 2500,
+    place: { x: 60, y: 95, z: 200, yaw: 1.2, pitch: 0.02, phase: 0.9, wound: 1, since: 9 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {
@@ -655,6 +682,16 @@ function place(p) {
       s.z = f.z + Math.max(0, k / 60 - 1.6) * 25;
       g.world.assist(s, {});
     }
+  }
+  // Patchwork Year: the first spool, wound so far.
+  if (p.wound) {
+    const { winder, layout, spools } = g.world;
+    const f = layout.spool(0, 0);
+    const w = { f, share: p.wound, turn: -1, from: 0, mixed: false, since: p.since ?? -1 };
+    winder.reset();
+    winder.byId.set(f.id, w);
+    winder.wound.push(w);
+    spools.lastCount = -1;
   }
   Object.assign(g.flight, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch ?? 0, bank: 0 });
   g.flight.pitchSpring.x = p.pitch ?? 0;

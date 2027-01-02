@@ -294,6 +294,20 @@ export const PAPER_KEYS: DayKey[] = [
   { root: 65, mode: 'dorianPenta' }, // F, twilight
 ];
 
+/**
+ * Patchwork Year: one tonic the whole year round, and only the mode turns with the seasons, so
+ * steering changes the colour of the tune and never its home. These are not hours but times of
+ * year: spring (lydian, all buds), summer (plain major), autumn (dorian, warm and going), winter
+ * (minor), and the warm half of the year after dark.
+ */
+export const QUILT_KEYS: DayKey[] = [
+  { root: 67, mode: 'lydianPenta' }, // G, spring
+  { root: 67, mode: 'majorPenta' }, // G, summer
+  { root: 67, mode: 'dorianPenta' }, // G, autumn
+  { root: 67, mode: 'minorPenta' }, // G, winter
+  { root: 67, mode: 'susPenta' }, // G, spring and summer nights
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

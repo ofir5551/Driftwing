@@ -14,7 +14,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted;
   a pill on the title, and it installs as its own app, "Driftwing Unlocked"), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -74,7 +74,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Canyon` (Red Canyons), `Peaks` (Sea of Clouds), `Atoll` (Coral Atolls), `Ringmoon` (Ringmoon Shallows),
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
   `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou), `Orbit` (Quiet Orbit), `Deep` (Whalesong Deep),
-  `Paper` (Unpainted Valley),
+  `Paper` (Unpainted Valley), `Quilt` (Patchwork Year),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -430,6 +430,23 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `PaperWisps` (flower to flower), `finds`, `destinations` (flowers still asleep), `PaperWorld`
   (flaps, rolls, dives and wisps (`World.wisp`) paint; `World.bloom` sounds a burst, `bloomKind` picks its notes; a new flight
   lays out a fresh sheet). The music box is `Music`'s `musicbox` voice.
+- `world/quilt/`: a quilted felt and wool country where heading is the time of year (`LevelDef.space`:
+  its own sky, water and clouds; `pale`; `beams`: fainter lantern columns on the white). `year`
+  (pure, and the same sums as GLSL: `yearOf` a heading, `yearAt` a place seen from the eye; 0
+  spring, right is later), `palette` (each season's colours, air and light), `wool` (`withWool`:
+  every material takes its season at its instance's root, or per ball; quilting, prints, stitches,
+  gold thread, fuzz), `QuiltLayout` (pure: patches (`patch`: id, kind, distance to the seam, the
+  same warp in the land's shader), hills, the home lake, villages, one spool per cell, `CAT`; no
+  solids), `Winder` (pure: the thread's catch, the lap steered through the input, months, the
+  burst and toss, slipping and winding back; `ground` lifts over finished trees), `Spools`
+  (spools, wool, month pegs, thread, crowns; only wound ones draw the costly parts),
+  `QuiltScatter` (pure, per chunk), `QuiltDecor`, `shapes`, `QuiltSky` (dyed cloth, sewn clouds,
+  cross-stitch stars, lights over winter), `QuiltWater`, `Flurry` (petals, down, leaves, snow by the
+  bird's season), `updraft`, `QuiltWisps` (spool to spool, always round to the right, clear of
+  bare ones otherwise), `finds`, `destinations` (bare spools; the beacon stands on the circle),
+  `QuiltWorld` (`World.season` picks the music's key, `World.month` sounds each peg, `gaze` turns
+  the camera to the spool). The hammered dulcimer is `Music`'s `dulcimer` voice; `MusicStyle.seasons`
+  lets the mode follow the season.
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

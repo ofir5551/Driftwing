@@ -22,6 +22,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.20.0',
+    date: '2027-01-02',
+    title: 'Patchwork Year',
+    items: [
+      'Feature: New level — Patchwork Year, a country sewn from felt and wool, where the compass is a calendar. Spring lies ahead, summer to your right, autumn behind you and winter to your left: turn, and the seasons turn with you.',
+      'Feature: Great wooden spools stand over the land. Pass close and your thread catches and takes you round: one lap winds on a whole year, a colour and a rising note for every month, and then the spool bursts into a tree with all four seasons in it and tosses you up. Steer away to slip the thread.',
+      'Feature: The land sews itself up in gold thread around every tree you finish, and after dark it glows.',
+      'Feature: The music changes key with the season you fly into, played on a hammered dulcimer. And there is a cat.',
+    ],
+  },
+  {
     version: '0.19.0',
     date: '2026-12-31',
     title: 'Unpainted Valley',

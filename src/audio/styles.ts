@@ -18,6 +18,7 @@ import {
   PAPER_KEYS,
   ORBIT_KEYS,
   PEAKS_KEYS,
+  QUILT_KEYS,
   RINGMOON_KEYS,
   SALT_KEYS,
 } from './scales';
@@ -42,7 +43,8 @@ export type Voice =
   | 'clarinet'
   | 'rhodes'
   | 'tongue'
-  | 'musicbox';
+  | 'musicbox'
+  | 'dulcimer';
 
 /**
  * A level's musical identity. The generative engine is shared; this is what it plays and how,
@@ -74,6 +76,8 @@ export interface MusicStyle {
   arp: { pattern: number[]; perStep: 1 | 2; octave: number } | null;
   /** Level of the soft beat; 0 = none. */
   pulse: number;
+  /** The keys follow the time of year, which may turn in mid-chord: the mode goes with it. */
+  seasons?: boolean;
   /** The beat's pattern: a swung lo-fi kit (default), maqsum on a frame drum, an island lilt
    *  of shaker and log drum, the tende's 3+3+2 camel gait with hand claps, or a bodhrán's
    *  rolling jig strokes. */
@@ -453,4 +457,24 @@ export const PAPER_MUSIC: MusicStyle = {
   reverb: 1.1,
   arp: { pattern: [0, 2, 4, 7, 5, 4, 2, 4], perStep: 1, octave: 12 },
   pulse: 0,
+};
+
+/**
+ * Patchwork Year: a hammered dulcimer by the hearth. Pairs of strings struck with small soft
+ * hammers that bounce, ringing over each other, a warm pad of a room and an easy walking
+ * arpeggio; the mode turns with the seasons while the tonic stays at home.
+ */
+export const QUILT_MUSIC: MusicStyle = {
+  keys: QUILT_KEYS,
+  bpm: 82,
+  progression: [0, 3, 1, 4, 0, 2, 3, 1],
+  voice: 'dulcimer',
+  density: 1.05,
+  grace: 0.14,
+  pad: { wave: 'triangle', detune: 7, attack: 2.4, release: 4, level: 0.048 },
+  droneFifth: 0.45,
+  reverb: 0.9,
+  arp: { pattern: [0, 4, 2, 5, 4, 7, 5, 2], perStep: 2, octave: 0 },
+  pulse: 0,
+  seasons: true,
 };

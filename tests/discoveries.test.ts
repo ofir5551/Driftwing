@@ -52,6 +52,8 @@ import { quiltFinds } from '../src/world/quilt/finds';
 import { CAT, QuiltLayout } from '../src/world/quilt/QuiltLayout';
 import { hollowFinds } from '../src/world/hollow/finds';
 import { HollowLayout } from '../src/world/hollow/HollowLayout';
+import { gatesFinds } from '../src/world/gates/finds';
+import { GatesLayout } from '../src/world/gates/GatesLayout';
 import { edenFinds } from '../src/world/eden/finds';
 import { createHeightField } from '../src/world/Terrain';
 import { flyBot } from './helpers';
@@ -599,6 +601,28 @@ describe('Each level’s finds can be made', () => {
     };
     expect(turn(1)).toEqual(['hollow.bell']);
     expect(turn(0)).toEqual([]);
+  });
+
+  it('Worlds Ajar: round through one ring, up through a flat one, over the Great Ring by night', () => {
+    const L = new GatesLayout(SEED);
+    const ways = { laps: 0, rose: Infinity };
+    const defs = gatesFinds(L, ways);
+    const only = (id: string): DiscoveryDef[] => defs.filter((d) => d.id === id);
+    const { look: round } = tracker(only('gates.round'));
+    ways.laps = 3;
+    expect(round(0, 30, 0)).toBeNull();
+    ways.laps = 4;
+    expect(round(0, 30, 0)?.id).toBe('gates.round');
+    const { look: hole } = tracker(only('gates.hole'));
+    expect(hole(0, 30, 0)).toBeNull();
+    ways.rose = 4;
+    expect(hole(0, 30, 0)?.id).toBe('gates.hole');
+    const g = L.home.find((h) => h.id === 'great')!;
+    const over = (y: number, stars: number) =>
+      tracker(only('gates.great')).look(g.x, y, g.z, stars)?.id;
+    expect(over(g.y + g.r + 12, 1)).toBe('gates.great');
+    expect(over(g.y + g.r + 12, 0)).toBeUndefined();
+    expect(over(g.y + g.r - 10, 1)).toBeUndefined();
   });
 
   it('Eden: the pier, round the chuppah, and the lanterns only at night', () => {

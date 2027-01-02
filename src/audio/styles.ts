@@ -12,6 +12,7 @@ import {
   type DayKey,
   FJORD_KEYS,
   GLACIER_KEYS,
+  GATES_KEYS,
   HOLLOW_KEYS,
   JERUSALEM_KEYS,
   KARST_KEYS,
@@ -59,6 +60,8 @@ export interface MusicStyle {
   /** Chord roots in scale degrees, two bars each. */
   progression: number[];
   voice: Voice;
+  /** Another instrument for each of the keys, where what turns the key is another world. */
+  voices?: readonly Voice[];
   /** Multiplier on how often ambient notes sound. */
   density: number;
   /** Chance an ambient note is ornamented with a falling grace note from a step above. */
@@ -504,4 +507,26 @@ export const HOLLOW_MUSIC: MusicStyle = {
   arp: { pattern: [0, 4, 2, 5, 3, 6, 5, 7], perStep: 1, octave: 0 },
   pulse: 0,
   mirror: 6,
+};
+
+/**
+ * Worlds Ajar: one tune that somebody else is playing behind every door. The harp of the green
+ * world is a marimba over the sea, an electric piano under the mushrooms and a music box in the
+ * snow; only the instrument and the mode change as the bird goes through, never the beat or the
+ * home note, so it is plainly the same song.
+ */
+export const GATES_MUSIC: MusicStyle = {
+  keys: GATES_KEYS,
+  bpm: 84,
+  progression: [0, 2, 3, 4, 0, 3, 1, 4],
+  voice: 'harp',
+  voices: ['harp', 'marimba', 'rhodes', 'musicbox', 'piano'],
+  density: 1.1,
+  grace: 0.1,
+  pad: { wave: 'triangle', detune: 7, attack: 2.2, release: 3.6, level: 0.05 },
+  droneFifth: 0.4,
+  reverb: 1.1,
+  arp: { pattern: [0, 2, 4, 5, 7, 5, 4, 2], perStep: 1, octave: 0 },
+  pulse: 0,
+  seasons: true,
 };

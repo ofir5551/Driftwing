@@ -57,6 +57,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'paper', kind: 'level', name: 'Unpainted Valley' },
   { id: 'quilt', kind: 'level', name: 'Patchwork Year' },
   { id: 'hollow', kind: 'level', name: 'Hollow Sky' },
+  { id: 'gates', kind: 'level', name: 'Worlds Ajar' },
   { id: 'phoenix', kind: 'species', name: 'Phoenix' },
 ];
 
@@ -86,6 +87,7 @@ const ADDED_LATER: ReadonlySet<string> = new Set([
   'paper',
   'quilt',
   'hollow',
+  'gates',
 ]);
 /** The track as it stood before saves recorded what they had seen. */
 const LEGACY_SEEN: readonly UnlockId[] = UNLOCKS.map((u) => u.id).filter(

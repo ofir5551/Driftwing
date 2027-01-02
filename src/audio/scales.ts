@@ -320,6 +320,19 @@ export const HOLLOW_KEYS: DayKey[] = [
   { root: 57, mode: 'susPenta' }, // A, twilight
 ];
 
+/**
+ * Worlds Ajar: one tonic in all four worlds, so that going through a ring turns the light of the
+ * tune and never loses it: open major under the blue sky, lydian over the sea, dorian among the
+ * mushrooms, a clear suspended scale in the snow, and the two bright worlds after dark.
+ */
+export const GATES_KEYS: DayKey[] = [
+  { root: 64, mode: 'majorPenta' }, // E, the green world
+  { root: 64, mode: 'lydianPenta' }, // E, the drowned one
+  { root: 64, mode: 'dorianPenta' }, // E, the glowing one
+  { root: 64, mode: 'susPenta' }, // E, the white one
+  { root: 64, mode: 'minorPenta' }, // E, green and drowned nights
+];
+
 export const midiToFreq = (m: number): number => 440 * Math.pow(2, (m - 69) / 12);
 
 /** MIDI note for a scale degree (can be negative or beyond one octave). */

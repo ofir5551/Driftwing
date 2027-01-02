@@ -65,7 +65,8 @@ export function nearestInReach<T extends ChunkOrigin>(
 export interface ChunkOptions<T> {
   decor: ChunkDecor<T>;
   color?: GroundColorFn;
-  material?: THREE.Material;
+  /** One material, or several drawn over each other (a geometry group each: `createGeometry`). */
+  material?: THREE.Material | THREE.Material[];
   /** Allocate a chunk geometry (extra attributes) and fill them after the terrain pass. */
   createGeometry?: (res: number) => THREE.BufferGeometry;
   fillExtra?: (g: THREE.BufferGeometry, ox: number, oz: number, size: number, res: number) => void;
@@ -115,7 +116,7 @@ export class ChunkManager<T> {
   readonly group = new THREE.Group();
   private readonly chunks = new Map<number, Chunk<T>>();
   private readonly pools: THREE.Mesh[][] = [[], []];
-  private readonly material: THREE.Material;
+  private readonly material: THREE.Material | THREE.Material[];
   private readonly queue: { cx: number; cz: number; lod: number; d: number }[] = [];
   /** The chunk being built, between its stages (see `advance`). */
   private job: { cx: number; cz: number; lod: number; mesh: THREE.Mesh; stage: number } | null =
@@ -315,7 +316,7 @@ export class ChunkManager<T> {
     this.job = null;
     for (const g of geos) g.dispose();
     this.chunks.clear();
-    this.material.dispose();
+    for (const m of Array.isArray(this.material) ? this.material : [this.material]) m.dispose();
     this.decor.dispose?.();
     this.cover?.dispose();
   }

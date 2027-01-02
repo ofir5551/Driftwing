@@ -156,6 +156,8 @@ what counts as solid, a steering assist, and hooks for wisp patterns and thermal
   your own wings.
 - **Hollow Sky**: a valley with no sky, only more valley. The wondrous one: climb until you weigh
   nothing, go on, and find that up has become down.
+- **Worlds Ajar**: four worlds over the same hills with rings open between them. The curious one:
+  what is through there? Fly through and see.
 - **Eden**: Tal and Hadar's wedding flight over green country in the golden hour, always open.
   The personal one: three journeys tell their story, to his picture, to hers, to the venue.
 
@@ -2009,6 +2011,53 @@ eighths later from the other side and overhead, turned over. Going over plays on
 - Code: `world/hollow/`; `World.turn`, `wrap`, `drawnAt`, `haze`, `shine`; the `turn` event.
 - Cost at the review's viewpoints (whole frame, High): 340-400k triangles, ~220 draw calls.
 
+## Worlds Ajar
+
+Mood: curiosity. A door standing open with other light behind it. Opens on a bright green morning
+with a ring ahead, a sunset sea inside it, a violet night inside that and snow inside that.
+
+The verb: you fly into what you see. (`realms.ts`, `air.ts`, `Ways.ts`, `Config.gates`.)
+
+- Four worlds share one land: **Green** (meadows, cottages, a windmill), **Tide** (the same land
+  sunk 12 m, so its valleys are sea and its hills islands), **Glow** (giant mushrooms, moons) and
+  **Frost** (the hills heaved up, firs, the northern lights). Each is some hours later than the last.
+- A ring leads on from front to back, back from back to front. So round and round through one ring
+  goes through all four, and turning about always undoes what you did.
+- What is the same is half the pleasure: the rings, hills and villages stand in the same places
+  everywhere, but the windmill is a lighthouse, a tower of mushrooms, a great lit fir.
+- Going through changes nothing in the picture but the light on the bird, which turns over a third
+  of a second. A burst of light and a run of notes say it happened.
+- Each world's air differs a little: the sea's is quicker, the mushrooms' lighter, the cold one
+  holds a glide for longer.
+- Nothing is solid. The stone eases the bird to one side or the other well before it gets there.
+- Some rings lie flat in the sky (rise or fall through), some stand three in a row, and the Great
+  Ring, 92 m in the opening, stands in the water past the home row.
+
+The trick: no portal is rendered. The line from the eye to a pixel passes through some number of
+rings, and that number, counted with its direction, is the world the pixel belongs to. Each
+material draws one world and throws away the pixels of others. Any depth of rings in rings comes free,
+edges are exact, and the moment the eye goes through is no moment at all: every line loses a
+crossing as the bird's world gains one. What a ring cannot show is skipped on the CPU by the same sum
+on a thing's bounding ball (a test holds the two to each other).
+
+Look: each world one strong colour, so a ring reads from a kilometre off as a coloured coin, with
+a rim of the next world's light. Ribbon fish weave through the rings and change worlds as they do.
+
+Flight: the first ring at ~8 s, four worlds in ~32 s, then a ring about every 20 s. Journeys lead to
+a ring; its beacon stands in the opening, and the stray waits beside it.
+
+Discoveries: round all four worlds through one ring, up through a ring that lies flat, over the Great Ring
+by starlight.
+
+Music: one tune at 84 bpm on E throughout, each world with its own instrument and its own colour of
+pentatonic (harp, marimba, electric piano, music box; a felt piano where they meet), so nothing
+jars at a crossing (`MusicStyle.voices`). Near a ring the air of the world behind it can be heard.
+
+- Code: `world/gates/`; `World.eye`, `World.ambience`; `ChunkManager` takes a list of materials.
+- Cost at the review's viewpoints (whole frame, High): 380-610k triangles, 220-340 draw calls, under
+  1 ms of scripting a frame. Up to ~760k for the moment a ring fills the picture, with two whole
+  worlds in view.
+
 ## Eden
 
 A gift: a wedding flight for Tal and Hadar, the game's first player and his bride. The warm
@@ -2319,7 +2368,8 @@ earlier than first planned, since new birds are the heart of it.
 | 5800 | **Unpainted Valley**                           |                   20 |
 | 6050 | **Patchwork Year**                             |                   21 |
 | 6300 | **Hollow Sky**                                 |                   22 |
-| 6550 | **Phoenix** (and its own plumage): the end     |                   23 |
+| 6550 | **Worlds Ajar**                                |                   23 |
+| 6800 | **Phoenix** (and its own plumage): the end     |                   24 |
 
 Levels are at least 250 apart (most of a flight), so each world gets its own Rest card. They have
 bunched up twice, each time by squeezing new levels in under a fixed Phoenix (2026-12: Dune Sea to
@@ -3483,3 +3533,16 @@ progression, voice (bell, koto, guqin, glass, oud, guitar, flute), pad, drone fi
   phone every second.
 - Hollow Sky joined the journey at 6300 light, after Patchwork Year, and moved the Phoenix to 6550.
   Granted unlocks stay granted.
+- Worlds Ajar was chosen over another bent space: after a land painted, a year turned and a valley rolled
+  up, the thing not yet done was going somewhere else without a cut.
+- Its rings were first going to be stencilled second renders. Two worlds would have cost two frames, a
+  ring in a ring three, and the crossing a swap to hide. Working out each pixel's world costs a few
+  dot products and has no crossing to hide.
+- The camera trails the bird by 11 m, so for a third of a second the two can be either side of a ring.
+  The eye's own world is counted from the bird's, along the line between them; when that line would pass
+  through the stone, the eye is moved to the bird's side of it.
+- Ribbons lay straight lines to rings at first and a third were refused for grazing a hill. Lifting
+  the path before the hill, and turning onto a ring's axis 115 m out, doubled the rings flown through.
+- The wisps never lead through a flat ring or the same ring twice: those are the finds.
+- Worlds Ajar joined the journey at 6550 light, after Hollow Sky, and moved the Phoenix to 6800. Granted
+  unlocks stay granted.

@@ -30,6 +30,7 @@ export type LevelId =
   | 'paper'
   | 'quilt'
   | 'hollow'
+  | 'gates'
   | 'eden';
 
 /**
@@ -79,6 +80,8 @@ export interface World {
   plunge?(x: number, z: number, strength: number): void;
   /** Each frame: the bird's (drawn) position, heading and speed, for life that reacts to it. */
   bird?(x: number, y: number, z: number, yaw: number, speed: number): void;
+  /** Each frame, before `frame`: the eye, placed for the picture about to be drawn. */
+  eye?(camera: THREE.Camera): void;
   /** Each frame: where the bird is, its heading and how deep under the soft surface (0: out). */
   swim?(x: number, z: number, yaw: number, depth: number): void;
   /** Optional level-specific wisp patterns. */
@@ -144,6 +147,8 @@ export interface World {
    * that has one: the music takes its key from it in place of the hour, and the season is heard.
    */
   readonly season?: number;
+  /** What `season` stands for, if not the time of year: the four worlds behind the rings. */
+  readonly ambience?: 'worlds';
   /** A month of a year being wound went by (1..12), sounded once by the audio, which clears it. */
   month?: number;
   /** What the updrafts' streaks are drawn in here, if not light (its `uTime` is kept). */

@@ -420,6 +420,7 @@ export const Config = {
     quilt: { shadows: 0.6, clouds: 0, shafts: 0.3 },
     // The sun hangs in the middle of the valley, so its light is the same all the way round.
     hollow: { shadows: 0.55, clouds: 0, shafts: 0.22 },
+    gates: { shadows: 0.6, clouds: 0, shafts: 0.25 },
   },
   /** Adaptive resolution (AdaptiveScale): judged in one-second windows of frames. */
   adaptive: {
@@ -1286,6 +1287,47 @@ export const Config = {
     lamps: 1.15, // brightness of windows after dark
     thread: 1, // brightness of the thread the pearls hang on
   },
+  gates: {
+    // Plan (read when a level is created).
+    cell: 470, // m, grid cell that may hold a ring, or a row of them
+    share: 0.86, // share of the cells that do
+    flat: 0.14, // share of those that lie flat in the air instead
+    row: 0.13, // share that are three in a row
+    rowGap: 130, // m between the rings of a row
+    radius: 27, // m, the smallest opening of a standing ring ...
+    radiusMore: 7, // ... and the most chance adds to it
+    homeRadius: 34, // m, the four rings ahead of the spawn
+    homeFirst: 215, // m to the first of them ...
+    homeGap: 205, // ... and between them
+    great: 92, // m, the Great Ring's opening
+    villageCell: 540, // m, grid cell that may hold one village
+    villages: 0.62, // share of the cells that do (if the land is level enough)
+    treeCell: 13, // m, scatter grid for trees
+    canopy: [8, 9, 17, 9], // m, a wood counts as soft ground this high, by world
+    roofs: 9, // m, so do a village's roofs
+    // Going through (live).
+    rim: 4, // m either side of a ring's stone the bird is kept from
+    rimAt: 46, // m from a ring's plane from which it is eased to one side or the other
+    rimPush: 9, // m/s it is eased at, at most
+    lightEase: 3.2, // 1/s the light on the bird turns to the new world's
+    push: 0.75, // how strong the burst of light is as a world opens
+    round: 4, // rings through the same way that make a round of all four worlds
+    // The worlds' air (live).
+    glowWeight: 0.62, // share of its weight the bird keeps among the mushrooms
+    glowLift: 1.35, // how much more its wings lift there
+    frostBleed: 0.6, // how fast speed bleeds off in the cold, thin air (1: as elsewhere)
+    tideSpeed: 0.06, // how much faster the bird is over the sea
+    // Look (live).
+    show: 0.84, // share of the draw distance within which a ring stands open to the eye
+    hazeNear: 0.2, // share of the draw distance at which the haze begins
+    film: 1, // brightness of the light round a ring's inner edge
+    motes: 1000, // petals, spray, spores and snowflakes in the air (scaled by the quality)
+    detail: 175, // m within which trees use their finer shapes
+    reach: 0.7, // share of the draw distance at which scenery has shrunk away
+    lamps: 1, // brightness of windows after dark
+    tide: 0.5, // how clear the sea is over the sunken land
+    weaverEvery: 19, // s a ribbon fish takes once through its ring and round it
+  },
   paper: {
     // Plan (read when a level is created).
     fold: 23, // m between the folds of the land (its facets' size)
@@ -1551,8 +1593,9 @@ export const Config = {
     deep: 5550,
     paper: 5800,
     quilt: 6050,
-    hollow: 6300, // the newest level, just before the final bird
-    phoenix: 6550, // the final bird, the end of the track (later birds go before it)
+    hollow: 6300,
+    gates: 6550, // the newest level, just before the final bird
+    phoenix: 6800, // the final bird, the end of the track (later birds go before it)
   },
   aviary: {
     trailPreview: 0.6, // lowest wingtip-trail opacity while the Aviary is open (the bot glides lazily)

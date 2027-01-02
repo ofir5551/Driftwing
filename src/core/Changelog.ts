@@ -22,6 +22,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: '0.22.0',
+    date: '2027-01-02',
+    title: 'Worlds Ajar',
+    items: [
+      'Feature: New level — Worlds Ajar, four worlds over the same hills, and great rings of stone that stand open between them. Look through a ring and you see another world; fly through, and you are in it.',
+      'Feature: A green morning, a drowned sunset sea, a night of glowing mushrooms and a land of snow under the northern lights. The villages stand in the same places in all four, but nobody builds them alike.',
+      'Feature: Each way through a ring leads somewhere else: from the front on to the next world, from behind back to the last. Some rings lie flat in the sky, with a hole to rise or fall through.',
+      'Feature: Every world plays the same tune on its own instrument: harp, marimba, electric piano and music box. Near a ring you can hear the world behind it.',
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2027-01-02',
     title: 'Hollow Sky',

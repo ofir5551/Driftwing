@@ -124,6 +124,11 @@ const NAMES = {
     string: 'Three pearls on one thread',
     bell: 'Round the bell tower by lamplight',
   },
+  gates: {
+    round: 'Four worlds through one ring',
+    hole: 'Up through a hole in the sky',
+    great: 'Over the Great Ring by starlight',
+  },
   eden: {
     pier: "Along the pool's pier",
     chuppah: 'Round the chuppah',
@@ -158,6 +163,7 @@ export const LEVEL_FINDS: Record<LevelId, readonly FindInfo[]> = {
   paper: finds('paper'),
   quilt: finds('quilt'),
   hollow: finds('hollow'),
+  gates: finds('gates'),
   eden: finds('eden'),
 };
 

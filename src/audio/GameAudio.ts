@@ -86,7 +86,8 @@ export class GameAudio {
       const bloom = game.world.bloom;
       if (bloom) {
         if (this.engine.ready && game.mode !== 'paused') {
-          if (game.world.turn) this.sfx.pearl(bloom);
+          if (game.world.ambience === 'worlds') this.sfx.worldOpens(bloom);
+          else if (game.world.turn) this.sfx.pearl(bloom);
           else this.sfx.unfold(bloom);
           this.music.bloomed(bloom, game.world.bloomKind);
         }
@@ -114,7 +115,10 @@ export class GameAudio {
         // The warm half of the year has a key of its own after dark.
         p.dayKey = night && q < 2 ? 4 : q;
         // Now and then, the season itself (about every eight seconds).
-        if (game.mode !== 'paused' && Math.random() < 0.012) this.sfx.season(q, night);
+        if (game.mode !== 'paused' && Math.random() < 0.012) {
+          if (game.world.ambience === 'worlds') this.sfx.elsewhere(q, night);
+          else this.sfx.season(q, night);
+        }
       }
       p.paused = game.mode === 'paused';
       this.music.setParams(p);

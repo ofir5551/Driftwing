@@ -435,6 +435,22 @@ you back to choose again).
 | **Fields up the side at golden hour**         | **Lamplight, near and overhead**            |
 | ![Golden](docs/screenshots/hollow-golden.jpg) | ![Night](docs/screenshots/hollow-night.jpg) |
 
+- **Worlds Ajar**: four worlds over the same hills, and rings of stone that stand open between
+  them. Look through a ring and there is another world in it: a drowned sunset sea behind a green
+  morning, a night of glowing mushrooms behind that, and snow under the northern lights behind that,
+  each in the ring of the one before. Fly through and you are there, with no cut and no fade. Front
+  to back a ring leads on to the next world, back to front to the last one; four times through is
+  home again. The villages stand in the same places in all four, built by other hands. One tune goes
+  on all the while, on the instrument of whichever world you are in.
+
+![Worlds Ajar title screen](docs/screenshots/gates-title.jpg)
+
+| Three worlds deep                          | The drowned world by day                   |
+| ------------------------------------------ | ------------------------------------------ |
+| ![Rings](docs/screenshots/gates-rings.jpg) | ![Tide](docs/screenshots/gates-tide.jpg)   |
+| **A village among the mushrooms**          | **The same village in the snow**           |
+| ![Glow](docs/screenshots/gates-glow.jpg)   | ![Frost](docs/screenshots/gates-frost.jpg) |
+
 - **Eden**: a wedding flight for Tal and Hadar, always open. Green country in the golden hour
   (the Highlands' land, reshaped round three stops) and petal-pink wisps. The beacons lead in
   turn to Tal's picture on its easel, then Hadar's (each joins your flock, and a photo card
@@ -488,7 +504,7 @@ ground or water is only ever a soft skim.
 
 URL flags: `?debug`, `?autopilot` (a bot flies and collects, used for screenshots),
 `?time=0..1` (time of day), `?seed=N` (world seed), `?quality=low|medium|high`,
-`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|eden`, `?unlocked` (every level, bird and
+`?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|gates|eden`, `?unlocked` (every level, bird and
 trail open without unlocking them in the normal game; the title says so, and installing from
 there adds a separate app, "Driftwing Unlocked", that opens unlocked).
 
@@ -624,6 +640,12 @@ file list by the plugin in `vite.config.ts`) and `src/pwa.ts`, which registers i
   bird flies in plain space; as it comes out on the other side it is handed that side's numbers
   (`roll.ts`), everything flying with it moves too, and the picture is the same to the pixel but
   for which way up it is. Then the eye comes round.
+- **Worlds Ajar**: a world seen through a ring is not a second picture. A pixel knows where it is
+  and where the eye is, and the line between the two either passes through a ring or does not; count
+  the rings it passes, and that is the world the pixel belongs to (`src/world/gates/air.ts`, the same
+  sum in TypeScript in `realms.ts`). Anything of another world throws that pixel away. So rings show
+  through rings as deep as they stand, and when the eye itself goes through, every line gains one
+  crossing and the bird's world gains one too: the picture is the same before and after.
 - **Look**: soft toon banding, gentle bloom, a paper-grain/edge-wobble/grade/vignette pass.
 - **Music**: a Web Audio lookahead scheduler plays detuned pads, a drone, FM bells and
   flow-driven layers in pentatonic keys that drift with the time of day. Each wisp plays the

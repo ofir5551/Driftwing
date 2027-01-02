@@ -175,8 +175,43 @@ export function presetPhase(id: Exclude<TimeOfDay, 'auto'>): number {
   return DAY_SKY.find((k) => k.name === id)!.t;
 }
 
-export class DayCycle {
-  readonly palette: Palette = makePalette({
+/**
+ * The palette of a day's keyframes at `phase` (0..1), written to `P`; returns the index of the
+ * keyframe it is nearest to. A level with more skies than one (Worlds Ajar) asks for each.
+ */
+export function paletteAt(KEYS: readonly SkyKey[], phase: number, P: Palette): number {
+  let i = KEYS.length - 1;
+  for (let k = 0; k < KEYS.length; k++) if (KEYS[k].t <= phase) i = k;
+  const a = KEYS[i];
+  const b = KEYS[(i + 1) % KEYS.length];
+  const span = (b.t > a.t ? b.t : b.t + 1) - a.t;
+  // Hold each look for the first part of its span, then ease into the next: the day feels
+  // like distinct moods rather than a constant slide.
+  const f = smoothstep(0.35, 1, (phase - a.t) / span);
+  blendPalettes(a.p, b.p, f, P);
+  return f < 0.5 ? i : (i + 1) % KEYS.length;
+}
+
+/** `P` becomes the palette `f` of the way from A to B (`P` may be either of them). */
+export function blendPalettes(A: Palette, B: Palette, f: number, P: Palette): void {
+  P.skyTop.lerpColors(A.skyTop, B.skyTop, f);
+  P.skyHorizon.lerpColors(A.skyHorizon, B.skyHorizon, f);
+  P.skyBottom.lerpColors(A.skyBottom, B.skyBottom, f);
+  P.fog.lerpColors(A.fog, B.fog, f);
+  P.sun.lerpColors(A.sun, B.sun, f);
+  P.hemiSky.lerpColors(A.hemiSky, B.hemiSky, f);
+  P.hemiGround.lerpColors(A.hemiGround, B.hemiGround, f);
+  P.grade.lerpColors(A.grade, B.grade, f);
+  P.water.lerpColors(A.water, B.water, f);
+  P.sunIntensity = A.sunIntensity + (B.sunIntensity - A.sunIntensity) * f;
+  P.hemiIntensity = A.hemiIntensity + (B.hemiIntensity - A.hemiIntensity) * f;
+  P.sunElevation = A.sunElevation + (B.sunElevation - A.sunElevation) * f;
+  P.stars = A.stars + (B.stars - A.stars) * f;
+}
+
+/** An empty palette, for blending into. */
+export const blankPalette = (): Palette =>
+  makePalette({
     skyTop: '#000',
     skyHorizon: '#000',
     skyBottom: '#000',
@@ -191,6 +226,9 @@ export class DayCycle {
     grade: '#000',
     water: '#000',
   });
+
+export class DayCycle {
+  readonly palette: Palette = blankPalette();
   /** Unit vector toward the sun (or moon at night). */
   readonly sunDir = new THREE.Vector3();
   phase: number;
@@ -230,35 +268,10 @@ export class DayCycle {
   }
 
   private apply(): void {
-    const KEYS = this.keys;
-    let i = KEYS.length - 1;
-    for (let k = 0; k < KEYS.length; k++) if (KEYS[k].t <= this.phase) i = k;
-    const a = KEYS[i];
-    const b = KEYS[(i + 1) % KEYS.length];
-    const span = (b.t > a.t ? b.t : b.t + 1) - a.t;
-    // Hold each look for the first part of its span, then ease into the next: the day feels
-    // like distinct moods rather than a constant slide.
-    const f = smoothstep(0.35, 1, (this.phase - a.t) / span);
-    this.keyIndex = f < 0.5 ? i : (i + 1) % KEYS.length;
-    const P = this.palette;
-    const A = a.p;
-    const B = b.p;
-    P.skyTop.lerpColors(A.skyTop, B.skyTop, f);
-    P.skyHorizon.lerpColors(A.skyHorizon, B.skyHorizon, f);
-    P.skyBottom.lerpColors(A.skyBottom, B.skyBottom, f);
-    P.fog.lerpColors(A.fog, B.fog, f);
-    P.sun.lerpColors(A.sun, B.sun, f);
-    P.hemiSky.lerpColors(A.hemiSky, B.hemiSky, f);
-    P.hemiGround.lerpColors(A.hemiGround, B.hemiGround, f);
-    P.grade.lerpColors(A.grade, B.grade, f);
-    P.water.lerpColors(A.water, B.water, f);
-    P.sunIntensity = A.sunIntensity + (B.sunIntensity - A.sunIntensity) * f;
-    P.hemiIntensity = A.hemiIntensity + (B.hemiIntensity - A.hemiIntensity) * f;
-    P.sunElevation = A.sunElevation + (B.sunElevation - A.sunElevation) * f;
-    P.stars = A.stars + (B.stars - A.stars) * f;
+    this.keyIndex = paletteAt(this.keys, this.phase, this.palette);
     // The sun swings across the sky over the cycle; azimuth chosen so golden hour is backlit-ish.
     const az = 0.6 + this.phase * Math.PI * 1.2 + this.turn;
-    const el = P.sunElevation;
+    const el = this.palette.sunElevation;
     this.sunDir
       .set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az))
       .normalize();

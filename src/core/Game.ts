@@ -601,6 +601,7 @@ export class Game {
     const cam = this.chase.camera;
     const sea = this.world.sea;
     if (sea) sea.eyeOut = cam.position.y > sea.surface;
+    this.world.eye?.(cam);
     this.world.frame(dt, this.time, this.day);
     if (sea) {
       // A leap out of the water is under the shared sky, the only time this level draws it.

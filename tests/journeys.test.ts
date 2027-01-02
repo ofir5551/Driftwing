@@ -56,6 +56,8 @@ const BARS: Partial<Record<LevelId, Bar>> = {
   quilt: { first: 120, total: 10, each: 2 },
   // Mostly to villages overhead: up through the middle and down on the other side.
   hollow: { first: 120, total: 11, each: 2 },
+  // Each beacon stands in a ring's opening.
+  gates: { first: 120, total: 10, each: 2 },
   // The story's three stops, then the isles.
   eden: { first: 120, total: 14, each: 3 },
 };

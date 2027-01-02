@@ -667,6 +667,32 @@ const shots = [
     wait: 2500,
     place: { x: 0, y: 26, z: 100, yaw: 0, pitch: 0.02, phase: 0.86 },
   },
+  // Worlds Ajar (default seed). `realm` is the world the bird is in.
+  { name: 'gates-title', query: '?level=gates&journey=6600', wait: 7000 },
+  {
+    name: 'gates-rings',
+    query: '?level=gates&autopilot',
+    wait: 2500,
+    place: { x: 0, y: 39, z: 130, yaw: 0, pitch: 0, phase: 0.24, realm: 0 },
+  },
+  {
+    name: 'gates-tide',
+    query: '?level=gates&autopilot',
+    wait: 2500,
+    place: { x: -180, y: 30, z: 200, yaw: 0.9, pitch: 0, phase: 0.95, realm: 1 },
+  },
+  {
+    name: 'gates-glow',
+    query: '?level=gates&autopilot',
+    wait: 2500,
+    place: { x: -60, y: 32, z: 240, yaw: -0.6, pitch: 0, phase: 0.25, realm: 2 },
+  },
+  {
+    name: 'gates-frost',
+    query: '?level=gates&autopilot',
+    wait: 2500,
+    place: { x: -60, y: 30, z: 240, yaw: -0.6, pitch: 0, phase: 0.25, realm: 3 },
+  },
   // Eden (default seed): Tal's picture, the venue, the couple's picture, lanterns by night.
   { name: 'eden-title', query: '?level=eden', wait: 4500 },
   {
@@ -724,6 +750,13 @@ function place(p) {
     const { pearls, layout } = g.world;
     pearls.reset();
     pearls.showers.push({ k: p.shower, z: layout.pearlZ(p.shower), on: 1, since: p.since });
+  }
+  // Worlds Ajar: put there, not flown there (it would have gone through rings on the way).
+  if (p.realm !== undefined) {
+    const { ways } = g.world;
+    ways.px = NaN;
+    ways.step(p.x, p.y, p.z);
+    ways.realm = p.realm;
   }
   Object.assign(g.flight, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch ?? 0, bank: 0 });
   g.flight.pitchSpring.x = p.pitch ?? 0;

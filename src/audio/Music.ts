@@ -582,7 +582,7 @@ export class Music {
     level: number,
     bright: boolean,
   ): void {
-    switch (this.style.voice) {
+    switch (this.style.voices?.[this.params.dayKey] ?? this.style.voice) {
       case 'bell':
         return this.bell(t, midi, vel, pan, dur, level, bright);
       case 'koto':

@@ -14,7 +14,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
 - `node scripts/level-shots.mjs <level> [--at x,y,z,yaw,pitch,phase]`: review a level (title, phone, dawn,
   golden, night, altitude shots into `shots/<level>/` + triangle report). New levels: the `new-level` skill.
 - URL flags: `?debug`, `?autopilot` (skips the title; a bot flies toward wisps), `?time=0..1` (day phase),
-  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|eden`,
+  `?seed=N`, `?quality=low|medium|high`, `?journey=N` (a throwaway journey at N light, never saved), `?level=highlands|city|karst|fjord|jerusalem|canyon|peaks|atoll|ringmoon|maple|salt|dunes|coast|ivy|glacier|bayou|orbit|deep|paper|quilt|hollow|gates|eden`,
   `?unlocked` (every level but the personal ones, plumage and trail open, nothing granted;
   a pill on the title, and it installs as its own app, "Driftwing Unlocked"), `?flock=N` (fly N flock birds, never saved), `?fsprompt` (show the launch fullscreen
   card even if dismissed or automated).
@@ -75,6 +75,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `Maple` (Maple Valley), `Salt` (Salt Mirror), `Dunes` (Dune Sea), `Coast` (Storm Coast), `Ivy` (Ivy City),
   `Glacier` (Glacier Shelf), `Bayou` (Firefly Bayou), `Orbit` (Quiet Orbit), `Deep` (Whalesong Deep),
   `Paper` (Unpainted Valley), `Quilt` (Patchwork Year), `Hollow` (Hollow Sky),
+  `Gates` (Worlds Ajar),
   `Eden` (Tal and Hadar's wedding flight, off the journey track: always open); `index`
   registry.
 - `core/Gameplay.ts`: wisps, flow (`Progress`), thermals, lanterns, particles, trails, wind, HUD.
@@ -114,6 +115,7 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   nothing pops at the edge of its reach (hold them a refill's flight past it). With it, for a
   dense forest: `Trees`' `slices` (trees out of view aren't drawn), `ChunkOptions.refresh` (refill
   every so many metres), `CoverStyle.rise`. All opt-in; the bayou uses them.
+- `world/Shape.ts`: a small builder of low-poly vertex-coloured shapes (Hollow, Gates).
 - `world/`: `noise` -> `Terrain` height field shared by `ChunkManager` (streaming in budgeted stages, LOD,
   generic per-chunk decor with an optional one-chunk-a-frame `prepare`, optional `GroundCover`),
   `instances` (`commitInstances`: end every instanced refill with it, it uploads only what is used), `Trees` (instanced; near, far and optional distant shapes; sun-shadow casters and contact shadows), `Islands`, `Wisps` (+ optional level `WispPlanner`), `Thermals` (columns that launch the bird on the way in; the surge is `FlightModel`'s). `DayCycle`
@@ -465,6 +467,23 @@ The design and decisions log live in `docs/DESIGN.md`. Read it before changing f
   `destinations` (villages, mostly overhead), `HollowWorld` (`World.haze`, `shine`, `beamTop`, `wrap`,
   `drawnAt`). The kalimba is `Music`'s `kalimba` voice; `MusicStyle.mirror` answers each note turned
   over. Headless tests must set `Config.flight.maxAltitude` from the level, as `Game` does.
+- `world/gates/`: four worlds over the same hills (`LevelDef.space`), and stone rings open between
+  them: front to back leads to the next world, back to front to the last. `realms` (pure: `crossing`
+  of a line with a ring, `worldsOf` a ball as a bitmask, `land`: each world's height from the one
+  terrain; 0 Green, 1 Tide, 2 Glow, 3 Frost), `air` (shared uniforms and the same sums as GLSL:
+  `worldAt` counts the rings between eye and pixel, `LIFT` moves the ground per world, `AIR` the
+  haze; `Airs`, each world's light by the hour; at most `OPEN` rings at once, nearest the eye). Every
+  material draws one world and discards the pixels of the rest; there is no second render.
+  `GatesLayout` (pure: hills, rings (home row, rows of three, flat ones, the Great Ring), villages,
+  groves), `Ways` (pure: the bird's world; eases it off a ring's stone and keeps the eye on the bird's
+  side of it), `palettes` (`SKIES`, a later hour in each), `paint` (`landMaterial`, props), `shapes`,
+  `GatesScatter` (pure, per chunk), `GatesDecor` (`Spots`: a thing at a place, one shape per world;
+  whole in the eye's world, and only what shows through a ring in others), `frame`, `Films` (the
+  light inside a ring's edge), `Weavers` (ribbon fish looping through rings), `GatesSky`, `Seas`,
+  `Motes`, `GatesWisps` (ring to ring; never a flat one nor the same one twice), `finds`,
+  `destinations` (rings), `GatesWorld` (`World.eye` tells it where the camera is before it draws;
+  the chunks' materials follow the worlds in view; `ambience: 'worlds'`). The music is
+  `MusicStyle.voices`: an instrument per key, the key following the world (`seasons`).
 - `world/eden/`: Tal and Hadar's wedding flight. `EdenWorld` wraps a `HighlandsWorld` built on
   `EdenLayout`'s reshaped land (pure: three sites searched for level dry ground, each a meadow
   blended into the hills; the venue's parts in its own u/v frame (`VENUE`), the wave roof's

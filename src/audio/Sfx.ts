@@ -590,6 +590,57 @@ export class Sfx {
     }
   }
 
+  /**
+   * Through a ring into another world: a breath drawn in, the air on the far side let out, and
+   * the stone ringing on a little after.
+   */
+  worldOpens(near: number): void {
+    const ctx = this.engine.ctx;
+    if (!ctx) return;
+    this.burst('bandpass', 300, 2400, 0.8, 0.15 * near, 0.5, 0.34);
+    this.burst('bandpass', 2600, 320, 0.7, 0.17 * near, 2.1, 0.03, 0.34);
+    this.burst('lowpass', 110, 55, 0.9, 0.28 * near, 1.6, 0.05, 0.3);
+    const t0 = ctx.currentTime + 0.36;
+    for (const [f, g] of [
+      [329.6, 0.03],
+      [494.5, 0.018],
+      [831, 0.01],
+    ] as const)
+      this.chirp(t0, f, f * 0.999, 2.4, g * near, 0);
+  }
+
+  /**
+   * A breath of the world the bird is in, where rings lead from one to the next (0 green, 1 sea,
+   * 2 mushrooms, 3 snow): a meadow bird, gulls, something bubbling softly, or wind and ice.
+   */
+  elsewhere(which: number, dark: boolean): void {
+    const ctx = this.engine.ctx;
+    if (!ctx) return;
+    if (which === 0) return this.season(dark ? 1 : 0, dark);
+    const t0 = ctx.currentTime + 0.02;
+    const pan = Math.random() * 1.4 - 0.7;
+    if (which === 1) {
+      // A wave running up the sand, and by day a gull or two over it.
+      this.burst('lowpass', 500, 1500, 0.6, 0.05, 2.6, 0.9);
+      if (!dark)
+        for (let k = 0; k < 3; k++)
+          this.chirp(t0 + k * 0.3, 1500 - k * 90, 980 - k * 60, 0.24, 0.011, pan);
+    } else if (which === 2) {
+      for (let k = 0; k < 6; k++) {
+        const f = 420 + Math.random() * 700;
+        this.chirp(t0 + k * 0.11 + Math.random() * 0.08, f, f * 1.7, 0.09, 0.02, pan + k * 0.08);
+      }
+    } else {
+      this.burst('bandpass', 620, 380, 2.4, 0.045, 3, 1.1);
+      for (const [f, at] of [
+        [2637, 0.5],
+        [3951, 0.72],
+        [3520, 1.05],
+      ] as const)
+        this.chirp(t0 + at, f, f * 0.999, 0.7, 0.006, pan);
+    }
+  }
+
   /** One small sine note sliding f0 to f1. */
   private chirp(t: number, f0: number, f1: number, dur: number, level: number, pan: number): void {
     const ctx = this.engine.ctx!;
